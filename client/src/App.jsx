@@ -1020,6 +1020,50 @@ export default function App() {
             width: 100%;
           }
         }
+
+        @media (max-width: 640px) {
+          .why-mistri-q {
+            padding: 1.75rem 1rem;
+            border-radius: var(--radius-lg);
+          }
+          .why-header {
+            margin-bottom: 1.75rem;
+          }
+          .why-header h2 {
+            font-size: 1.55rem;
+          }
+          .why-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+          }
+          .bua-spotlight-section {
+            padding: 1.5rem 1rem;
+          }
+          .bua-title {
+            font-size: 1.45rem;
+          }
+          .bua-perks-list {
+            flex-direction: column;
+            gap: 0.4rem;
+          }
+          .bua-actions-group {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .bua-actions-group button {
+            width: 100%;
+            justify-content: center;
+          }
+          .footer-brand-side {
+            min-width: 100%;
+          }
+          .footer-brand-title {
+            font-size: 1.35rem;
+          }
+          .helpline-num-link {
+            font-size: 1.2rem;
+          }
+        }
       `}</style>
     </div>
   );

@@ -354,6 +354,34 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
           font-size: 0.825rem;
           padding: 0.45rem 0.95rem;
         }
+
+        @media (max-width: 480px) {
+          .clean-mistri-card {
+            padding: 1.1rem;
+          }
+          .profile-header-flex {
+            gap: 0.75rem;
+          }
+          .avatar-container {
+            width: 46px;
+            height: 46px;
+          }
+        }
+
+        @media (max-width: 370px) {
+          .card-bottom-action {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.75rem;
+          }
+          .btn-actions-group {
+            width: 100%;
+          }
+          .btn-actions-group button {
+            flex: 1;
+            justify-content: center;
+          }
+        }
       `}</style>
     </div>
   );

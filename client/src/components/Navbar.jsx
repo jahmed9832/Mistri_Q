@@ -618,6 +618,47 @@ export default function Navbar({
             flex-shrink: 0;
             white-space: nowrap;
           }
+          .user-info-text {
+            display: none;
+          }
+          .user-profile-menu {
+            padding: 0.2rem 0.3rem;
+            gap: 0.25rem;
+            flex-shrink: 0;
+          }
+          .user-avatar-img, .user-avatar-placeholder {
+            width: 26px;
+            height: 26px;
+            font-size: 0.75rem;
+          }
+          .btn-icon-logout {
+            padding: 0.2rem;
+          }
+        }
+        @media (max-width: 400px) {
+          .modern-logo-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+          }
+          .logo-title {
+            font-size: 1.05rem;
+          }
+          .nav-actions {
+            gap: 0.2rem;
+          }
+          .cat-dropdown-trigger {
+            padding: 0.35rem 0.45rem;
+            font-size: 0.725rem;
+          }
+          .nav-search-btn, .nav-worker-btn, .nav-bookings-btn, .nav-admin-btn {
+            width: 28px;
+            height: 28px;
+          }
+          .login-action-btn {
+            padding: 0.35rem 0.55rem;
+            font-size: 0.75rem;
+          }
         }
       `}</style>
     </header>

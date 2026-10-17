@@ -201,6 +201,42 @@ export default function FilterBar({
           border-color: var(--brand-primary);
           background: var(--brand-primary-light);
         }
+
+        @media (max-width: 768px) {
+          .clean-filter-bar {
+            padding: 0.85rem;
+            gap: 0.75rem;
+          }
+          .bar-left {
+            min-width: 100%;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.65rem;
+          }
+          .search-keyword-box {
+            width: 100%;
+          }
+          .bar-right {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+          }
+          .price-slider-box {
+            flex: 1;
+            min-width: 110px;
+          }
+          .sort-select-box {
+            flex: 1;
+            min-width: 0;
+            padding: 0.4rem 0.55rem;
+          }
+          .clean-sort-dropdown {
+            width: 100%;
+            font-size: 0.75rem;
+          }
+        }
       `}</style>
     </div>
   );

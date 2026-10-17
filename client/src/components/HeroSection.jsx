@@ -322,6 +322,31 @@ export default function HeroSection({
             width: 100%;
           }
         }
+
+        @media (max-width: 600px) {
+          .hero-clean-section {
+            padding: 1.75rem 0 1rem 0;
+          }
+          .hero-clean-title {
+            font-size: 1.65rem;
+          }
+          .hero-clean-desc {
+            font-size: 0.9rem;
+          }
+          .subtle-trust-pill {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.75rem;
+            max-width: 100%;
+            text-align: center;
+          }
+          .clean-search-card {
+            padding: 1rem 0.85rem;
+            border-radius: var(--radius-lg);
+          }
+          .nationwide-info-row {
+            font-size: 0.75rem;
+          }
+        }
       `}</style>
     </section>
   );
