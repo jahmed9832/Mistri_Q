@@ -75,7 +75,16 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           password: customPass || loginPassword 
         }),
       });
-      const data = await res.json();
+
+      let data = {};
+      const contentType = res.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const errText = await res.text();
+        throw new Error(res.ok ? 'সঠিক রেসপন্স পাওয়া যায়নি।' : `সার্ভার কানেকশন ত্রুটি (${res.status}): অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।`);
+      }
+
       if (!res.ok) throw new Error(data.message || 'লগইন ব্যর্থ হয়েছে।');
 
       localStorage.setItem('mistri_q_token', data.token);
@@ -124,7 +133,15 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
         body: formData,
       });
 
-      const data = await res.json();
+      let data = {};
+      const contentType = res.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const errText = await res.text();
+        throw new Error(res.ok ? 'সঠিক রেসপন্স পাওয়া যায়নি।' : `সার্ভার কানেকশন ত্রুটি (${res.status}): অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।`);
+      }
+
       if (!res.ok) throw new Error(data.message || 'অ্যাকাউন্ট তৈরি করতে সমস্যা হয়েছে।');
 
       localStorage.setItem('mistri_q_token', data.token);

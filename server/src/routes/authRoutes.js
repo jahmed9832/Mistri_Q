@@ -10,26 +10,12 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Setup Multer for optional profile pictures
-const uploadDir = path.resolve('uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, 'avatar-' + uniqueSuffix + ext);
-  },
-});
+// Setup Multer for optional profile pictures (memory storage for Vercel & serverless compatibility)
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 4 * 1024 * 1024 }, // 4MB limit
   fileFilter: (req, file, cb) => {
     const allowed = /jpeg|jpg|png|webp|gif/;
     const ext = allowed.test(path.extname(file.originalname).toLowerCase());
@@ -37,9 +23,18 @@ const upload = multer({
     if (ext && mime) {
       return cb(null, true);
     }
-    cb(new Error('Only image files (jpg, png, webp) are permitted.'));
+    cb(new Error('শুধুমাত্র ছবি ফাইল (jpg, png, webp) আপলোড করা যাবে।'));
   },
 });
+
+const uploadMiddleware = (req, res, next) => {
+  upload.single('avatarFile')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ message: err.message || 'ছবি আপলোডে সমস্যা হয়েছে।' });
+    }
+    next();
+  });
+};
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -67,7 +62,7 @@ const AREA_COORDINATES = {
 
 // POST /api/auth/register
 // Worker friendly: email optional for workers (auto-generated from phone), phone login supported
-router.post('/register', upload.single('avatarFile'), async (req, res) => {
+router.post('/register', uploadMiddleware, async (req, res) => {
   try {
     let {
       name,
@@ -116,7 +111,7 @@ router.post('/register', upload.single('avatarFile'), async (req, res) => {
 
     let finalAvatar = avatarUrl || '';
     if (req.file) {
-      finalAvatar = `/uploads/${req.file.filename}`;
+      finalAvatar = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
