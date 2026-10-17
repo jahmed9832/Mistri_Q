@@ -1,0 +1,110 @@
+import mongoose from 'mongoose';
+
+const mistriProfileSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    category: {
+      type: String,
+      required: true,
+      enum: [
+        'Raj Mistri',
+        'Kath Mistri',
+        'Pipe Mistri',
+        'Electric Mistri',
+        'Car Mechanic',
+        'AC Mistri',
+        'Painter Mistri',
+        'Day Labour',
+        'Tiles & Marble Mistri',
+        'Welder / Iron Mistri',
+        'Kajer Bua',
+        'Other'
+      ],
+    },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    dailyRate: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    hourlyRate: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    experienceYears: {
+      type: Number,
+      default: 1,
+      min: 0,
+    },
+    location: {
+      city: { type: String, default: 'Dhaka' },
+      area: { type: String, required: true },
+      address: { type: String, default: '' },
+      coordinates: {
+        lat: { type: Number, default: 23.8103 },
+        lng: { type: Number, default: 90.4125 },
+      },
+    },
+    availability: {
+      days: {
+        type: [String],
+        default: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+      },
+      shifts: {
+        type: [String],
+        default: ['Full Day (8 AM - 5 PM)', 'Morning (8 AM - 1 PM)', 'Afternoon (1 PM - 6 PM)'],
+      },
+    },
+    bio: {
+      type: String,
+      default: 'Experienced mistri committed to high quality work.',
+    },
+    rating: {
+      type: Number,
+      default: 4.8,
+      min: 1,
+      max: 5,
+    },
+    reviewCount: {
+      type: Number,
+      default: 12,
+    },
+    isVerified: {
+      type: Boolean,
+      default: true,
+    },
+    totalHires: {
+      type: Number,
+      default: 0,
+    },
+    avatar: {
+      type: String,
+      default: '',
+    },
+    isAvailable: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { timestamps: true }
+);
+
+export const MistriProfile = mongoose.model('MistriProfile', mistriProfileSchema);
