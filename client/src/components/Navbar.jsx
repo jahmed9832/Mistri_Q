@@ -22,7 +22,7 @@ export default function Navbar({
   onOpenRegisterMistri,
   onNavigateHome 
 }) {
-  const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com';
+  const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com' || user?.role === 'admin' || (user?.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 

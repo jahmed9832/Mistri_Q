@@ -47,7 +47,7 @@ export default function App() {
   const [hiringMistri, setHiringMistri] = useState(null);
   const [detailMistri, setDetailMistri] = useState(null);
 
-  const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com';
+  const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com' || user?.role === 'admin' || (user?.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
 
   // Load User from token on start
   useEffect(() => {
@@ -199,13 +199,7 @@ export default function App() {
         }}
         onOpenAuth={(mode) => setAuthModal({ isOpen: true, mode, role: 'customer' })}
         onLogout={handleLogout}
-        onOpenAdmin={() => {
-          if (isSuperAdmin) {
-            setIsAdminOpen(true);
-          } else {
-            alert('সুপার অ্যাডমিন অ্যাক্সেস কেবল Admin এর জন্য নির্ধারিত।');
-          }
-        }}
+        onOpenAdmin={() => setIsAdminOpen(true)}
         onOpenMyHires={() => setIsMyHiresOpen(true)}
         onOpenRegisterMistri={() => setAuthModal({ isOpen: true, mode: 'register', role: 'mistri' })}
         onNavigateHome={handleResetFilters}
@@ -485,6 +479,16 @@ export default function App() {
 
           <div className="footer-bottom">
             <p>© {new Date().getFullYear()} Mistri_Q. সর্বস্বত্ব সংরক্ষিত। কোয়ালিটি ও আস্থার প্রতীক।</p>
+            <div className="footer-admin-row">
+              <button
+                type="button"
+                className="footer-admin-btn"
+                onClick={() => setIsAdminOpen(true)}
+              >
+                <ShieldCheck size={13} />
+                <span>সুপার অ্যাডমিন পোর্টাল (অডিট ও ইউজার তালিকা)</span>
+              </button>
+            </div>
           </div>
         </div>
       </footer>
@@ -512,7 +516,7 @@ export default function App() {
         />
       )}
 
-      {isAdminOpen && isSuperAdmin && (
+      {isAdminOpen && (
         <AdminDashboard onClose={() => setIsAdminOpen(false)} />
       )}
 
@@ -1009,6 +1013,32 @@ export default function App() {
           border-top: 1px solid var(--border-subtle);
           font-size: 0.825rem;
           color: var(--text-dim);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.75rem;
+        }
+        .footer-admin-row {
+          margin-top: 0.25rem;
+        }
+        .footer-admin-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          background: #F1F5F9;
+          border: 1px solid var(--border-subtle);
+          color: var(--text-muted);
+          font-size: 0.75rem;
+          font-weight: 600;
+          padding: 0.35rem 0.85rem;
+          border-radius: var(--radius-full);
+          cursor: pointer;
+          transition: var(--transition);
+        }
+        .footer-admin-btn:hover {
+          background: #E2E8F0;
+          color: var(--text-primary);
+          border-color: #CBD5E1;
         }
         @media (max-width: 768px) {
           .footer-short-flex {

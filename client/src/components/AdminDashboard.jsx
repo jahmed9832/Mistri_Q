@@ -19,21 +19,30 @@ import {
 } from 'lucide-react';
 
 export default function AdminDashboard({ onClose }) {
-  const [activeTab, setActiveTab] = useState('hires'); // 'hires' | 'mistris' | 'users'
+  const [activeTab, setActiveTab] = useState('users'); // 'users' | 'mistris' | 'hires'
   const [stats, setStats] = useState(null);
   const [hires, setHires] = useState([]);
   const [mistris, setMistris] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [updateMsg, setUpdateMsg] = useState('');
-
-  const token = localStorage.getItem('mistri_q_token');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const fetchAdminData = async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
+      const token = localStorage.getItem('mistri_q_token');
+      if (!token) {
+        setErrorMsg('সুপার অ্যাডমিন ড্যাশবোর্ড দেখার জন্য jahmed9832@gmail.com দিয়ে লগইন করুন।');
+        setLoading(false);
+        return;
+      }
+
       const headers = { Authorization: `Bearer ${token}` };
 
       const [statsRes, hiresRes, mistrisRes, usersRes] = await Promise.all([
@@ -43,12 +52,19 @@ export default function AdminDashboard({ onClose }) {
         fetch('/api/admin/users', { headers }),
       ]);
 
+      if (statsRes.status === 401 || statsRes.status === 403 || usersRes.status === 401 || usersRes.status === 403) {
+        setErrorMsg('সুপার অ্যাডমিন পারমিশন পাওয়া যায়নি। নিশ্চিত করুন আপনি jahmed9832@gmail.com একাউন্টে লগইন আছেন।');
+        setLoading(false);
+        return;
+      }
+
       if (statsRes.ok) setStats(await statsRes.json());
       if (hiresRes.ok) setHires(await hiresRes.json());
       if (mistrisRes.ok) setMistris(await mistrisRes.json());
       if (usersRes.ok) setUsers(await usersRes.json());
     } catch (err) {
       console.error('Failed to load admin data:', err);
+      setErrorMsg('ডাটা লোড করতে সমস্যা হয়েছে। দয়া করে ইন্টারনেট কানেকশন বা লগইন চেক করুন।');
     } finally {
       setLoading(false);
     }
@@ -60,6 +76,7 @@ export default function AdminDashboard({ onClose }) {
 
   const handleStatusChange = async (hireId, newStatus) => {
     try {
+      const token = localStorage.getItem('mistri_q_token');
       const res = await fetch(`/api/admin/hires/${hireId}/status`, {
         method: 'PATCH',
         headers: {
@@ -83,6 +100,7 @@ export default function AdminDashboard({ onClose }) {
 
   const handleToggleVerify = async (mistriId) => {
     try {
+      const token = localStorage.getItem('mistri_q_token');
       const res = await fetch(`/api/admin/mistris/${mistriId}/toggle-verify`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
@@ -113,6 +131,20 @@ export default function AdminDashboard({ onClose }) {
     return matchesSearch && matchesStatus;
   });
 
+  // Filter users
+  const filteredUsers = users.filter((u) => {
+    const q = userSearchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !q ||
+      (u.name && u.name.toLowerCase().includes(q)) ||
+      (u.email && u.email.toLowerCase().includes(q)) ||
+      (u.phone && u.phone.includes(q)) ||
+      (u.role && u.role.toLowerCase().includes(q));
+
+    const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter;
+    return matchesSearch && matchesRole;
+  });
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content admin-modal-box" onClick={(e) => e.stopPropagation()}>
@@ -131,19 +163,32 @@ export default function AdminDashboard({ onClose }) {
           </button>
         </div>
 
+        {errorMsg && (
+          <div className="admin-error-banner">
+            <AlertTriangle size={18} className="err-icon" />
+            <div className="err-text-col">
+              <strong>অ্যাক্সেস সমস্যা:</strong>
+              <span>{errorMsg}</span>
+            </div>
+            <button className="btn btn-sm btn-secondary retry-btn" onClick={fetchAdminData}>
+              পুনরায় চেষ্টা করুন
+            </button>
+          </div>
+        )}
+
         {/* Stats Strip */}
         <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-icon-wrap stat-hires">
-              <PhoneCall size={20} />
+          <div className="stat-card clickable-stat" onClick={() => setActiveTab('users')} title="নিবন্ধিত সকল ইউজার দেখতে ক্লিক করুন">
+            <div className="stat-icon-wrap stat-users">
+              <Users size={20} />
             </div>
             <div className="stat-meta">
-              <span className="stat-label">মোট হায়ার ও কল লগ</span>
-              <span className="stat-value">{stats?.totalHires ?? hires.length}</span>
+              <span className="stat-label">মোট নিবন্ধিত ইউজার</span>
+              <span className="stat-value">{stats?.totalUsers ?? users.length}</span>
             </div>
           </div>
 
-          <div className="stat-card">
+          <div className="stat-card clickable-stat" onClick={() => setActiveTab('mistris')} title="মিস্ত্রি প্রোফাইল দেখতে ক্লিক করুন">
             <div className="stat-icon-wrap stat-mistris">
               <Briefcase size={20} />
             </div>
@@ -153,13 +198,13 @@ export default function AdminDashboard({ onClose }) {
             </div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-icon-wrap stat-users">
-              <Users size={20} />
+          <div className="stat-card clickable-stat" onClick={() => setActiveTab('hires')} title="হায়ার ও কল লগ দেখতে ক্লিক করুন">
+            <div className="stat-icon-wrap stat-hires">
+              <PhoneCall size={20} />
             </div>
             <div className="stat-meta">
-              <span className="stat-label">মোট নিবন্ধিত ইউজার</span>
-              <span className="stat-value">{stats?.totalUsers ?? users.length}</span>
+              <span className="stat-label">মোট হায়ার ও কল লগ</span>
+              <span className="stat-value">{stats?.totalHires ?? hires.length}</span>
             </div>
           </div>
 
@@ -410,37 +455,101 @@ export default function AdminDashboard({ onClose }) {
         {/* TAB 3: USERS LIST */}
         {activeTab === 'users' && (
           <div className="tab-pane">
+            <div className="table-filter-row">
+              <div className="search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="ইউজারের নাম, ইমেইল বা ফোন নম্বর দিয়ে খুঁজুন..."
+                  value={userSearchQuery}
+                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                  className="table-search-input"
+                />
+              </div>
+
+              <div className="status-filter-select">
+                <Filter size={14} />
+                <select
+                  value={userRoleFilter}
+                  onChange={(e) => setUserRoleFilter(e.target.value)}
+                  className="status-dropdown"
+                >
+                  <option value="all">সকল ইউজার ({users.length})</option>
+                  <option value="customer">কাস্টমার ({users.filter(u => u.role === 'customer').length})</option>
+                  <option value="mistri">মিস্ত্রি ({users.filter(u => u.role === 'mistri').length})</option>
+                  <option value="admin">অ্যাডমিন ({users.filter(u => u.role === 'admin').length})</option>
+                </select>
+              </div>
+            </div>
+
             <div className="table-responsive">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>নাম</th>
-                    <th>ইমেইল</th>
-                    <th>মোবাইল নম্বর</th>
+                    <th>ইউজার প্রোফাইল</th>
                     <th>রোল (Role)</th>
-                    <th>নিবন্ধন তারিখ</th>
+                    <th>মোবাইল নম্বর</th>
+                    <th>ইমেইল ঠিকানা</th>
+                    <th>অ্যাকাউন্ট খোলার তারিখ ও সময়</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((u) => (
-                    <tr key={u._id}>
-                      <td className="person-name">{u.name}</td>
-                      <td className="text-muted">{u.email}</td>
-                      <td>
-                        <a href={`tel:${u.phone}`} className="person-phone">
-                          📞 {u.phone}
-                        </a>
-                      </td>
-                      <td>
-                        <span className={`badge ${u.role === 'admin' ? 'badge-primary' : u.role === 'mistri' ? 'badge-success' : 'badge-outline'}`}>
-                          {u.role.toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="text-muted">
-                        {new Date(u.createdAt).toLocaleDateString()}
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="empty-td">
+                        {loading ? 'ডাটা লোড হচ্ছে...' : 'কোনো ইউজার অ্যাকাউন্ট পাওয়া যায়নি।'}
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredUsers.map((u) => (
+                      <tr key={u._id}>
+                        <td>
+                          <div className="user-profile-cell">
+                            {u.avatar ? (
+                              <img src={u.avatar} alt={u.name} className="mini-avatar" />
+                            ) : (
+                              <div className="mini-avatar-placeholder">
+                                {(u.name || 'U').charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="user-profile-meta">
+                              <span className="person-name">{u.name}</span>
+                              <span className="user-code-id">ID: {u._id ? u._id.slice(-6) : '—'}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`badge ${u.role === 'admin' ? 'badge-primary' : u.role === 'mistri' ? 'badge-success' : 'badge-outline'}`}>
+                            {u.role === 'admin' ? '🛡️ ADMIN' : u.role === 'mistri' ? '🔨 MISTRI' : '👤 CUSTOMER'}
+                          </span>
+                        </td>
+                        <td>
+                          <a href={`tel:${u.phone}`} className="person-phone">
+                            📞 {u.phone}
+                          </a>
+                        </td>
+                        <td className="text-muted">
+                          {u.email ? (
+                            <a href={`mailto:${u.email}`} className="user-email-link">
+                              ✉️ {u.email}
+                            </a>
+                          ) : (
+                            <span className="text-dim">—</span>
+                          )}
+                        </td>
+                        <td className="time-td">
+                          {new Date(u.createdAt).toLocaleDateString('bn-BD', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                          <span className="sched-shift">
+                            {new Date(u.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -807,6 +916,77 @@ export default function AdminDashboard({ onClose }) {
           background: #FEE2E2;
           color: #DC2626;
           border-color: #FECACA;
+        }
+        .admin-error-banner {
+          display: flex;
+          align-items: center;
+          gap: 0.85rem;
+          background: #FEF2F2;
+          border: 1px solid #FECACA;
+          color: #991B1B;
+          padding: 0.85rem 1.15rem;
+          border-radius: var(--radius-md);
+          margin-bottom: 1.25rem;
+          font-size: 0.85rem;
+        }
+        .err-icon {
+          color: #DC2626;
+          flex-shrink: 0;
+        }
+        .err-text-col {
+          display: flex;
+          flex-direction: column;
+          gap: 0.15rem;
+          flex: 1;
+        }
+        .retry-btn {
+          font-size: 0.775rem;
+          padding: 0.35rem 0.75rem;
+          white-space: nowrap;
+        }
+        .clickable-stat {
+          cursor: pointer;
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .clickable-stat:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 15px -3px rgba(0,0,0,0.1);
+        }
+        .user-profile-cell {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+        }
+        .user-profile-meta {
+          display: flex;
+          flex-direction: column;
+          gap: 0.1rem;
+        }
+        .user-code-id {
+          font-size: 0.7rem;
+          font-family: monospace;
+          color: var(--text-dim);
+        }
+        .user-email-link {
+          color: var(--text-muted);
+          text-decoration: none;
+        }
+        .user-email-link:hover {
+          color: var(--brand-primary);
+          text-decoration: underline;
+        }
+        .mini-avatar-placeholder {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background: #E2E8F0;
+          color: #475569;
+          font-weight: 700;
+          font-size: 0.8rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
       `}</style>
     </div>

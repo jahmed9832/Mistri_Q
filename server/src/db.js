@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
 import dns from 'dns';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 // Fix Windows Node.js querySrv ECONNREFUSED on MongoDB Atlas SRV records
 try {
