@@ -28,6 +28,21 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 const uploadsPath = path.resolve('uploads');
 app.use('/uploads', express.static(uploadsPath));
 
+// Database connection middleware (ensures DB is connected BEFORE hitting any route)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error('[Mistri_Q DB Middleware Error]', err.message);
+    res.status(503).json({
+      error: true,
+      message: 'ডাটাবেস কানেকশন পেতে সমস্যা হচ্ছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
+      detail: err.message,
+    });
+  }
+});
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/mistris', mistriRoutes);
@@ -42,16 +57,6 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
-});
-
-// Database connection middleware (ensures DB is connected on Vercel serverless requests)
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (err) {
-    next(err);
-  }
 });
 
 // Global Error Handler

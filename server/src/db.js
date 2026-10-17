@@ -25,7 +25,7 @@ export async function connectDB() {
     try {
       console.log(`[DB] Connecting to MongoDB Atlas Cloud Database...`);
       await mongoose.connect(uri, {
-        serverSelectionTimeoutMS: 8000,
+        serverSelectionTimeoutMS: 6000,
       });
       console.log('======================================================');
       console.log('✅ [DB] Successfully connected to live MongoDB Atlas Cluster!');
@@ -34,8 +34,15 @@ export async function connectDB() {
       console.log('======================================================');
       return mongoose.connection;
     } catch (err) {
-      console.warn(`[DB] Could not connect to MongoDB Atlas (${err.message}). Falling back to local memory server...`);
+      cachedConnection = null;
+      console.warn(`[DB] Could not connect to MongoDB Atlas: ${err.message}`);
+
+      if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+        throw new Error(`MongoDB Atlas কানেকশন ব্যর্থ হয়েছে (${err.message})। অনুগ্রহ করে cloud.mongodb.com এ Network Access সেকশনে '0.0.0.0/0' (Allow access from anywhere) অ্যাড করুন এবং Vercel Environment Variables এ MONGODB_URI চেক করুন।`);
+      }
+
       try {
+        console.log(`[DB] Falling back to local in-memory MongoDB server...`);
         const { MongoMemoryServer } = await import('mongodb-memory-server');
         const mongod = await MongoMemoryServer.create();
         const memoryUri = mongod.getUri();
