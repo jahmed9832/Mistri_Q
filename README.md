@@ -14,9 +14,6 @@
 
 **সারাদেশে ১০০% যাচাইকৃত ও কোয়ালিটি সম্পন্ন মিস্ত্রি, দক্ষ কারিগর ও গৃহকর্মী অন-ডিমান্ড প্ল্যাটফর্ম**  
 *Nationwide On-Demand Skilled Artisans, Technicians & Domestic Helpers Web Platform*
-
-[লাইভ ডেমো](#-vercel-deployment-guide) • [ফিচারসমূহ](#-মূল-ফিচারসমূহ-key-features) • [টেক স্ট্যাক](#-টেকনোলজি-স্ট্যাক-tech-stack) • [ইনস্টলেশন ও রান](#-লোকাল-সেটআপ-গাইড-local-development) • [ভার্সেল ডিপ্লয়মেন্ট](#-vercel-deployment-guide)
-
 ---
 
 </div>
@@ -110,71 +107,6 @@ Mistri_Q/
 
 ---
 
-## 🚀 লোকাল সেটআপ গাইড (Local Development)
-
-### ১. রিপোজিটরি ক্লোন করুন
-```bash
-git clone https://github.com/jahmed9832/Mistri_Q.git
-cd Mistri_Q
-```
-
-### ২. ডিপেন্ডেন্সি ইনস্টল করুন
-```bash
-npm run install:all
-```
-
-### ৩. এনভায়রনমেন্ট ভ্যারিয়েবল কনফিগার করুন
-`server` ফোল্ডারে একটি `.env` ফাইল তৈরি করুন:
-```env
-PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net
-JWT_SECRET=mistri_q_super_secret_jwt_key_2026_secured_production
-```
-
-### ৪. প্রজেক্ট রান করুন
-টার্মিনাল ১ (ব্যাকএন্ড):
-```bash
-npm run dev:server
-# সার্ভার চালু হবে: http://localhost:5000
-```
-
-টার্মিনাল ২ (ফ্রন্টএন্ড):
-```bash
-npm run dev:client
-# ব্রাউজারে ওপেন করুন: http://localhost:5173
-```
-
----
-
-## 🌐 Vercel Deployment Guide (ভার্সেলে লাইভ করার নিয়ম)
-
-Mistri_Q প্রজেক্টটি এমনভাবে কনফিগার করা হয়েছে যাতে এটি খুব সহজেই **Vercel** এ এক ক্লিকে ফুলস্ট্যাক ডেপ্লয় করা যায়:
-
-### ধাপ ১: Vercel এ রিপোজিটরি ইমপোর্ট করুন
-1. [Vercel Dashboard](https://vercel.com/dashboard) এ প্রবেশ করুন।
-2. **"Add New"** > **"Project"** এ ক্লিক করুন।
-3. আপনার গিটহাব একাউন্ট থেকে `Mistri_Q` রিপোজিটরিটি সিলেক্ট করে **"Import"** বাটনে চাপ দিন।
-
-### ধাপ ২: Environment Variables যোগ করুন
-Vercel এর **Environment Variables** সেকশনে নিচের কিগুলো যোগ করুন:
-- **`MONGODB_URI`**: আপনার MongoDB Atlas এর কানেকশন স্ট্রিং (উদা: `mongodb+srv://jahmed9832_db_user:<password>@cluster0.1ebtn3e.mongodb.net`)
-- **`JWT_SECRET`**: যেকোনো স্ট্রং পাসফ্রেজ (উদা: `mistri_q_super_secret_jwt_key_2026_secured_production`)
-
-### ধাপ ৩: Deploy বাটনে চাপ দিন
-- **"Deploy"** বাটনে ক্লিক করুন।
-- ২ মিনিটের মধ্যে Vercel আপনার ক্লায়েন্ট বিল্ড করবে এবং ব্যাকএন্ড এপিআই স্বয়ংক্রিয়ভাবে Serverless Function হিসেবে চালু করবে।
-- আপনার প্রজেক্ট একটি ফ্রি লাইভ ডোমেইনে (যেমন: `https://mistri-q.vercel.app`) চালু হয়ে যাবে!
-
----
-
-## 🔐 সুপার অ্যাডমিন লগইন ও হেল্পলাইন
-
-| রোল | ইমেইল | বিবরণ |
-|---|---|---|
-| **👑 সুপার অ্যাডমিন** | `jahmed9832@gmail.com` | সম্পূর্ণ ডাটাবেস ও বুকিং মনিটরিং |
-| **📞 অফিসিয়াল হেল্পলাইন** | `01406791944` | সরাসরি কল ও কাস্টমার সাপোর্ট |
-
----
 
 ## 📄 লাইসেন্স (License)
 
@@ -182,5 +114,5 @@ Vercel এর **Environment Variables** সেকশনে নিচের ক�
 
 <div align="center">
   <b>Mistri_Q — কোয়ালিটি কারিগরের বিশ্বস্ত ঠিকানা</b><br>
-  Developed with ❤️ for Bangladesh.
+  Developed by Junayed Ahmed for Bangladesh.
 </div>
