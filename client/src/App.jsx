@@ -5,6 +5,7 @@ import FilterBar from './components/FilterBar';
 import MistriCard from './components/MistriCard';
 import HireModal from './components/HireModal';
 import AdminDashboard from './components/AdminDashboard';
+import AdminLoginModal from './components/AdminLoginModal';
 import AuthModal from './components/AuthModal';
 import MyHiresModal from './components/MyHiresModal';
 import MistriDetailModal from './components/MistriDetailModal';
@@ -43,11 +44,20 @@ export default function App() {
   // Modals
   const [authModal, setAuthModal] = useState({ isOpen: false, mode: 'login', role: 'customer' });
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
   const [isMyHiresOpen, setIsMyHiresOpen] = useState(false);
   const [hiringMistri, setHiringMistri] = useState(null);
   const [detailMistri, setDetailMistri] = useState(null);
 
-  const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com' || user?.role === 'admin' || (user?.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
+  const checkIsAdmin = useCallback((u) => {
+    return !!(
+      u?.role === 'admin' ||
+      u?.email?.toLowerCase() === 'jahmed9832@gmail.com' ||
+      (u?.phone && (u.phone.includes('01406791944') || u.phone.includes('1406791944')))
+    );
+  }, []);
+
+  const isSuperAdmin = checkIsAdmin(user);
 
   // Load User from token on start
   useEffect(() => {
@@ -75,6 +85,44 @@ export default function App() {
         .catch(() => { });
     }
   }, []);
+
+  // Sync browser URL (/admin, /login, /register) with active modal/dashboard
+  const syncRouteWithState = useCallback(() => {
+    const rawPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    const stored = localStorage.getItem('mistri_q_user');
+    let currentUser = user;
+    if (!currentUser && stored) {
+      try {
+        currentUser = JSON.parse(stored);
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    if (rawPath === '/admin' || rawPath.startsWith('/admin')) {
+      if (checkIsAdmin(currentUser)) {
+        setIsAdminOpen(true);
+        setIsAdminLoginOpen(false);
+      } else {
+        setIsAdminLoginOpen(true);
+        setIsAdminOpen(false);
+      }
+    } else {
+      setIsAdminOpen(false);
+      setIsAdminLoginOpen(false);
+      if (rawPath === '/login') {
+        setAuthModal({ isOpen: true, mode: 'login', role: 'customer' });
+      } else if (rawPath === '/register') {
+        setAuthModal({ isOpen: true, mode: 'register', role: 'customer' });
+      }
+    }
+  }, [user, checkIsAdmin]);
+
+  useEffect(() => {
+    syncRouteWithState();
+    window.addEventListener('popstate', syncRouteWithState);
+    return () => window.removeEventListener('popstate', syncRouteWithState);
+  }, [syncRouteWithState]);
 
   // Fetch categories
   const fetchCategories = useCallback(async () => {
@@ -156,11 +204,51 @@ export default function App() {
     );
   };
 
+  const openAdmin = () => {
+    if (window.location.pathname !== '/admin') {
+      window.history.pushState(null, '', '/admin');
+    }
+    if (isSuperAdmin) {
+      setIsAdminOpen(true);
+      setIsAdminLoginOpen(false);
+    } else {
+      setIsAdminLoginOpen(true);
+      setIsAdminOpen(false);
+    }
+  };
+
+  const closeAdmin = () => {
+    setIsAdminOpen(false);
+    setIsAdminLoginOpen(false);
+    if (window.location.pathname.startsWith('/admin')) {
+      window.history.pushState(null, '', '/');
+    }
+  };
+
+  const openAuth = (mode = 'login', role = 'customer') => {
+    const path = mode === 'register' ? '/register' : '/login';
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+    }
+    setAuthModal({ isOpen: true, mode, role });
+  };
+
+  const closeAuth = () => {
+    setAuthModal({ isOpen: false, mode: 'login', role: 'customer' });
+    if (window.location.pathname === '/login' || window.location.pathname === '/register') {
+      window.history.pushState(null, '', '/');
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('mistri_q_token');
     localStorage.removeItem('mistri_q_user');
     setUser(null);
     setIsAdminOpen(false);
+    setIsAdminLoginOpen(false);
+    if (window.location.pathname.startsWith('/admin')) {
+      window.history.pushState(null, '', '/');
+    }
   };
 
   const handleResetFilters = () => {
@@ -197,12 +285,17 @@ export default function App() {
           const el = document.getElementById('main-listing-section');
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }}
-        onOpenAuth={(mode) => setAuthModal({ isOpen: true, mode, role: 'customer' })}
+        onOpenAuth={(mode) => openAuth(mode, 'customer')}
         onLogout={handleLogout}
-        onOpenAdmin={() => setIsAdminOpen(true)}
+        onOpenAdmin={openAdmin}
         onOpenMyHires={() => setIsMyHiresOpen(true)}
-        onOpenRegisterMistri={() => setAuthModal({ isOpen: true, mode: 'register', role: 'mistri' })}
-        onNavigateHome={handleResetFilters}
+        onOpenRegisterMistri={() => openAuth('register', 'mistri')}
+        onNavigateHome={() => {
+          if (window.location.pathname !== '/') {
+            window.history.pushState(null, '', '/');
+          }
+          handleResetFilters();
+        }}
       />
 
       {/* Hero Section with GPS Proximity & Search */}
@@ -517,7 +610,22 @@ export default function App() {
       )}
 
       {isAdminOpen && (
-        <AdminDashboard onClose={() => setIsAdminOpen(false)} />
+        <AdminDashboard user={user} onClose={closeAdmin} />
+      )}
+
+      {isAdminLoginOpen && (
+        <AdminLoginModal
+          onClose={closeAdmin}
+          onAdminAuthSuccess={(adminUser) => {
+            setUser(adminUser);
+            setIsAdminLoginOpen(false);
+            setIsAdminOpen(true);
+            if (window.location.pathname !== '/admin') {
+              window.history.pushState(null, '', '/admin');
+            }
+            fetchMistris();
+          }}
+        />
       )}
 
       {isMyHiresOpen && (
@@ -529,10 +637,14 @@ export default function App() {
           initialMode={authModal.mode}
           initialRole={authModal.role}
           initialCategory={authModal.category || 'Raj Mistri'}
-          onClose={() => setAuthModal({ isOpen: false, mode: 'login', role: 'customer' })}
+          onClose={closeAuth}
           onAuthSuccess={(loggedInUser) => {
             setUser(loggedInUser);
+            closeAuth();
             fetchMistris();
+            if (checkIsAdmin(loggedInUser) && window.location.pathname.startsWith('/admin')) {
+              setIsAdminOpen(true);
+            }
           }}
         />
       )}

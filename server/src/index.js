@@ -77,7 +77,6 @@ async function startServer() {
       console.log(`\n======================================================`);
       console.log(`🚀 Mistri_Q API Server is running on http://localhost:${PORT}`);
       console.log(`📡 Health Check: http://localhost:${PORT}/api/health`);
-      console.log(`👤 Admin Credentials: admin@mistriq.com / Admin@123456`);
       console.log(`======================================================\n`);
     });
   } catch (error) {

@@ -32,7 +32,7 @@ export const requireAdmin = async (req, res, next) => {
 
   if (!req.user || (!isEmailMatch && !isPhoneMatch && !isRoleAdmin)) {
     return res.status(403).json({ 
-      message: 'Forbidden: Super Admin access is strictly reserved for jahmed9832@gmail.com' 
+      message: 'Forbidden: Admin access required.' 
     });
   }
 

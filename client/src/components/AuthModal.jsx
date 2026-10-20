@@ -227,7 +227,7 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                 <input 
                   type="text" 
                   required 
-                  placeholder="যেমন: 01712345678 বা jahmed9832@gmail.com"
+                  placeholder="যেমন: 01712345678 বা email@example.com"
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
                   className="input-control"
@@ -253,29 +253,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                 {loading ? 'লগইন হচ্ছে...' : 'লগইন করুন'}
               </button>
             </form>
-
-            {/* Strict Admin Direct Shortcut for jahmed9832@gmail.com */}
-            <div className="admin-login-callout">
-              <div className="admin-callout-header">
-                <ShieldCheck size={16} color="#FBBF24" />
-                <span>সুপার অ্যাডমিন লগইন (jahmed9832@gmail.com)</span>
-              </div>
-              <p className="admin-callout-desc">
-                প্ল্যাটফর্মের সকল হায়ার রেকর্ড ও ম্যানেজমেন্ট দেখতে এই ইমেইল দিয়ে লগইন করুন।
-              </p>
-              <button 
-                type="button"
-                className="btn btn-secondary btn-sm admin-autofill-btn"
-                onClick={() => {
-                  setLoginIdentifier('jahmed9832@gmail.com');
-                  setLoginPassword('Admin@MistriQ2026!');
-                  handleLoginSubmit('jahmed9832@gmail.com', 'Admin@MistriQ2026!');
-                }}
-              >
-                <ShieldCheck size={14} color="#FBBF24" />
-                <span>অ্যাডমিন হিসেবে তাৎক্ষণিক প্রবেশ করুন (1-Click)</span>
-              </button>
-            </div>
           </div>
         ) : (
           /* REGISTRATION FORM (EXTRA EASY FOR WORKERS) */
@@ -748,37 +725,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           margin-top: 0.5rem;
           border-radius: var(--radius-full);
           padding: 0.85rem;
-        }
-        .admin-login-callout {
-          margin-top: 1.5rem;
-          padding: 1rem 1.25rem;
-          background: #FEF3C7;
-          border: 1px solid #FDE68A;
-          border-radius: var(--radius-lg);
-          text-align: center;
-        }
-        .admin-callout-header {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.45rem;
-          font-size: 0.85rem;
-          font-weight: 700;
-          color: #B45309;
-          margin-bottom: 0.3rem;
-        }
-        .admin-callout-desc {
-          font-size: 0.775rem;
-          color: #78350F;
-          margin-bottom: 0.75rem;
-        }
-        .admin-autofill-btn {
-          border-color: #F59E0B;
-          color: #B45309;
-          border-radius: var(--radius-full);
-        }
-        .admin-autofill-btn:hover {
-          background: #FDE68A;
         }
         @media (max-width: 580px) {
           .form-two-col, .role-cards-grid, .visual-trade-grid {

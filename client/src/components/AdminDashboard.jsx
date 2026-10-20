@@ -18,7 +18,7 @@ import {
   Filter
 } from 'lucide-react';
 
-export default function AdminDashboard({ onClose }) {
+export default function AdminDashboard({ onClose, user }) {
   const [activeTab, setActiveTab] = useState('users'); // 'users' | 'mistris' | 'hires'
   const [stats, setStats] = useState(null);
   const [hires, setHires] = useState([]);
@@ -38,7 +38,7 @@ export default function AdminDashboard({ onClose }) {
     try {
       const token = localStorage.getItem('mistri_q_token');
       if (!token) {
-        setErrorMsg('সুপার অ্যাডমিন ড্যাশবোর্ড দেখার জন্য jahmed9832@gmail.com দিয়ে লগইন করুন।');
+        setErrorMsg('সুপার অ্যাডমিন ড্যাশবোর্ড দেখার জন্য অ্যাডমিন একাউন্টে লগইন করুন।');
         setLoading(false);
         return;
       }
@@ -53,7 +53,7 @@ export default function AdminDashboard({ onClose }) {
       ]);
 
       if (statsRes.status === 401 || statsRes.status === 403 || usersRes.status === 401 || usersRes.status === 403) {
-        setErrorMsg('সুপার অ্যাডমিন পারমিশন পাওয়া যায়নি। নিশ্চিত করুন আপনি jahmed9832@gmail.com একাউন্টে লগইন আছেন।');
+        setErrorMsg('সুপার অ্যাডমিন পারমিশন পাওয়া যায়নি। নিশ্চিত করুন আপনি অ্যাডমিন একাউন্টে লগইন আছেন।');
         setLoading(false);
         return;
       }
@@ -153,7 +153,7 @@ export default function AdminDashboard({ onClose }) {
           <div className="header-info">
             <div className="admin-badge">
               <ShieldCheck size={16} />
-              <span>SUPER ADMIN: jahmed9832@gmail.com</span>
+              <span>SUPER ADMIN: {user?.email || 'Logged In'}</span>
             </div>
             <h2 className="admin-title">Mistri_Q প্ল্যাটফর্ম অডিট ও ম্যানেজমেন্ট</h2>
             <p className="admin-subtitle">কে কাকে হায়ার করলো, মোবাইল নম্বর, তারিখ এবং সকল কার্যক্রম রিয়েল-টাইম তদারকি</p>
