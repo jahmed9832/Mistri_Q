@@ -74,7 +74,7 @@ export default function AdminLoginModal({ onClose, onAdminAuthSuccess }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-overlay admin-login-overlay" onClick={onClose}>
       <div className="modal-content admin-login-card" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="admin-login-header">
@@ -169,15 +169,37 @@ export default function AdminLoginModal({ onClose, onAdminAuthSuccess }) {
       </div>
 
       <style>{`
+        .admin-login-overlay {
+          position: fixed !important;
+          inset: 0 !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          bottom: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          background: rgba(15, 23, 42, 0.7) !important;
+          backdrop-filter: blur(8px) !important;
+          -webkit-backdrop-filter: blur(8px) !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          z-index: 9999 !important;
+          padding: 1.25rem !important;
+          box-sizing: border-box !important;
+          overflow-y: auto !important;
+        }
+
         .admin-login-card {
           max-width: 440px;
-          width: 90%;
+          width: 100%;
+          margin: auto !important;
           border-radius: 20px;
           padding: 0;
           overflow: hidden;
           background: #ffffff;
-          box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
-          border: 1px solid rgba(16, 185, 129, 0.2);
+          box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+          border: 1px solid rgba(16, 185, 129, 0.25);
           animation: adminScaleIn 0.22s ease-out;
         }
 
@@ -327,6 +349,19 @@ export default function AdminLoginModal({ onClose, onAdminAuthSuccess }) {
           display: flex;
           align-items: center;
           gap: 0.4rem;
+        }
+
+        @media (max-width: 480px) {
+          .admin-login-overlay {
+            padding: 0.75rem !important;
+          }
+          .admin-login-card {
+            max-width: 100% !important;
+            border-radius: 16px;
+          }
+          .admin-login-body {
+            padding: 1.25rem 1rem 1.25rem;
+          }
         }
       `}</style>
     </div>

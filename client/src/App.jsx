@@ -572,16 +572,18 @@ export default function App() {
 
           <div className="footer-bottom">
             <p>© {new Date().getFullYear()} Mistri_Q. সর্বস্বত্ব সংরক্ষিত। কোয়ালিটি ও আস্থার প্রতীক।</p>
-            <div className="footer-admin-row">
-              <button
-                type="button"
-                className="footer-admin-btn"
-                onClick={() => setIsAdminOpen(true)}
-              >
-                <ShieldCheck size={13} />
-                <span>সুপার অ্যাডমিন পোর্টাল (অডিট ও ইউজার তালিকা)</span>
-              </button>
-            </div>
+            {isSuperAdmin && (
+              <div className="footer-admin-row">
+                <button
+                  type="button"
+                  className="footer-admin-btn"
+                  onClick={openAdmin}
+                >
+                  <ShieldCheck size={13} />
+                  <span>সুপার অ্যাডমিন পোর্টাল (অডিট ও ইউজার তালিকা)</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </footer>
