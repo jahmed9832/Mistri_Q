@@ -38,3 +38,7 @@ Thumbs.db
 # Temporary media & cache
 .tempmediaStorage/
 .cache/
+
+# Agent tools & skills
+.agents/
+skills-lock.json

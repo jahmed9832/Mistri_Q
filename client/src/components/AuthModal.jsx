@@ -32,9 +32,14 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
   
   // Mistri simple fields
   const [category, setCategory] = useState(initialCategory || 'Raj Mistri');
-  const [dailyRate, setDailyRate] = useState(initialCategory === 'Kajer Bua' ? 500 : 800);
+  const [dailyRate, setDailyRate] = useState(800);
   const [experienceYears, setExperienceYears] = useState(5);
   const [area, setArea] = useState('Mirpur');
+
+  // Agent fields
+  const [teamSize, setTeamSize] = useState(5);
+  const [coverageArea, setCoverageArea] = useState('Mirpur');
+  const [tradeSpecialty, setTradeSpecialty] = useState('Raj Mistri');
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -52,7 +57,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
     { id: 'Tiles & Marble Mistri', label: 'টাইলস মিস্ত্রি', sub: 'ফ্লোর ও দেয়াল টাইলস ফিটিং', icon: '📐' },
     { id: 'Painter Mistri', label: 'রং মিস্ত্রি', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন', icon: '🎨' },
     { id: 'Welder / Iron Mistri', label: 'গ্রিল ও ওয়েল্ডার', sub: 'বারান্দার গ্রিল, গেট তৈরি', icon: '⚙️' },
-    { id: 'Kajer Bua', label: 'কাজের বুয়া ও গৃহকর্মী', sub: 'রান্না, ঘর মোছা, কাপড় ধোয়া, সাহায্য', icon: '🧹' },
   ];
 
   const handleFileChange = (e) => {
@@ -126,6 +130,16 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
         formData.append('area', area);
         formData.append('skills', `${category}, সাধারণ কাজ`);
         formData.append('bio', `${area} এলাকায় বিশ্বস্ততার সাথে ${category} এর কাজ করি।`);
+      } else if (role === 'agent') {
+        formData.append('category', tradeSpecialty || category);
+        formData.append('dailyRate', dailyRate || 1000);
+        formData.append('experienceYears', experienceYears || 10);
+        formData.append('area', coverageArea || area);
+        formData.append('teamSize', teamSize);
+        formData.append('coverageArea', coverageArea || area);
+        formData.append('tradeSpecialty', tradeSpecialty || category);
+        formData.append('skills', `${tradeSpecialty || category}, মিস্ত্রি টিম পরিচালনা, কন্ট্রাক্ট লেবার`);
+        formData.append('bio', `${coverageArea} এরিয়ায় ${teamSize} জনের অভিজ্ঞ মিস্ত্রি টিম নিয়ে কাজ করি।`);
       }
 
       const res = await fetch('/api/auth/register', {
@@ -258,18 +272,7 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           /* REGISTRATION FORM (EXTRA EASY FOR WORKERS) */
           <form onSubmit={handleRegisterSubmit} className="auth-form-layout">
             {/* Role Switcher */}
-            <div className="role-cards-grid">
-              <div 
-                className={`role-select-box ${role === 'mistri' ? 'selected' : ''}`}
-                onClick={() => setRole('mistri')}
-              >
-                <div className="role-icon-wrap">👷‍♂️</div>
-                <div>
-                  <h4 className="role-h">আমি মিস্ত্রি / কারিগর / কাজের বুয়া</h4>
-                  <p className="role-p">কাজের অর্ডার ও ফোন কল পেতে</p>
-                </div>
-              </div>
-
+            <div className="role-cards-grid role-cards-grid-3">
               <div 
                 className={`role-select-box ${role === 'customer' ? 'selected' : ''}`}
                 onClick={() => setRole('customer')}
@@ -277,23 +280,79 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                 <div className="role-icon-wrap">🏠</div>
                 <div>
                   <h4 className="role-h">আমি গ্রাহক (Customer)</h4>
-                  <p className="role-p">মিস্ত্রি খুঁজতে ও হায়ার করতে</p>
+                  <p className="role-p">কারিগর খুঁজতে ও বুকিং করতে</p>
+                </div>
+              </div>
+
+              <div 
+                className={`role-select-box ${role === 'mistri' ? 'selected' : ''}`}
+                onClick={() => setRole('mistri')}
+              >
+                <div className="role-icon-wrap">👷‍♂️</div>
+                <div>
+                  <h4 className="role-h">আমি কারিগর / মিস্ত্রি</h4>
+                  <p className="role-p">কাজের অর্ডার ও রিকোয়েস্ট পেতে</p>
+                </div>
+              </div>
+
+              <div 
+                className={`role-select-box ${role === 'agent' ? 'selected' : ''}`}
+                onClick={() => setRole('agent')}
+              >
+                <div className="role-icon-wrap">🏢</div>
+                <div>
+                  <h4 className="role-h">মিস্ত্রি সর্দার / এরিয়া এজেন্ট</h4>
+                  <p className="role-p">মিস্ত্রি দল সরবরাহ ও কাজ নিতে</p>
                 </div>
               </div>
             </div>
 
-            {/* IF WORKER: BIG VISUAL TRADE SELECTOR */}
-            {role === 'mistri' && (
+            {/* IF AGENT: TEAM DETAILS */}
+            {role === 'agent' && (
+              <div className="agent-extra-card">
+                <div className="form-two-col">
+                  <div className="field-group">
+                    <label className="field-title">দলে মোট মিস্ত্রির সংখ্যা (টিম সাইজ) *</label>
+                    <input 
+                      type="number" 
+                      min="1"
+                      required
+                      placeholder="যেমন: ১০"
+                      value={teamSize}
+                      onChange={(e) => setTeamSize(e.target.value)}
+                      className="input-control"
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-title">কভারেজ এলাকা *</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="যেমন: মিরপুর ও সমগ্র ঢাকা"
+                      value={coverageArea}
+                      onChange={(e) => setCoverageArea(e.target.value)}
+                      className="input-control"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* IF WORKER OR AGENT: BIG VISUAL TRADE SELECTOR */}
+            {(role === 'mistri' || role === 'agent') && (
               <div className="trade-selector-section">
                 <label className="section-label-bengali">
-                  <span>১. আপনার কাজের ধরণ নির্বাচন করুন (একটি স্পর্শ করুন):</span>
+                  <span>{role === 'agent' ? '১. আপনার দলের প্রধান পেশা নির্বাচন করুন:' : '১. আপনার কাজের ধরণ নির্বাচন করুন (একটি স্পর্শ করুন):'}</span>
                 </label>
                 <div className="visual-trade-grid">
                   {visualTrades.map((t) => (
                     <div 
                       key={t.id}
                       className={`trade-card-choice ${category === t.id ? 'active' : ''}`}
-                      onClick={() => setCategory(t.id)}
+                      onClick={() => {
+                        setCategory(t.id);
+                        setTradeSpecialty(t.id);
+                      }}
                     >
                       <span className="trade-emoji">{t.icon}</span>
                       <span className="trade-name-bn">{t.label}</span>
@@ -528,6 +587,21 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           grid-template-columns: 1fr 1fr;
           gap: 0.85rem;
           margin-bottom: 1.5rem;
+        }
+        .role-cards-grid-3 {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        @media (max-width: 640px) {
+          .role-cards-grid-3 {
+            grid-template-columns: 1fr;
+          }
+        }
+        .agent-extra-card {
+          padding: 1rem;
+          background: #F8FAFC;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          margin-bottom: 1.25rem;
         }
         .role-select-box {
           display: flex;

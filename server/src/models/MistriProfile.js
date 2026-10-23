@@ -17,6 +17,11 @@ const mistriProfileSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    agent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     category: {
       type: String,
       required: true,
@@ -31,7 +36,6 @@ const mistriProfileSchema = new mongoose.Schema(
         'Day Labour',
         'Tiles & Marble Mistri',
         'Welder / Iron Mistri',
-        'Kajer Bua',
         'Other'
       ],
     },

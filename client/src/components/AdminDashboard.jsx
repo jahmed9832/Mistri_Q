@@ -15,20 +15,36 @@ import {
   RefreshCw,
   TrendingUp,
   Award,
-  Filter
+  Filter,
+  Edit,
+  Trash2,
+  Ban,
+  UserCheck,
+  Send,
+  Phone,
+  Lock,
+  MapPin
 } from 'lucide-react';
 
 export default function AdminDashboard({ onClose, user }) {
-  const [activeTab, setActiveTab] = useState('users'); // 'users' | 'mistris' | 'hires'
+  const [activeTab, setActiveTab] = useState('waiting'); // 'waiting' | 'hires' | 'mistris' | 'users'
   const [stats, setStats] = useState(null);
   const [hires, setHires] = useState([]);
   const [mistris, setMistris] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [mistriSearchQuery, setMistriSearchQuery] = useState('');
+
+  // Edit Mistri state
+  const [editingMistri, setEditingMistri] = useState(null);
+  const [editFormData, setEditFormData] = useState({});
+
   const [updateMsg, setUpdateMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -74,6 +90,7 @@ export default function AdminDashboard({ onClose, user }) {
     fetchAdminData();
   }, []);
 
+  // Update Hire Status (Confirm, Reject, In-Progress, etc.)
   const handleStatusChange = async (hireId, newStatus) => {
     try {
       const token = localStorage.getItem('mistri_q_token');
@@ -87,10 +104,11 @@ export default function AdminDashboard({ onClose, user }) {
       });
 
       if (res.ok) {
+        const data = await res.json();
         setHires((prev) =>
-          prev.map((h) => (h._id === hireId ? { ...h, status: newStatus } : h))
+          prev.map((h) => (h._id === hireId ? { ...h, status: newStatus, actionTaken: data.hire?.actionTaken || h.actionTaken } : h))
         );
-        setUpdateMsg('হায়ার স্ট্যাটাস সফলভাবে আপডেট হয়েছে!');
+        setUpdateMsg(`বুকিং স্ট্যাটাস সফলভাবে "${newStatus}" করা হয়েছে!`);
         setTimeout(() => setUpdateMsg(''), 2500);
       }
     } catch (err) {
@@ -98,6 +116,104 @@ export default function AdminDashboard({ onClose, user }) {
     }
   };
 
+  // Delete Hire
+  const handleDeleteHire = async (hireId) => {
+    if (!window.confirm('আপনি কি এই বুকিং রেকর্ডটি মুছে ফেলতে চান?')) return;
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/hires/${hireId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setHires((prev) => prev.filter((h) => h._id !== hireId));
+        setUpdateMsg('বুকিং রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।');
+        setTimeout(() => setUpdateMsg(''), 2500);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Assign applicant mistri to waiting hire
+  const handleAssignApplicant = async (hireId, applicant) => {
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/hires/${hireId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          status: 'confirmed',
+          assignedMistriId: applicant.mistri || undefined,
+          adminNotes: `Assigned applicant ${applicant.name} (${applicant.phone})`,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setHires((prev) =>
+          prev.map((h) => (h._id === hireId ? data.hire : h))
+        );
+        setUpdateMsg(`আবেদনকারী "${applicant.name}" কে বুকিং কনফার্ম করা হয়েছে!`);
+        setTimeout(() => setUpdateMsg(''), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Toggle Block User
+  const handleToggleBlockUser = async (userId) => {
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/users/${userId}/toggle-block`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === userId ? { ...u, isBlocked: data.user.isBlocked } : u))
+        );
+        setUpdateMsg(data.message);
+        setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        alert(data.message || 'ব্লক পরিবর্তন করা যায়নি।');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Delete User Account
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('সতর্কতা: আপনি কি নিশ্চিত যে এই অ্যাকাউন্টটি স্থায়ীভাবে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।')) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUsers((prev) => prev.filter((u) => u._id !== userId));
+        setMistris((prev) => prev.filter((m) => m.user !== userId && m.user?._id !== userId));
+        setUpdateMsg('অ্যাকাউন্ট সফলভাবে মুছে ফেলা হয়েছে।');
+        setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        alert(data.message || 'ডিলিট করতে সমস্যা হয়েছে।');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Toggle Mistri Verification
   const handleToggleVerify = async (mistriId) => {
     try {
       const token = localStorage.getItem('mistri_q_token');
@@ -110,13 +226,85 @@ export default function AdminDashboard({ onClose, user }) {
         setMistris((prev) =>
           prev.map((m) => (m._id === mistriId ? { ...m, isVerified: data.mistri.isVerified } : m))
         );
+        setUpdateMsg('ভেরিফিকেশন স্ট্যাটাস আপডেট হয়েছে।');
+        setTimeout(() => setUpdateMsg(''), 2000);
       }
     } catch (err) {
       console.error(err);
     }
   };
 
-  // Filter hires
+  // Delete Mistri Profile
+  const handleDeleteMistri = async (mistriId) => {
+    if (!window.confirm('আপনি কি এই মিস্ত্রি প্রোফাইলটি মুছে ফেলতে চান?')) return;
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/mistris/${mistriId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setMistris((prev) => prev.filter((m) => m._id !== mistriId));
+        setUpdateMsg('মিস্ত্রি প্রোফাইল সফলভাবে মুছে ফেলা হয়েছে।');
+        setTimeout(() => setUpdateMsg(''), 2500);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Open Edit Mistri Modal
+  const handleOpenEditMistri = (m) => {
+    setEditingMistri(m);
+    setEditFormData({
+      name: m.name,
+      phone: m.phone,
+      category: m.category,
+      dailyRate: m.dailyRate,
+      hourlyRate: m.hourlyRate || 0,
+      experienceYears: m.experienceYears || 1,
+      area: m.location?.area || '',
+      city: m.location?.city || 'Dhaka',
+      skills: (m.skills || []).join(', '),
+      bio: m.bio || '',
+      rating: m.rating || 4.8,
+      isVerified: m.isVerified !== false,
+      isAvailable: m.isAvailable !== false,
+    });
+  };
+
+  // Save Edit Mistri
+  const handleSaveEditMistri = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/mistris/${editingMistri._id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editFormData),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMistris((prev) =>
+          prev.map((m) => (m._id === editingMistri._id ? data.mistri : m))
+        );
+        setEditingMistri(null);
+        setUpdateMsg('মিস্ত্রির তথ্য সফলভাবে আপডেট হয়েছে!');
+        setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        alert(data.message || 'আপডেট করা যায়নি।');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Filtered lists
+  const waitingHires = hires.filter((h) => h.status === 'waiting');
+
   const filteredHires = hires.filter((h) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
@@ -131,7 +319,6 @@ export default function AdminDashboard({ onClose, user }) {
     return matchesSearch && matchesStatus;
   });
 
-  // Filter users
   const filteredUsers = users.filter((u) => {
     const q = userSearchQuery.toLowerCase().trim();
     const matchesSearch =
@@ -145,6 +332,17 @@ export default function AdminDashboard({ onClose, user }) {
     return matchesSearch && matchesRole;
   });
 
+  const filteredMistris = mistris.filter((m) => {
+    const q = mistriSearchQuery.toLowerCase().trim();
+    return (
+      !q ||
+      m.name?.toLowerCase().includes(q) ||
+      m.phone?.includes(q) ||
+      m.category?.toLowerCase().includes(q) ||
+      m.location?.area?.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content admin-modal-box" onClick={(e) => e.stopPropagation()}>
@@ -155,8 +353,10 @@ export default function AdminDashboard({ onClose, user }) {
               <ShieldCheck size={16} />
               <span>SUPER ADMIN: {user?.email || 'Logged In'}</span>
             </div>
-            <h2 className="admin-title">Mistri_Q প্ল্যাটফর্ম অডিট ও ম্যানেজমেন্ট</h2>
-            <p className="admin-subtitle">কে কাকে হায়ার করলো, মোবাইল নম্বর, তারিখ এবং সকল কার্যক্রম রিয়েল-টাইম তদারকি</p>
+            <h2 className="admin-title">Mistri_Q প্ল্যাটফর্ম অডিট ও ম্যানেজমেন্ট সেন্টার</h2>
+            <p className="admin-subtitle">
+              অপেক্ষমান বুকিং কল ভেরিফিকেশন, ইউজার ব্লক/ডিলিট, মিস্ত্রি প্রোফাইল এডিট ও সকল হায়ার তদারকি
+            </p>
           </div>
           <button className="btn-close" onClick={onClose}>
             <X size={20} />
@@ -178,45 +378,59 @@ export default function AdminDashboard({ onClose, user }) {
 
         {/* Stats Strip */}
         <div className="stats-grid">
-          <div className="stat-card clickable-stat" onClick={() => setActiveTab('users')} title="নিবন্ধিত সকল ইউজার দেখতে ক্লিক করুন">
-            <div className="stat-icon-wrap stat-users">
-              <Users size={20} />
+          <div 
+            className={`stat-card clickable-stat ${activeTab === 'waiting' ? 'active-stat' : ''}`}
+            onClick={() => setActiveTab('waiting')}
+            title="অপেক্ষমান বুকিং দেখতে ক্লিক করুন"
+          >
+            <div className="stat-icon-wrap stat-waiting">
+              <Clock size={20} />
             </div>
             <div className="stat-meta">
-              <span className="stat-label">মোট নিবন্ধিত ইউজার</span>
-              <span className="stat-value">{stats?.totalUsers ?? users.length}</span>
+              <span className="stat-label">অপেক্ষমান বুকিং (Waiting)</span>
+              <span className="stat-value text-amber">{waitingHires.length} টি</span>
             </div>
           </div>
 
-          <div className="stat-card clickable-stat" onClick={() => setActiveTab('mistris')} title="মিস্ত্রি প্রোফাইল দেখতে ক্লিক করুন">
-            <div className="stat-icon-wrap stat-mistris">
-              <Briefcase size={20} />
-            </div>
-            <div className="stat-meta">
-              <span className="stat-label">অ্যাক্টিভ মিস্ত্রি</span>
-              <span className="stat-value">{stats?.totalMistris ?? mistris.length}</span>
-            </div>
-          </div>
-
-          <div className="stat-card clickable-stat" onClick={() => setActiveTab('hires')} title="হায়ার ও কল লগ দেখতে ক্লিক করুন">
+          <div 
+            className={`stat-card clickable-stat ${activeTab === 'hires' ? 'active-stat' : ''}`}
+            onClick={() => setActiveTab('hires')}
+            title="সকল বুকিং দেখতে ক্লিক করুন"
+          >
             <div className="stat-icon-wrap stat-hires">
               <PhoneCall size={20} />
             </div>
             <div className="stat-meta">
-              <span className="stat-label">মোট হায়ার ও কল লগ</span>
+              <span className="stat-label">মোট বুকিং হিস্ট্রি</span>
               <span className="stat-value">{stats?.totalHires ?? hires.length}</span>
             </div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-icon-wrap stat-revenue">
-              <TrendingUp size={20} />
+          <div 
+            className={`stat-card clickable-stat ${activeTab === 'mistris' ? 'active-stat' : ''}`}
+            onClick={() => setActiveTab('mistris')}
+            title="মিস্ত্রি প্রোফাইল দেখতে ক্লিক করুন"
+          >
+            <div className="stat-icon-wrap stat-mistris">
+              <Briefcase size={20} />
             </div>
             <div className="stat-meta">
-              <span className="stat-label">সম্ভাব্য সার্ভিস ভলিউম</span>
-              <span className="stat-value">
-                ৳ {hires.reduce((acc, curr) => acc + (curr.agreedRate || 0), 0).toLocaleString()}
-              </span>
+              <span className="stat-label">কারিগর ও সর্দার</span>
+              <span className="stat-value">{stats?.totalMistris ?? mistris.length}</span>
+            </div>
+          </div>
+
+          <div 
+            className={`stat-card clickable-stat ${activeTab === 'users' ? 'active-stat' : ''}`}
+            onClick={() => setActiveTab('users')}
+            title="ইউজার দেখতে ক্লিক করুন"
+          >
+            <div className="stat-icon-wrap stat-users">
+              <Users size={20} />
+            </div>
+            <div className="stat-meta">
+              <span className="stat-label">মোট নিবন্ধিত একাউন্ট</span>
+              <span className="stat-value">{stats?.totalUsers ?? users.length}</span>
             </div>
           </div>
         </div>
@@ -224,11 +438,20 @@ export default function AdminDashboard({ onClose, user }) {
         {/* Navigation Tabs */}
         <div className="admin-nav-tabs">
           <button
+            className={`admin-tab-btn tab-waiting-highlight ${activeTab === 'waiting' ? 'active' : ''}`}
+            onClick={() => setActiveTab('waiting')}
+          >
+            <Clock size={16} />
+            <span>অপেক্ষমান তালিকা ({waitingHires.length})</span>
+            {waitingHires.length > 0 && <span className="tab-badge-pulse">{waitingHires.length}</span>}
+          </button>
+
+          <button
             className={`admin-tab-btn ${activeTab === 'hires' ? 'active' : ''}`}
             onClick={() => setActiveTab('hires')}
           >
             <PhoneCall size={16} />
-            <span>কে কাকে হায়ার করলো ({hires.length})</span>
+            <span>সকল বুকিং লগ ({hires.length})</span>
           </button>
 
           <button
@@ -236,7 +459,7 @@ export default function AdminDashboard({ onClose, user }) {
             onClick={() => setActiveTab('mistris')}
           >
             <Briefcase size={16} />
-            <span>মিস্ত্রি প্রোফাইল ({mistris.length})</span>
+            <span>মিস্ত্রি ও সর্দার ({mistris.length})</span>
           </button>
 
           <button
@@ -244,7 +467,7 @@ export default function AdminDashboard({ onClose, user }) {
             onClick={() => setActiveTab('users')}
           >
             <Users size={16} />
-            <span>ইউজার অ্যাকাউন্ট ({users.length})</span>
+            <span>ইউজার একাউন্ট ({users.length})</span>
           </button>
 
           <button className="btn-refresh" onClick={fetchAdminData} title="রিফ্রেশ করুন">
@@ -259,7 +482,131 @@ export default function AdminDashboard({ onClose, user }) {
           </div>
         )}
 
-        {/* TAB 1: HIRES AUDIT LOG */}
+        {/* TAB 0: WAITING LIST (Requirement 4 & 7) */}
+        {activeTab === 'waiting' && (
+          <div className="tab-pane">
+            <div className="waiting-list-banner">
+              <div className="banner-text">
+                <h3>🔔 কল দিয়ে কনফার্ম করার অপেক্ষমান বুকিং তালিকা</h3>
+                <p>গ্রাহক ও মিস্ত্রির সাথে ফোনে কথা বলে সময় ও রেট চূড়ান্ত করুন এবং "বুকিং কনফার্ম" বাটন চাপুন।</p>
+              </div>
+            </div>
+
+            {waitingHires.length === 0 ? (
+              <div className="empty-waiting-card">
+                <CheckCircle size={48} color="#10B981" />
+                <h4>কোনো অপেক্ষমান বুকিং বাকি নেই!</h4>
+                <p>সকল কাস্টমার বুকিং ইতিমধ্যে ভেরিফাই ও কনফার্ম করা হয়েছে।</p>
+              </div>
+            ) : (
+              <div className="waiting-cards-grid">
+                {waitingHires.map((h) => (
+                  <div key={h._id} className="waiting-admin-card designer-card">
+                    <div className="waiting-card-header">
+                      <span className="badge badge-primary">{h.category}</span>
+                      <span className="waiting-price-tag">৳ {h.agreedRate}</span>
+                    </div>
+
+                    <div className="calling-parties-box">
+                      {/* Customer Info */}
+                      <div className="party-col customer-col">
+                        <span className="party-label">গ্রাহক (Customer):</span>
+                        <h4 className="party-name">{h.customerName}</h4>
+                        <a href={`tel:${h.customerPhone}`} className="btn-call-action customer-call">
+                          <Phone size={14} />
+                          <span>কল দিন: {h.customerPhone}</span>
+                        </a>
+                      </div>
+
+                      <div className="party-divider">⚡</div>
+
+                      {/* Mistri Info */}
+                      <div className="party-col mistri-col">
+                        <span className="party-label">নির্ধারিত কারিগর (Mistri):</span>
+                        <h4 className="party-name">{h.mistriName}</h4>
+                        <a href={`tel:${h.mistriPhone}`} className="btn-call-action mistri-call">
+                          <Phone size={14} />
+                          <span>কল দিন: {h.mistriPhone}</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="waiting-job-details">
+                      <div className="detail-item">
+                        <MapPin size={13} />
+                        <span>স্থান: {h.location}</span>
+                      </div>
+                      <div className="detail-item">
+                        <Calendar size={13} />
+                        <span>তারিখ: {h.scheduledDate} ({h.scheduledShift})</span>
+                      </div>
+                      <div className="detail-item full-desc">
+                        <span>বিবরণ: {h.workDescription}</span>
+                      </div>
+                    </div>
+
+                    {/* APPLICANT MISTRIS (Requirement 7) */}
+                    {h.applicants && h.applicants.length > 0 && (
+                      <div className="applicants-admin-block">
+                        <div className="applicants-title">
+                          <Award size={14} />
+                          <span>আবেদনকারী কারিগরগণ ({h.applicants.length} জন):</span>
+                        </div>
+                        <div className="applicants-list">
+                          {h.applicants.map((a, idx) => (
+                            <div key={idx} className="applicant-item-row">
+                              <div>
+                                <span className="app-name">{a.name}</span>
+                                <a href={`tel:${a.phone}`} className="app-phone">📞 {a.phone}</a>
+                                {a.note && <p className="app-note">"{a.note}"</p>}
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-xs"
+                                onClick={() => handleAssignApplicant(h._id, a)}
+                              >
+                                এনাকে কনফার্ম করুন
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="waiting-card-actions">
+                      <button
+                        type="button"
+                        className="btn btn-success btn-sm"
+                        onClick={() => handleStatusChange(h._id, 'confirmed')}
+                      >
+                        <Check size={14} />
+                        <span>বুকিং কনফার্ম করুন (Booking Complete)</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => handleStatusChange(h._id, 'rejected')}
+                      >
+                        <X size={14} />
+                        <span>বাতিল করুন (Reject - Try New)</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => handleDeleteHire(h._id)}
+                        title="রেকর্ড মুছে ফেলুন"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 1: ALL HIRES */}
         {activeTab === 'hires' && (
           <div className="tab-pane">
             <div className="table-filter-row">
@@ -282,10 +629,11 @@ export default function AdminDashboard({ onClose, user }) {
                   className="status-dropdown"
                 >
                   <option value="all">সকল স্ট্যাটাস</option>
-                  <option value="contacted">Contacted (কল দেওয়া হয়েছে)</option>
-                  <option value="confirmed">Confirmed (নিশ্চিত)</option>
-                  <option value="completed">Completed (সম্পন্ন)</option>
-                  <option value="cancelled">Cancelled (বাতিল)</option>
+                  <option value="waiting">⏳ Waiting (অপেক্ষমান)</option>
+                  <option value="confirmed">✅ Confirmed (নিশ্চিত)</option>
+                  <option value="completed">🏆 Completed (সম্পন্ন)</option>
+                  <option value="rejected">❌ Rejected (বাতিলকৃত)</option>
+                  <option value="cancelled">Cancelled (গ্রাহক কর্তৃক বাতিল)</option>
                 </select>
               </div>
             </div>
@@ -298,16 +646,17 @@ export default function AdminDashboard({ onClose, user }) {
                     <th>হায়ারকারী (কাস্টমার)</th>
                     <th>নির্বাচিত মিস্ত্রি</th>
                     <th>ক্যাটাগরি</th>
-                    <th>নির্ধারিত তারিখ ও শিফট</th>
+                    <th>তারিখ ও শিফট</th>
                     <th>দৈনিক রেট</th>
-                    <th>কাজের এলাকা ও বিবরণ</th>
-                    <th>স্ট্যাটাস পরিবর্তন</th>
+                    <th>কাজের বিবরণ</th>
+                    <th>স্ট্যাটাস</th>
+                    <th>অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredHires.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="empty-td">
+                      <td colSpan="9" className="empty-td">
                         কোনো হায়ার রেকর্ড পাওয়া যায়নি।
                       </td>
                     </tr>
@@ -320,9 +669,6 @@ export default function AdminDashboard({ onClose, user }) {
                             month: 'short',
                             year: 'numeric',
                           })}
-                          <span className="time-sub">
-                            {new Date(h.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
                         </td>
                         <td>
                           <div className="person-info">
@@ -330,7 +676,6 @@ export default function AdminDashboard({ onClose, user }) {
                             <a href={`tel:${h.customerPhone}`} className="person-phone">
                               📞 {h.customerPhone}
                             </a>
-                            {h.customerEmail && <span className="person-email">{h.customerEmail}</span>}
                           </div>
                         </td>
                         <td>
@@ -367,11 +712,22 @@ export default function AdminDashboard({ onClose, user }) {
                             onChange={(e) => handleStatusChange(h._id, e.target.value)}
                             className={`status-chip-select status-${h.status}`}
                           >
-                            <option value="contacted">📞 Contacted</option>
+                            <option value="waiting">⏳ Waiting</option>
                             <option value="confirmed">✅ Confirmed</option>
                             <option value="completed">🏆 Completed</option>
-                            <option value="cancelled">❌ Cancelled</option>
+                            <option value="rejected">❌ Rejected</option>
+                            <option value="cancelled">Cancelled</option>
                           </select>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn-icon-danger"
+                            onClick={() => handleDeleteHire(h._id)}
+                            title="বুকিং মুছুন"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -382,26 +738,39 @@ export default function AdminDashboard({ onClose, user }) {
           </div>
         )}
 
-        {/* TAB 2: MISTRIS MANAGEMENT */}
+        {/* TAB 2: MISTRIS MANAGEMENT (Edit & Delete options) */}
         {activeTab === 'mistris' && (
           <div className="tab-pane">
+            <div className="table-filter-row">
+              <div className="search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="মিস্ত্রি নাম, ফোন বা ক্যাটাগরি দিয়ে খুঁজুন..."
+                  value={mistriSearchQuery}
+                  onChange={(e) => setMistriSearchQuery(e.target.value)}
+                  className="table-search-input"
+                />
+              </div>
+            </div>
+
             <div className="table-responsive">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>মিস্ত্রি</th>
+                    <th>মিস্ত্রি প্রোফাইল</th>
                     <th>ক্যাটাগরি</th>
                     <th>মোবাইল নম্বর</th>
                     <th>এলাকা</th>
                     <th>দৈনিক রেট</th>
                     <th>অভিজ্ঞতা</th>
-                    <th>মোট হায়ার</th>
                     <th>রেটিং</th>
-                    <th>ভেরিফিকেশন স্ট্যাটাস</th>
+                    <th>ভেরিফিকেশন</th>
+                    <th>অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {mistris.map((m) => (
+                  {filteredMistris.map((m) => (
                     <tr key={m._id}>
                       <td>
                         <div className="mistri-td-profile">
@@ -424,7 +793,6 @@ export default function AdminDashboard({ onClose, user }) {
                       <td>{m.location?.area}, {m.location?.city}</td>
                       <td><span className="price-tag">৳ {m.dailyRate}</span></td>
                       <td>{m.experienceYears} বছর</td>
-                      <td><span className="badge badge-outline">{m.totalHires || 0} বার</span></td>
                       <td>★ {m.rating}</td>
                       <td>
                         <button
@@ -444,6 +812,27 @@ export default function AdminDashboard({ onClose, user }) {
                           )}
                         </button>
                       </td>
+                      <td>
+                        <div className="admin-actions-cell">
+                          <button
+                            type="button"
+                            className="btn-action-edit"
+                            onClick={() => handleOpenEditMistri(m)}
+                            title="মিস্ত্রি প্রোফাইল সম্পাদনা করুন"
+                          >
+                            <Edit size={14} />
+                            <span>এডিট</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-action-delete"
+                            onClick={() => handleDeleteMistri(m._id)}
+                            title="মিস্ত্রি প্রোফাইল মুছে ফেলুন"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -452,7 +841,7 @@ export default function AdminDashboard({ onClose, user }) {
           </div>
         )}
 
-        {/* TAB 3: USERS LIST */}
+        {/* TAB 3: USERS LIST (Block & Delete options - Requirement 2) */}
         {activeTab === 'users' && (
           <div className="tab-pane">
             <div className="table-filter-row">
@@ -474,9 +863,10 @@ export default function AdminDashboard({ onClose, user }) {
                   onChange={(e) => setUserRoleFilter(e.target.value)}
                   className="status-dropdown"
                 >
-                  <option value="all">সকল ইউজার ({users.length})</option>
+                  <option value="all">সকল রোল ({users.length})</option>
                   <option value="customer">কাস্টমার ({users.filter(u => u.role === 'customer').length})</option>
                   <option value="mistri">মিস্ত্রি ({users.filter(u => u.role === 'mistri').length})</option>
+                  <option value="agent">সর্দার / এজেন্ট ({users.filter(u => u.role === 'agent').length})</option>
                   <option value="admin">অ্যাডমিন ({users.filter(u => u.role === 'admin').length})</option>
                 </select>
               </div>
@@ -490,19 +880,21 @@ export default function AdminDashboard({ onClose, user }) {
                     <th>রোল (Role)</th>
                     <th>মোবাইল নম্বর</th>
                     <th>ইমেইল ঠিকানা</th>
-                    <th>অ্যাকাউন্ট খোলার তারিখ ও সময়</th>
+                    <th>অ্যাকাউন্ট স্ট্যাটাস</th>
+                    <th>নিবন্ধন তারিখ</th>
+                    <th>অ্যাকশন (Block / Delete)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="empty-td">
+                      <td colSpan="7" className="empty-td">
                         {loading ? 'ডাটা লোড হচ্ছে...' : 'কোনো ইউজার অ্যাকাউন্ট পাওয়া যায়নি।'}
                       </td>
                     </tr>
                   ) : (
                     filteredUsers.map((u) => (
-                      <tr key={u._id}>
+                      <tr key={u._id} className={u.isBlocked ? 'row-blocked' : ''}>
                         <td>
                           <div className="user-profile-cell">
                             {u.avatar ? (
@@ -519,8 +911,8 @@ export default function AdminDashboard({ onClose, user }) {
                           </div>
                         </td>
                         <td>
-                          <span className={`badge ${u.role === 'admin' ? 'badge-primary' : u.role === 'mistri' ? 'badge-success' : 'badge-outline'}`}>
-                            {u.role === 'admin' ? '🛡️ ADMIN' : u.role === 'mistri' ? '🔨 MISTRI' : '👤 CUSTOMER'}
+                          <span className={`badge ${u.role === 'admin' ? 'badge-primary' : u.role === 'agent' ? 'badge-warning' : u.role === 'mistri' ? 'badge-success' : 'badge-outline'}`}>
+                            {u.role === 'admin' ? '🛡️ ADMIN' : u.role === 'agent' ? '🏢 AGENT' : u.role === 'mistri' ? '🔨 MISTRI' : '👤 CUSTOMER'}
                           </span>
                         </td>
                         <td>
@@ -537,15 +929,50 @@ export default function AdminDashboard({ onClose, user }) {
                             <span className="text-dim">—</span>
                           )}
                         </td>
+                        <td>
+                          {u.isBlocked ? (
+                            <span className="status-blocked-chip">
+                              <Ban size={12} />
+                              <span>ব্লকড (Blocked)</span>
+                            </span>
+                          ) : (
+                            <span className="status-active-chip">
+                              <CheckCircle size={12} />
+                              <span>সক্রিয় (Active)</span>
+                            </span>
+                          )}
+                        </td>
                         <td className="time-td">
                           {new Date(u.createdAt).toLocaleDateString('bn-BD', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
                           })}
-                          <span className="sched-shift">
-                            {new Date(u.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
+                        </td>
+                        <td>
+                          <div className="admin-actions-cell">
+                            {u.role !== 'admin' && (
+                              <>
+                                <button
+                                  type="button"
+                                  className={`btn-action-block ${u.isBlocked ? 'is-blocked' : ''}`}
+                                  onClick={() => handleToggleBlockUser(u._id)}
+                                  title={u.isBlocked ? 'অ্যাকাউন্ট আনব্লক করুন' : 'অ্যাকাউন্ট সাময়িক ব্লক করুন'}
+                                >
+                                  {u.isBlocked ? <UserCheck size={14} /> : <Ban size={14} />}
+                                  <span>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-action-delete"
+                                  onClick={() => handleDeleteUser(u._id)}
+                                  title="অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলুন"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -555,39 +982,155 @@ export default function AdminDashboard({ onClose, user }) {
             </div>
           </div>
         )}
+
+        {/* EDIT MISTRI MODAL POPUP */}
+        {editingMistri && (
+          <div className="admin-submodal-overlay" onClick={() => setEditingMistri(null)}>
+            <div className="admin-submodal-box" onClick={(e) => e.stopPropagation()}>
+              <div className="submodal-header">
+                <h3>মিস্ত্রি তথ্য সম্পাদনা: {editingMistri.name}</h3>
+                <button className="btn-close" onClick={() => setEditingMistri(null)}><X size={18} /></button>
+              </div>
+
+              <form onSubmit={handleSaveEditMistri} className="submodal-form">
+                <div className="submodal-grid">
+                  <div className="form-group">
+                    <label>নাম *</label>
+                    <input
+                      type="text"
+                      required
+                      value={editFormData.name}
+                      onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>মোবাইল নম্বর *</label>
+                    <input
+                      type="tel"
+                      required
+                      value={editFormData.phone}
+                      onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>ক্যাটাগরি</label>
+                    <input
+                      type="text"
+                      value={editFormData.category}
+                      onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>দৈনিক পারিশ্রমিক (টাকা)</label>
+                    <input
+                      type="number"
+                      value={editFormData.dailyRate}
+                      onChange={(e) => setEditFormData({ ...editFormData, dailyRate: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>কাজের এলাকা</label>
+                    <input
+                      type="text"
+                      value={editFormData.area}
+                      onChange={(e) => setEditFormData({ ...editFormData, area: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>অভিজ্ঞতা (বছর)</label>
+                    <input
+                      type="number"
+                      value={editFormData.experienceYears}
+                      onChange={(e) => setEditFormData({ ...editFormData, experienceYears: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>দক্ষতা সমূহ (কমা দিয়ে লিখুন)</label>
+                    <input
+                      type="text"
+                      value={editFormData.skills}
+                      onChange={(e) => setEditFormData({ ...editFormData, skills: e.target.value })}
+                      className="form-control"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>বায়ো / কাজের বিবরণ</label>
+                    <textarea
+                      rows="2"
+                      value={editFormData.bio}
+                      onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
+                      className="form-control"
+                    ></textarea>
+                  </div>
+                  <div className="form-group checkbox-group">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={editFormData.isVerified}
+                        onChange={(e) => setEditFormData({ ...editFormData, isVerified: e.target.checked })}
+                      />
+                      <span>ভেরিফায়েড কারিগর</span>
+                    </label>
+                  </div>
+                  <div className="form-group checkbox-group">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={editFormData.isAvailable}
+                        onChange={(e) => setEditFormData({ ...editFormData, isAvailable: e.target.checked })}
+                      />
+                      <span>কাজের জন্য প্রস্তুত (Available)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="submodal-actions">
+                  <button type="button" className="btn btn-secondary" onClick={() => setEditingMistri(null)}>বাতিল</button>
+                  <button type="submit" className="btn btn-primary">সংরক্ষণ করুন</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
       </div>
 
       <style>{`
         .admin-modal-box {
-          max-width: 1150px;
+          max-width: 1200px;
+          max-height: 92vh;
+          overflow-y: auto;
           padding: 2rem;
-          width: 95%;
           background: #FFFFFF;
           border-radius: var(--radius-xl);
-          border: 1px solid var(--border-subtle);
-          box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.15);
         }
         .admin-header {
           display: flex;
-          align-items: flex-start;
           justify-content: space-between;
+          align-items: flex-start;
           margin-bottom: 1.5rem;
         }
         .admin-badge {
           display: inline-flex;
           align-items: center;
-          gap: 0.35rem;
+          gap: 0.4rem;
+          padding: 0.3rem 0.75rem;
           background: #FEF3C7;
-          color: #B45309;
+          color: #92400E;
           border: 1px solid #FDE68A;
-          font-size: 0.75rem;
-          font-weight: 700;
-          padding: 0.2rem 0.6rem;
           border-radius: var(--radius-full);
+          font-size: 0.8rem;
+          font-weight: 700;
           margin-bottom: 0.4rem;
         }
         .admin-title {
-          font-size: 1.5rem;
+          font-size: 1.45rem;
           font-weight: 800;
           color: var(--text-primary);
         }
@@ -597,124 +1140,276 @@ export default function AdminDashboard({ onClose, user }) {
         }
         .stats-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(4, 1fr);
           gap: 1rem;
-          margin-bottom: 1.75rem;
+          margin-bottom: 1.5rem;
         }
         .stat-card {
           display: flex;
           align-items: center;
-          gap: 1rem;
+          gap: 0.85rem;
+          padding: 1rem 1.25rem;
           background: #F8FAFC;
           border: 1px solid var(--border-subtle);
-          padding: 1.15rem 1.25rem;
           border-radius: var(--radius-lg);
           transition: var(--transition);
         }
-        .stat-card:hover {
+        .stat-card:hover, .clickable-stat:hover {
           border-color: #CBD5E1;
-          box-shadow: var(--shadow-subtle);
+          transform: translateY(-1px);
+          cursor: pointer;
+        }
+        .active-stat {
+          border-color: var(--brand-primary) !important;
+          background: #ECFDF5 !important;
         }
         .stat-icon-wrap {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
+          width: 42px;
+          height: 42px;
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-        .stat-hires { background: #EBF7EE; color: var(--brand-primary); }
-        .stat-mistris { background: #FEF3C7; color: #D97706; }
-        .stat-users { background: #E0F2FE; color: #0284C7; }
-        .stat-revenue { background: #F3E8FF; color: #9333EA; }
+        .stat-waiting { background: #FEF3C7; color: #D97706; }
+        .stat-hires { background: #EFF6FF; color: #2563EB; }
+        .stat-mistris { background: #ECFDF5; color: #059669; }
+        .stat-users { background: #F3E8FF; color: #9333EA; }
+        .text-amber { color: #D97706; font-weight: 800; }
         .stat-meta {
           display: flex;
           flex-direction: column;
         }
         .stat-label {
-          font-size: 0.75rem;
+          font-size: 0.775rem;
           color: var(--text-muted);
-          font-weight: 600;
         }
         .stat-value {
-          font-size: 1.4rem;
+          font-size: 1.25rem;
           font-weight: 800;
           color: var(--text-primary);
-          line-height: 1.2;
         }
         .admin-nav-tabs {
           display: flex;
           align-items: center;
           gap: 0.5rem;
+          margin-bottom: 1.5rem;
           border-bottom: 1px solid var(--border-subtle);
           padding-bottom: 0.75rem;
-          margin-bottom: 1.25rem;
         }
         .admin-tab-btn {
           display: flex;
           align-items: center;
           gap: 0.45rem;
-          background: transparent;
-          border: none;
-          color: var(--text-muted);
+          padding: 0.55rem 1rem;
+          border-radius: var(--radius-md);
           font-size: 0.875rem;
           font-weight: 600;
-          padding: 0.6rem 1rem;
-          border-radius: var(--radius-full);
+          color: var(--text-muted);
+          background: transparent;
+          border: 1px solid transparent;
           cursor: pointer;
           transition: var(--transition);
         }
         .admin-tab-btn:hover {
-          color: var(--text-primary);
           background: #F1F5F9;
         }
         .admin-tab-btn.active {
+          background: #FFFFFF;
           color: var(--brand-primary);
-          background: #EBF7EE;
-          font-weight: 700;
+          border-color: var(--border-subtle);
+          box-shadow: var(--shadow-sm);
+        }
+        .tab-waiting-highlight {
+          color: #B45309;
+        }
+        .tab-badge-pulse {
+          background: #EF4444;
+          color: #FFFFFF;
+          font-size: 0.7rem;
+          padding: 0.1rem 0.45rem;
+          border-radius: var(--radius-full);
+          font-weight: 800;
         }
         .btn-refresh {
           margin-left: auto;
-          background: #FFFFFF;
+          background: #F8FAFC;
           border: 1px solid var(--border-subtle);
-          color: var(--text-muted);
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
+          padding: 0.5rem;
+          border-radius: var(--radius-md);
           cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: var(--transition);
-        }
-        .btn-refresh:hover {
-          color: var(--brand-primary);
-          border-color: var(--brand-primary);
-        }
-        .spinning {
-          animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-          100% { transform: rotate(360deg); }
         }
         .success-toast {
           display: flex;
           align-items: center;
           gap: 0.5rem;
-          background: #D1FAE5;
+          background: #ECFDF5;
           color: #065F46;
           border: 1px solid #A7F3D0;
-          padding: 0.5rem 1rem;
-          border-radius: var(--radius-sm);
-          font-size: 0.825rem;
+          padding: 0.65rem 1rem;
+          border-radius: var(--radius-md);
           margin-bottom: 1rem;
+          font-size: 0.875rem;
+          font-weight: 600;
         }
-        .table-filter-row {
+        /* Waiting Cards Grid */
+        .waiting-list-banner {
+          background: #FFFBEB;
+          border: 1px solid #FDE68A;
+          border-radius: var(--radius-lg);
+          padding: 1rem 1.25rem;
+          margin-bottom: 1.25rem;
+        }
+        .waiting-list-banner h3 {
+          margin: 0 0 0.25rem 0;
+          font-size: 1.05rem;
+          color: #92400E;
+        }
+        .waiting-list-banner p {
+          margin: 0;
+          font-size: 0.85rem;
+          color: #78350F;
+        }
+        .waiting-cards-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1.25rem;
+        }
+        .waiting-admin-card {
+          padding: 1.25rem;
+          background: #FFFFFF;
+          border: 1.5px solid #FDE68A;
+          border-radius: var(--radius-xl);
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+        .waiting-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .waiting-price-tag {
+          font-size: 1.15rem;
+          font-weight: 800;
+          color: var(--brand-primary);
+        }
+        .calling-parties-box {
+          display: flex;
+          align-items: center;
+          background: #F8FAFC;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          padding: 0.85rem;
+          gap: 0.75rem;
+        }
+        .party-col {
+          flex: 1;
+        }
+        .party-label {
+          font-size: 0.725rem;
+          color: var(--text-muted);
+          font-weight: 600;
+        }
+        .party-name {
+          font-size: 0.95rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 0.15rem 0 0.45rem 0;
+        }
+        .btn-call-action {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          font-size: 0.8rem;
+          font-weight: 700;
+          padding: 0.35rem 0.65rem;
+          border-radius: var(--radius-md);
+          text-decoration: none;
+        }
+        .customer-call {
+          background: #EFF6FF;
+          color: #1D4ED8;
+          border: 1px solid #BFDBFE;
+        }
+        .mistri-call {
+          background: #ECFDF5;
+          color: #047857;
+          border: 1px solid #A7F3D0;
+        }
+        .waiting-job-details {
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+          font-size: 0.825rem;
+          color: var(--text-muted);
+        }
+        .detail-item {
+          display: flex;
+          align-items: center;
+          gap: 0.45rem;
+        }
+        .full-desc {
+          background: #F1F5F9;
+          padding: 0.4rem 0.65rem;
+          border-radius: var(--radius-sm);
+          color: var(--text-primary);
+        }
+        .applicants-admin-block {
+          background: #FEF3C7;
+          border: 1px solid #FDE68A;
+          border-radius: var(--radius-md);
+          padding: 0.75rem;
+        }
+        .applicants-title {
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #92400E;
+          margin-bottom: 0.5rem;
+        }
+        .applicants-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+        .applicant-item-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          background: #FFFFFF;
+          padding: 0.45rem 0.65rem;
+          border-radius: var(--radius-sm);
+          font-size: 0.8rem;
+        }
+        .app-name { font-weight: 700; color: var(--text-primary); margin-right: 0.5rem; }
+        .app-phone { color: #047857; text-decoration: none; font-weight: 600; }
+        .app-note { margin: 0.2rem 0 0 0; font-size: 0.75rem; color: var(--text-muted); }
+        .waiting-card-actions {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          margin-top: auto;
+          padding-top: 0.5rem;
+          border-top: 1px solid var(--border-subtle);
+        }
+        .empty-waiting-card {
+          text-align: center;
+          padding: 3rem;
+          color: var(--text-muted);
+        }
+        .empty-waiting-card h4 {
+          margin: 0.75rem 0 0.25rem 0;
+          font-size: 1.15rem;
+          color: var(--text-primary);
+        }
+        /* Tables */
+        .table-filter-row {
+          display: flex;
           gap: 1rem;
-          margin-bottom: 1rem;
+          margin-bottom: 1.25rem;
         }
         .search-box {
           display: flex;
@@ -722,258 +1417,49 @@ export default function AdminDashboard({ onClose, user }) {
           gap: 0.5rem;
           background: #F8FAFC;
           border: 1px solid var(--border-subtle);
-          padding: 0.45rem 0.85rem;
-          border-radius: var(--radius-full);
+          padding: 0.55rem 0.85rem;
+          border-radius: var(--radius-md);
           flex: 1;
-          max-width: 380px;
         }
         .table-search-input {
-          background: transparent;
           border: none;
-          color: var(--text-primary);
-          font-size: 0.825rem;
+          background: transparent;
           outline: none;
           width: 100%;
-        }
-        .status-filter-select {
-          display: flex;
-          align-items: center;
-          gap: 0.4rem;
-          background: #F8FAFC;
-          border: 1px solid var(--border-subtle);
-          padding: 0.4rem 0.75rem;
-          border-radius: var(--radius-full);
+          font-size: 0.875rem;
         }
         .status-dropdown {
-          background: transparent;
-          border: none;
-          color: var(--text-primary);
-          font-size: 0.8rem;
-          outline: none;
-        }
-        .table-responsive {
-          overflow-x: auto;
+          padding: 0.55rem 0.85rem;
           border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-lg);
+          border-radius: var(--radius-md);
           background: #FFFFFF;
+          font-size: 0.875rem;
         }
         .admin-table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 0.825rem;
-          text-align: left;
+          font-size: 0.875rem;
         }
         .admin-table th {
+          text-align: left;
+          padding: 0.75rem 0.85rem;
           background: #F8FAFC;
-          color: var(--text-muted);
-          font-weight: 700;
-          padding: 0.75rem 1rem;
           border-bottom: 1px solid var(--border-subtle);
-          white-space: nowrap;
+          color: var(--text-muted);
+          font-size: 0.775rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
         }
         .admin-table td {
-          padding: 0.85rem 1rem;
+          padding: 0.85rem;
           border-bottom: 1px solid var(--border-subtle);
           vertical-align: middle;
-        }
-        .admin-table tr:hover {
-          background: #F8FAFC;
-        }
-        .empty-td {
-          text-align: center;
-          padding: 2.5rem;
-          color: var(--text-muted);
-        }
-        .time-td {
-          white-space: nowrap;
-          color: var(--text-muted);
-        }
-        .time-sub {
-          display: block;
-          font-size: 0.725rem;
-          color: var(--text-dim);
-        }
-        .person-info {
-          display: flex;
-          flex-direction: column;
-          gap: 0.15rem;
-        }
-        .person-name {
-          font-weight: 700;
-          color: var(--text-primary);
-        }
-        .person-phone {
-          color: var(--brand-primary);
-          text-decoration: none;
-          font-family: monospace;
-          font-size: 0.85rem;
-          font-weight: 600;
-        }
-        .person-phone:hover {
-          text-decoration: underline;
-        }
-        .mistri-phone-color {
-          color: #B45309;
-        }
-        .person-email {
-          font-size: 0.725rem;
-          color: var(--text-dim);
-        }
-        .sched-cell {
-          display: flex;
-          flex-direction: column;
-          gap: 0.15rem;
-          white-space: nowrap;
-        }
-        .sched-date {
-          font-weight: 700;
-          color: var(--text-primary);
-        }
-        .sched-shift {
-          font-size: 0.725rem;
-          color: var(--text-muted);
-        }
-        .price-tag {
-          font-weight: 800;
-          color: var(--brand-primary);
-          font-size: 0.95rem;
-        }
-        .location-cell {
-          max-width: 170px;
-        }
-        .loc-name {
-          display: block;
-          font-weight: 600;
-          color: var(--text-primary);
-        }
-        .work-desc {
-          display: block;
-          font-size: 0.725rem;
-          color: var(--text-dim);
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .status-chip-select {
-          border-radius: var(--radius-full);
-          padding: 0.3rem 0.6rem;
-          font-size: 0.75rem;
-          font-weight: 700;
-          cursor: pointer;
-          outline: none;
-          border: 1px solid transparent;
-        }
-        .status-contacted {
-          background: #E0F2FE;
-          color: #0369A1;
-          border-color: #BAE6FD;
-        }
-        .status-confirmed {
-          background: #FEF3C7;
-          color: #B45309;
-          border-color: #FDE68A;
-        }
-        .status-completed {
-          background: #D1FAE5;
-          color: #065F46;
-          border-color: #A7F3D0;
-        }
-        .status-cancelled {
-          background: #FEE2E2;
-          color: #DC2626;
-          border-color: #FECACA;
-        }
-        .mistri-td-profile {
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
         }
         .mini-avatar {
           width: 32px;
           height: 32px;
           border-radius: 50%;
           object-fit: cover;
-          border: 1px solid var(--border-subtle);
-        }
-        .btn-toggle-verify {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.35rem;
-          padding: 0.3rem 0.65rem;
-          border-radius: var(--radius-full);
-          font-size: 0.75rem;
-          font-weight: 700;
-          cursor: pointer;
-          border: 1px solid transparent;
-          transition: var(--transition);
-        }
-        .btn-toggle-verify.verified {
-          background: #D1FAE5;
-          color: #065F46;
-          border-color: #A7F3D0;
-        }
-        .btn-toggle-verify.unverified {
-          background: #FEE2E2;
-          color: #DC2626;
-          border-color: #FECACA;
-        }
-        .admin-error-banner {
-          display: flex;
-          align-items: center;
-          gap: 0.85rem;
-          background: #FEF2F2;
-          border: 1px solid #FECACA;
-          color: #991B1B;
-          padding: 0.85rem 1.15rem;
-          border-radius: var(--radius-md);
-          margin-bottom: 1.25rem;
-          font-size: 0.85rem;
-        }
-        .err-icon {
-          color: #DC2626;
-          flex-shrink: 0;
-        }
-        .err-text-col {
-          display: flex;
-          flex-direction: column;
-          gap: 0.15rem;
-          flex: 1;
-        }
-        .retry-btn {
-          font-size: 0.775rem;
-          padding: 0.35rem 0.75rem;
-          white-space: nowrap;
-        }
-        .clickable-stat {
-          cursor: pointer;
-          transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-        .clickable-stat:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 15px -3px rgba(0,0,0,0.1);
-        }
-        .user-profile-cell {
-          display: flex;
-          align-items: center;
-          gap: 0.65rem;
-        }
-        .user-profile-meta {
-          display: flex;
-          flex-direction: column;
-          gap: 0.1rem;
-        }
-        .user-code-id {
-          font-size: 0.7rem;
-          font-family: monospace;
-          color: var(--text-dim);
-        }
-        .user-email-link {
-          color: var(--text-muted);
-          text-decoration: none;
-        }
-        .user-email-link:hover {
-          color: var(--brand-primary);
-          text-decoration: underline;
         }
         .mini-avatar-placeholder {
           width: 32px;
@@ -981,12 +1467,155 @@ export default function AdminDashboard({ onClose, user }) {
           border-radius: 50%;
           background: #E2E8F0;
           color: #475569;
-          font-weight: 700;
-          font-size: 0.8rem;
           display: flex;
           align-items: center;
           justify-content: center;
-          flex-shrink: 0;
+          font-weight: 700;
+        }
+        .user-profile-cell, .mistri-td-profile {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+        }
+        .person-name { font-weight: 700; color: var(--text-primary); }
+        .person-phone { color: #059669; text-decoration: none; font-weight: 600; }
+        .admin-actions-cell {
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+        }
+        .btn-action-edit {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.25rem;
+          background: #F1F5F9;
+          border: 1px solid var(--border-subtle);
+          padding: 0.35rem 0.65rem;
+          border-radius: var(--radius-md);
+          font-size: 0.775rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .btn-action-edit:hover { background: #E2E8F0; }
+        .btn-action-delete, .btn-icon-danger {
+          background: #FEF2F2;
+          color: #DC2626;
+          border: 1px solid #FECDD3;
+          padding: 0.35rem 0.55rem;
+          border-radius: var(--radius-md);
+          cursor: pointer;
+        }
+        .btn-action-delete:hover { background: #FEE2E2; }
+        .btn-action-block {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.25rem;
+          background: #FFFBEB;
+          color: #D97706;
+          border: 1px solid #FDE68A;
+          padding: 0.35rem 0.65rem;
+          border-radius: var(--radius-md);
+          font-size: 0.775rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .btn-action-block.is-blocked {
+          background: #ECFDF5;
+          color: #059669;
+          border-color: #A7F3D0;
+        }
+        .status-blocked-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.25rem 0.65rem;
+          background: #FEF2F2;
+          color: #DC2626;
+          border-radius: var(--radius-full);
+          font-size: 0.775rem;
+          font-weight: 700;
+        }
+        .status-active-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.25rem 0.65rem;
+          background: #ECFDF5;
+          color: #059669;
+          border-radius: var(--radius-full);
+          font-size: 0.775rem;
+          font-weight: 700;
+        }
+        .btn-toggle-verify {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          padding: 0.3rem 0.65rem;
+          border-radius: var(--radius-full);
+          font-size: 0.775rem;
+          font-weight: 600;
+          cursor: pointer;
+          border: none;
+        }
+        .btn-toggle-verify.verified { background: #ECFDF5; color: #059669; }
+        .btn-toggle-verify.unverified { background: #FEF3C7; color: #D97706; }
+        /* Submodal Edit Mistri */
+        .admin-submodal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(15, 23, 42, 0.6);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+        }
+        .admin-submodal-box {
+          background: #FFFFFF;
+          border-radius: var(--radius-xl);
+          padding: 1.75rem;
+          max-width: 600px;
+          width: 90%;
+          max-height: 90vh;
+          overflow-y: auto;
+        }
+        .submodal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 1.25rem;
+        }
+        .submodal-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1rem;
+        }
+        .submodal-grid .full-width {
+          grid-column: 1 / -1;
+        }
+        .checkbox-group {
+          display: flex;
+          align-items: center;
+        }
+        .checkbox-group label {
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.85rem;
+          cursor: pointer;
+        }
+        .submodal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 0.75rem;
+          margin-top: 1.25rem;
+        }
+        @media (max-width: 768px) {
+          .stats-grid { grid-template-columns: 1fr 1fr; }
+          .waiting-cards-grid { grid-template-columns: 1fr; }
+          .submodal-grid { grid-template-columns: 1fr; }
         }
       `}</style>
     </div>

@@ -26,8 +26,17 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['customer', 'mistri', 'admin'],
+      enum: ['customer', 'mistri', 'agent', 'admin'],
       default: 'customer',
+    },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
+    agentDetails: {
+      teamSize: { type: Number, default: 0 },
+      coverageArea: { type: String, default: '' },
+      tradeSpecialty: { type: String, default: '' },
     },
     avatar: {
       type: String,

@@ -20,6 +20,8 @@ export default function Navbar({
   onOpenAdmin, 
   onOpenMyHires, 
   onOpenRegisterMistri,
+  onOpenJobBoard,
+  onOpenEditProfile,
   onNavigateHome 
 }) {
   const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com' || user?.role === 'admin' || (user?.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
@@ -48,7 +50,6 @@ export default function Navbar({
     'Tiles & Marble Mistri': '📐',
     'Painter Mistri': '🎨',
     'Welder / Iron Mistri': '⚙️',
-    'Kajer Bua': '🧹',
   };
 
   const tradeLabelsBn = {
@@ -62,7 +63,6 @@ export default function Navbar({
     'Tiles & Marble Mistri': 'টাইলস ও মার্বেল মিস্ত্রি',
     'Painter Mistri': 'রং মিস্ত্রি',
     'Welder / Iron Mistri': 'ওয়েল্ডার ও গ্রিল মিস্ত্রি',
-    'Kajer Bua': 'কাজের বুয়া ও গৃহকর্মী',
   };
 
   const defaultTrades = [
@@ -76,7 +76,6 @@ export default function Navbar({
     { name: 'Tiles & Marble Mistri' },
     { name: 'Painter Mistri' },
     { name: 'Welder / Iron Mistri' },
-    { name: 'Kajer Bua' },
   ];
 
   const tradesList = categories.length > 0 ? categories : defaultTrades;
@@ -161,6 +160,18 @@ export default function Navbar({
               <span className="search-text">মিস্ত্রি খুঁজুন</span>
             </button>
 
+            {/* Job Board: Clients waiting for workers */}
+            <button 
+              type="button" 
+              className="nav-pill-link nav-job-board-btn" 
+              onClick={onOpenJobBoard}
+              title="নতুন কাজের সন্ধান / জব বোর্ড"
+            >
+              <Briefcase size={15} />
+              <span className="job-board-text-full">কাজের সন্ধান (জব)</span>
+              <span className="job-board-text-short">জব</span>
+            </button>
+
             {user && (
               <button className="nav-pill-link nav-bookings-btn" onClick={onOpenMyHires} title="আমার বুকিং">
                 <Calendar size={15} />
@@ -169,7 +180,7 @@ export default function Navbar({
               </button>
             )}
 
-            {/* SUPER ADMIN: Strictly jahmed9832@gmail.com ONLY */}
+            {/* SUPER ADMIN */}
             {isSuperAdmin && (
               <button className="nav-pill-link admin-pill-highlight nav-admin-btn" onClick={onOpenAdmin} title="সুপার অ্যাডমিন">
                 <ShieldCheck size={15} />
@@ -178,15 +189,15 @@ export default function Navbar({
               </button>
             )}
 
-            {/* Easy Worker / Bua Signup */}
-            {(!user || user.role !== 'mistri') && (
+            {/* Worker / Sordar Signup */}
+            {(!user || (user.role !== 'mistri' && user.role !== 'agent')) && (
               <button 
                 className="btn btn-secondary btn-sm nav-worker-btn"
                 onClick={onOpenRegisterMistri}
-                title="কারিগর বা কাজের বুয়া হিসেবে আইডি খুলুন"
+                title="কারিগর বা এরিয়া সর্দার হিসেবে আইডি খুলুন"
               >
                 <Briefcase size={14} />
-                <span className="worker-text-full">কারিগর / বুয়া নিবন্ধন</span>
+                <span className="worker-text-full">কারিগর / সর্দার নিবন্ধন</span>
                 <span className="worker-text-short">নিবন্ধন</span>
               </button>
             )}
@@ -194,7 +205,7 @@ export default function Navbar({
             {/* User Profile or Login */}
             {user ? (
               <div className="user-profile-menu">
-                <div className="user-chip">
+                <div className="user-chip" onClick={onOpenEditProfile} title="প্রোফাইল সম্পাদনা করুন" style={{ cursor: 'pointer' }}>
                   {user.avatar ? (
                     <img src={user.avatar} alt={user.name} className="user-avatar-img" />
                   ) : (
@@ -205,7 +216,13 @@ export default function Navbar({
                   <div className="user-info-text">
                     <span className="user-name">{user.name}</span>
                     <span className="user-role-badge">
-                      {isSuperAdmin ? 'ADMIN' : user.role === 'mistri' ? 'মিস্ত্রি' : 'গ্রাহক'}
+                      {isSuperAdmin 
+                        ? 'ADMIN' 
+                        : user.role === 'agent' 
+                        ? 'সর্দার' 
+                        : user.role === 'mistri' 
+                        ? 'মিস্ত্রি' 
+                        : 'গ্রাহক'}
                     </span>
                   </div>
                 </div>

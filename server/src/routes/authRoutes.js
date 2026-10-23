@@ -83,7 +83,10 @@ router.post('/register', uploadMiddleware, async (req, res) => {
       skills,
       bio,
       availabilityDays,
-      availabilityShifts,
+      // Agent-specific fields
+      teamSize = 1,
+      coverageArea = 'Mirpur',
+      tradeSpecialty = 'Raj Mistri',
     } = req.body;
 
     if (!name || !phone || !password) {
@@ -116,17 +119,24 @@ router.post('/register', uploadMiddleware, async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    const validRole = ['customer', 'mistri', 'agent'].includes(role) ? role : 'customer';
+
     const user = await User.create({
       name: name.trim(),
       email,
       phone: cleanPhone,
       password: hashedPassword,
-      role: role === 'mistri' ? 'mistri' : 'customer',
+      role: validRole,
       avatar: finalAvatar,
+      agentDetails: validRole === 'agent' ? {
+        teamSize: Number(teamSize) || 1,
+        coverageArea: coverageArea || area || 'Mirpur',
+        tradeSpecialty: tradeSpecialty || category || 'সকল কাজ',
+      } : undefined,
     });
 
     let profile = null;
-    if (role === 'mistri') {
+    if (validRole === 'mistri' || validRole === 'agent') {
       const parsedSkills = typeof skills === 'string' ? skills.split(',').map((s) => s.trim()).filter(Boolean) : (skills || []);
       const parsedDays = typeof availabilityDays === 'string' ? availabilityDays.split(',').map((d) => d.trim()).filter(Boolean) : (availabilityDays || undefined);
       const parsedShifts = typeof availabilityShifts === 'string' ? availabilityShifts.split(',').map((s) => s.trim()).filter(Boolean) : (availabilityShifts || undefined);
@@ -213,6 +223,10 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'ব্যবহারকারী পাওয়া যায়নি। সঠিক তথ্য দিন।' });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({ message: 'আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক সাময়িকভাবে ব্লক বা স্থগিত করা হয়েছে। সহায়তার জন্য যোগাযোগ করুন।' });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: 'ভুল পাসওয়ার্ড। আবার চেষ্টা করুন।' });
@@ -221,7 +235,7 @@ router.post('/login', async (req, res) => {
     const token = generateToken(user);
 
     let mistriProfile = null;
-    if (user.role === 'mistri') {
+    if (user.role === 'mistri' || user.role === 'agent') {
       mistriProfile = await MistriProfile.findOne({ user: user._id });
     }
 
@@ -235,6 +249,8 @@ router.post('/login', async (req, res) => {
         phone: user.phone,
         role: user.role,
         avatar: user.avatar,
+        isBlocked: user.isBlocked,
+        agentDetails: user.agentDetails,
       },
       mistriProfile,
     });
@@ -248,7 +264,7 @@ router.post('/login', async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   try {
     let mistriProfile = null;
-    if (req.user.role === 'mistri') {
+    if (req.user.role === 'mistri' || req.user.role === 'agent') {
       mistriProfile = await MistriProfile.findOne({ user: req.user._id });
     }
 
@@ -260,11 +276,69 @@ router.get('/me', requireAuth, async (req, res) => {
         phone: req.user.phone,
         role: req.user.role,
         avatar: req.user.avatar,
+        isBlocked: req.user.isBlocked,
+        agentDetails: req.user.agentDetails,
       },
       mistriProfile,
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch user profile.' });
+  }
+});
+
+// PUT /api/auth/profile (Update self profile info)
+router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
+  try {
+    const { name, phone, avatarUrl, teamSize, coverageArea, tradeSpecialty } = req.body;
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (name) user.name = name.trim();
+    if (phone) user.phone = phone.trim();
+    if (avatarUrl) user.avatar = avatarUrl;
+    if (req.file) {
+      user.avatar = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    }
+
+    if (user.role === 'agent') {
+      user.agentDetails = {
+        teamSize: teamSize !== undefined ? Number(teamSize) : (user.agentDetails?.teamSize || 1),
+        coverageArea: coverageArea || user.agentDetails?.coverageArea || '',
+        tradeSpecialty: tradeSpecialty || user.agentDetails?.tradeSpecialty || '',
+      };
+    }
+
+    await user.save();
+
+    // Also sync with MistriProfile if mistri/agent
+    if (user.role === 'mistri' || user.role === 'agent') {
+      await MistriProfile.findOneAndUpdate(
+        { user: user._id },
+        { name: user.name, phone: user.phone, avatar: user.avatar }
+      );
+    }
+
+    const updatedProfile = await MistriProfile.findOne({ user: user._id });
+
+    res.json({
+      message: 'প্রোফাইল সফলভাবে আপডেট হয়েছে!',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        avatar: user.avatar,
+        isBlocked: user.isBlocked,
+        agentDetails: user.agentDetails,
+      },
+      mistriProfile: updatedProfile,
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({ message: 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।' });
   }
 });
 

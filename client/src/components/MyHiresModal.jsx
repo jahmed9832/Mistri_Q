@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { X, Calendar, Clock, MapPin, Phone, CheckCircle, RefreshCw } from 'lucide-react';
 
-export default function MyHiresModal({ onClose, onCallMistri }) {
+export default function MyHiresModal({ onClose, onTryNewMistri }) {
   const [hires, setHires] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancelLoadingId, setCancelLoadingId] = useState(null);
 
   const fetchHires = async () => {
     setLoading(true);
@@ -26,13 +27,34 @@ export default function MyHiresModal({ onClose, onCallMistri }) {
     fetchHires();
   }, []);
 
+  const handleCancelBooking = async (hireId) => {
+    if (!window.confirm('আপনি কি নিশ্চিত যে এই অপেক্ষমান বুকিংটি বাতিল করতে চান?')) return;
+    setCancelLoadingId(hireId);
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/hires/${hireId}/cancel`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setHires((prev) =>
+          prev.map((h) => (h._id === hireId ? { ...h, status: 'cancelled' } : h))
+        );
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setCancelLoadingId(null);
+    }
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content my-hires-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <h2 className="modal-title">আমার হায়ার ও কল হিস্ট্রি</h2>
-            <p className="modal-subtitle">আপনার পূর্বে যোগাযোগকৃত মিস্ত্রিদের তালিকা ও নম্বর</p>
+            <h2 className="modal-title">আমার হায়ার ও বুকিং স্ট্যাটাস</h2>
+            <p className="modal-subtitle">আপনার বুকিংয়ের বর্তমান অবস্থা ও কনফার্মেশন বিবরণ</p>
           </div>
           <button className="btn-close" onClick={onClose}><X size={20} /></button>
         </div>
@@ -40,13 +62,13 @@ export default function MyHiresModal({ onClose, onCallMistri }) {
         {loading ? (
           <div className="loading-state">
             <RefreshCw size={24} className="spinning" />
-            <span>হিস্ট্রি লোড হচ্ছে...</span>
+            <span>বুকিং হিস্ট্রি লোড হচ্ছে...</span>
           </div>
         ) : hires.length === 0 ? (
           <div className="empty-hires">
             <Calendar size={48} className="empty-icon" />
-            <h4 className="empty-title">এখনো কোনো মিস্ত্রি হায়ার করেননি</h4>
-            <p className="empty-desc">পছন্দের মিস্ত্রি খুঁজে "হায়ার করুন" বাটনে ক্লিক করে যোগাযোগ শুরু করুন।</p>
+            <h4 className="empty-title">এখনো কোনো মিস্ত্রি বুকিং করেননি</h4>
+            <p className="empty-desc">পছন্দের কারিগর খুঁজে "হায়ার করুন" বাটনে ক্লিক করে রিকোয়েস্ট পাঠান।</p>
           </div>
         ) : (
           <div className="hires-list">
@@ -78,16 +100,73 @@ export default function MyHiresModal({ onClose, onCallMistri }) {
                   </div>
                 </div>
 
-                <div className="history-footer">
-                  <div className="status-indicator">
-                    <span className={`status-dot dot-${h.status}`}></span>
-                    <span className="status-text">{h.status.toUpperCase()}</span>
-                  </div>
+                {/* Real-time Status Card & Context */}
+                <div className="booking-status-box">
+                  {h.status === 'waiting' && (
+                    <div className="status-waiting-banner">
+                      <div className="status-badge-chip badge-amber">
+                        <span>⏳ অপেক্ষমান (Waiting)</span>
+                      </div>
+                      <p className="status-desc-text">
+                        আমাদের অ্যাডমিন প্যানেল থেকে খুব শীঘ্রই উভয় পক্ষের সাথে ফোনে যোগাযোগ করে বুকিং কনফার্ম করা হবে।
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-cancel-link"
+                        disabled={cancelLoadingId === h._id}
+                        onClick={() => handleCancelBooking(h._id)}
+                      >
+                        {cancelLoadingId === h._id ? 'বাতিল হচ্ছে...' : 'বুকিং বাতিল করুন'}
+                      </button>
+                    </div>
+                  )}
 
-                  <a href={`tel:${h.mistriPhone}`} className="btn btn-success btn-sm">
-                    <Phone size={14} />
-                    <span>কল দিন: {h.mistriPhone}</span>
-                  </a>
+                  {h.status === 'confirmed' && (
+                    <div className="status-confirmed-banner">
+                      <div className="status-badge-chip badge-emerald">
+                        <CheckCircle size={14} />
+                        <span>✓ বুকিং সফল (Booking Complete)</span>
+                      </div>
+                      <p className="status-desc-text">
+                        অ্যাডমিন কর্তৃক কনফার্মকৃত! কারিগর নির্ধারিত তারিখে আপনার ঠিকানায় উপস্থিত থাকবেন।
+                      </p>
+                      {h.mistriPhone && (
+                        <a href={`tel:${h.mistriPhone}`} className="btn btn-success btn-sm btn-call-now">
+                          <Phone size={14} />
+                          <span>কল দিন: {h.mistriPhone}</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {h.status === 'rejected' && (
+                    <div className="status-rejected-banner">
+                      <div className="status-badge-chip badge-rose">
+                        <span>✕ বাতিল করা হয়েছে (Rejected)</span>
+                      </div>
+                      <p className="status-desc-text">
+                        কারিগর এই তারিখে ফ্রি না থাকায় রিকোয়েস্টটি গৃহীত হয়নি। অনুগ্রহ করে অন্য কোনো অভিজ্ঞ কারিগর বেছে নিন।
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm btn-try-new"
+                        onClick={() => {
+                          onClose();
+                          if (onTryNewMistri) onTryNewMistri(h.category);
+                        }}
+                      >
+                        <span>নতুন কারিগর খুঁজুন (Try New)</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {h.status === 'cancelled' && (
+                    <div className="status-cancelled-banner">
+                      <div className="status-badge-chip badge-gray">
+                        <span>বাতিলকৃত (Cancelled)</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -203,23 +282,73 @@ export default function MyHiresModal({ onClose, onCallMistri }) {
           justify-content: space-between;
           padding-top: 0.75rem;
           border-top: 1px solid var(--border-subtle);
+        .booking-status-box {
+          margin-top: 0.85rem;
+          padding-top: 0.85rem;
+          border-top: 1px solid var(--border-subtle);
         }
-        .status-indicator {
+        .status-waiting-banner, .status-confirmed-banner, .status-rejected-banner, .status-cancelled-banner {
           display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+        .status-badge-chip {
+          display: inline-flex;
           align-items: center;
-          gap: 0.45rem;
-          font-size: 0.75rem;
+          gap: 0.4rem;
+          padding: 0.3rem 0.75rem;
+          border-radius: var(--radius-full);
+          font-size: 0.8rem;
           font-weight: 700;
+          align-self: flex-start;
         }
-        .status-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
+        .badge-amber {
+          background: #FEF3C7;
+          color: #92400E;
+          border: 1px solid #FDE68A;
         }
-        .dot-contacted { background: #3B82F6; }
-        .dot-confirmed { background: #F59E0B; }
-        .dot-completed { background: #10B981; }
-        .dot-cancelled { background: #EF4444; }
+        .badge-emerald {
+          background: #ECFDF5;
+          color: #065F46;
+          border: 1px solid #A7F3D0;
+        }
+        .badge-rose {
+          background: #FFF1F2;
+          color: #9F1239;
+          border: 1px solid #FECDD3;
+        }
+        .badge-gray {
+          background: #F1F5F9;
+          color: #475569;
+          border: 1px solid #CBD5E1;
+        }
+        .status-desc-text {
+          font-size: 0.825rem;
+          color: var(--text-muted);
+          line-height: 1.4;
+          margin: 0;
+        }
+        .btn-try-new {
+          align-self: flex-start;
+          margin-top: 0.25rem;
+        }
+        .btn-call-now {
+          align-self: flex-start;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+        }
+        .btn-cancel-link {
+          background: none;
+          border: none;
+          color: #EF4444;
+          font-size: 0.8rem;
+          font-weight: 600;
+          cursor: pointer;
+          padding: 0;
+          text-decoration: underline;
+          align-self: flex-start;
+        }
       `}</style>
     </div>
   );

@@ -27,8 +27,8 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
   const [workDescription, setWorkDescription] = useState('');
   
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [revealedPhone, setRevealedPhone] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [createdHire, setCreatedHire] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleConfirmHire = async (e) => {
@@ -52,7 +52,7 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
         body: JSON.stringify({
           scheduledDate,
           scheduledShift,
-          location: location || mistri.location.area,
+          location: location || mistri.location?.area || 'গ্রাহকের ঠিকানা',
           workDescription: workDescription || `${mistri.category} কাজের জন্য সার্ভিস রিকোয়েস্ট`,
           customerName,
           customerPhone,
@@ -61,17 +61,18 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.message || 'হায়ার রিকোয়েস্ট ব্যর্থ হয়েছে।');
+        throw new Error(data.message || 'বুকিং রিকোয়েস্ট জমা দেওয়া সম্ভব হয়নি।');
       }
 
-      setRevealedPhone(data.mistriPhone || mistri.phone);
-      
-      // Fire celebration confetti!
+      setBookingSuccess(true);
+      setCreatedHire(data.hireRecord || {});
+
+      // Celebration confetti
       confetti({
-        particleCount: 80,
-        spread: 70,
+        particleCount: 70,
+        spread: 60,
         origin: { y: 0.6 },
-        colors: ['#FF6B00', '#00D26A', '#FFB800', '#00C2FF']
+        colors: ['#10B981', '#FF6B00', '#00C2FF']
       });
 
       if (onHireSuccess) {
@@ -84,22 +85,14 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
     }
   };
 
-  const handleCopyPhone = () => {
-    if (revealedPhone) {
-      navigator.clipboard.writeText(revealedPhone);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }
-  };
-
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content hire-modal-box" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="modal-header">
           <div className="header-left">
-            <h2 className="modal-title">মিস্ত্রি হায়ার ও সরাসরি যোগাযোগ</h2>
-            <p className="modal-subtitle">শিডিউল নির্বাচন করুন এবং সরাসরি মোবাইল নম্বরে কল দিন</p>
+            <h2 className="modal-title">মিস্ত্রি হায়ার ও বুকিং রিকোয়েস্ট</h2>
+            <p className="modal-subtitle">কাজের শিডিউল দিন; অ্যাডমিন কল দিয়ে মিস্ত্রি কনফার্ম করবেন</p>
           </div>
           <button className="btn-close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -109,7 +102,7 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
         {/* Mistri Summary Banner */}
         <div className="mistri-quick-banner">
           <img 
-            src={mistri.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mistri.name)}&background=182338&color=FF6B00`} 
+            src={mistri.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mistri.name)}&background=182338&color=10B981`} 
             alt={mistri.name} 
             className="quick-avatar"
           />
@@ -134,44 +127,57 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
           </div>
         )}
 
-        {/* If Phone is already unlocked/revealed */}
-        {revealedPhone ? (
-          <div className="contact-revealed-card">
-            <div className="revealed-icon-wrap">
-              <CheckCircle2 size={36} className="revealed-check" />
+        {/* Waiting List Screen after Booking */}
+        {bookingSuccess ? (
+          <div className="contact-revealed-card waiting-confirmation-box">
+            <div className="revealed-icon-wrap waiting-pulse-icon">
+              <Clock size={36} color="#F59E0B" />
             </div>
-            <h3 className="revealed-title">মিস্ত্রির নম্বর পাওয়া গেছে!</h3>
+            <div className="waiting-status-badge">
+              <span>⏳ অপেক্ষমান (Waiting List)</span>
+            </div>
+            <h3 className="revealed-title">বুকিং রিকোয়েস্ট সফলভাবে জমা হয়েছে!</h3>
             <p className="revealed-desc">
-              বুকিংটি সফলভাবে সম্পন্ন হয়েছে এবং সিস্টেমে সংরক্ষণ করা হয়েছে। আপনি এখন নিচের নম্বরে সরাসরি কল করতে পারেন:
+              আপনার বুকিংটি অ্যাডমিন প্যানেলের অপেক্ষমান তালিকায় যুক্ত হয়েছে। আমাদের অ্যাডমিন প্রতিনিধি উভয় পক্ষের সাথে সরাসরি ফোনে কথা বলে কারিগর ও শিডিউল নিশ্চিত করবেন।
             </p>
 
-            <div className="phone-display-box">
-              <Phone size={24} className="phone-icon-pulse" />
-              <span className="phone-number-text">{revealedPhone}</span>
-              <button 
-                className="btn-copy-num" 
-                onClick={handleCopyPhone} 
-                title="নম্বর কপি করুন"
-              >
-                {copied ? <Check size={18} color="#00D26A" /> : <Copy size={18} />}
-              </button>
+            <div className="booking-summary-pill-box">
+              <div className="summary-row">
+                <span className="lbl">নির্ধারিত কারিগর:</span>
+                <span className="val">{mistri.name} ({mistri.category})</span>
+              </div>
+              <div className="summary-row">
+                <span className="lbl">কাজের তারিখ ও শিফট:</span>
+                <span className="val">{scheduledDate} | {scheduledShift}</span>
+              </div>
+              <div className="summary-row">
+                <span className="lbl">দৈনিক পারিশ্রমিক:</span>
+                <span className="val highlight-price">৳ {mistri.dailyRate}</span>
+              </div>
+              <div className="summary-row">
+                <span className="lbl">স্ট্যাটাস:</span>
+                <span className="val status-waiting-text">অপেক্ষমান (Waiting)</span>
+              </div>
+            </div>
+
+            <div className="audit-notice">
+              🔒 <strong>নিরাপত্তা বার্তা:</strong> প্রতারণা রোধে সরাসরি নম্বর প্রকাশ করা হয় না। অ্যাডমিন যাচাই শেষে বুকিং সম্পন্ন (Booking Complete) হলে কনফার্মেশন পাবেন।
             </div>
 
             <div className="call-actions-row">
-              <a 
-                href={`tel:${revealedPhone}`} 
-                className="btn btn-success btn-lg direct-call-btn"
+              <button 
+                type="button"
+                className="btn btn-primary btn-lg"
+                onClick={() => {
+                  onClose();
+                  if (onHireSuccess) onHireSuccess(createdHire);
+                }}
               >
-                <Phone size={18} />
-                <span>সরাসরি কল দিন</span>
-              </a>
-              <button className="btn btn-secondary" onClick={onClose}>
-                সম্পন্ন
+                <span>আমার বুকিং স্ট্যাটাস দেখুন</span>
               </button>
-            </div>
-            
-            <div className="audit-notice">
-              🛡️ সুরক্ষার অংশ হিসেবে আপনার এই হায়ার ও যোগাযোগের তথ্য অ্যাডমিন প্যানেলে সংরক্ষিত হয়েছে।
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                বন্ধ করুন
+              </button>
             </div>
           </div>
         ) : (
@@ -498,6 +504,55 @@ export default function HireModal({ mistri, user, onClose, onHireSuccess }) {
           border-radius: var(--radius-sm);
           max-width: 480px;
           margin: 0 auto;
+        }
+        .waiting-status-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          background: #FEF3C7;
+          color: #92400E;
+          border: 1px solid #FDE68A;
+          padding: 0.35rem 0.95rem;
+          border-radius: var(--radius-full);
+          font-weight: 700;
+          font-size: 0.85rem;
+          margin-bottom: 0.75rem;
+        }
+        .waiting-pulse-icon {
+          background: #FFFBEB !important;
+          border: 2px solid #FDE68A !important;
+        }
+        .booking-summary-pill-box {
+          background: #F8FAFC;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          padding: 1rem 1.25rem;
+          max-width: 480px;
+          margin: 1.25rem auto;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          text-align: left;
+        }
+        .summary-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.875rem;
+        }
+        .summary-row .lbl {
+          color: var(--text-muted);
+        }
+        .summary-row .val {
+          font-weight: 600;
+          color: var(--text-primary);
+        }
+        .summary-row .highlight-price {
+          color: var(--brand-primary);
+          font-weight: 800;
+        }
+        .summary-row .status-waiting-text {
+          color: #D97706;
+          font-weight: 700;
         }
         @media (max-width: 600px) {
           .form-grid-2 {

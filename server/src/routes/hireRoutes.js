@@ -5,27 +5,56 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// GET /api/hires/my-hires (Retrieves hires where user is customer or mistri)
+// GET /api/hires/my-hires (Retrieves hires where user is customer or mistri/agent)
 router.get('/my-hires', requireAuth, async (req, res) => {
   try {
     let query = {};
     if (req.user.role === 'customer') {
       query.customer = req.user._id;
-    } else if (req.user.role === 'mistri') {
+    } else if (req.user.role === 'mistri' || req.user.role === 'agent') {
       const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
-      if (mistriProfile) {
-        query.mistri = mistriProfile._id;
-      } else {
-        return res.json([]);
-      }
+      query.$or = [
+        { mistri: mistriProfile ? mistriProfile._id : null },
+        { 'applicants.user': req.user._id },
+      ];
     } else if (req.user.role === 'admin') {
       query = {};
     }
 
-    const hires = await Hire.find(query).sort({ createdAt: -1 });
-    res.json(hires);
+    const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
+
+    // Privacy filter: if customer viewing and status is waiting or rejected, hide mistriPhone
+    const sanitized = hires.map((h) => {
+      const isConfirmed = h.status === 'confirmed';
+      return {
+        ...h,
+        mistriPhone: (req.user.role === 'admin' || isConfirmed) ? h.mistriPhone : null,
+        customerPhone: (req.user.role === 'admin' || isConfirmed) ? h.customerPhone : null,
+      };
+    });
+
+    res.json(sanitized);
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve your hires.' });
+  }
+});
+
+// PATCH /api/hires/:id/cancel (Customer cancels their waiting booking)
+router.patch('/:id/cancel', requireAuth, async (req, res) => {
+  try {
+    const hire = await Hire.findOne({ _id: req.params.id, customer: req.user._id });
+    if (!hire) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+    if (hire.status !== 'waiting') {
+      return res.status(400).json({ message: 'শুধুমাত্র অপেক্ষমান বুকিং বাতিল করা সম্ভব।' });
+    }
+    hire.status = 'cancelled';
+    hire.actionTaken = 'Cancelled by Customer';
+    await hire.save();
+    res.json({ message: 'বুকিং সফলভাবে বাতিল করা হয়েছে।', hire });
+  } catch (error) {
+    res.status(500).json({ message: 'বুকিং বাতিল করতে সমস্যা হয়েছে।' });
   }
 });
 

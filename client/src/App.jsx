@@ -9,6 +9,8 @@ import AdminLoginModal from './components/AdminLoginModal';
 import AuthModal from './components/AuthModal';
 import MyHiresModal from './components/MyHiresModal';
 import MistriDetailModal from './components/MistriDetailModal';
+import JobBoardModal from './components/JobBoardModal';
+import EditProfileModal from './components/EditProfileModal';
 import {
   ShieldCheck,
   Clock,
@@ -18,14 +20,17 @@ import {
   Wrench,
   CheckCircle,
   Navigation,
-  MapPin
+  MapPin,
+  Search
 } from 'lucide-react';
 
 export default function App() {
   const [user, setUser] = useState(null);
+  const [mistriProfile, setMistriProfile] = useState(null);
   const [categories, setCategories] = useState([]);
   const [mistris, setMistris] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
 
   // Filters
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -46,6 +51,8 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
   const [isMyHiresOpen, setIsMyHiresOpen] = useState(false);
+  const [isJobBoardOpen, setIsJobBoardOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [hiringMistri, setHiringMistri] = useState(null);
   const [detailMistri, setDetailMistri] = useState(null);
 
@@ -80,6 +87,9 @@ export default function App() {
           if (data?.user) {
             setUser(data.user);
             localStorage.setItem('mistri_q_user', JSON.stringify(data.user));
+          }
+          if (data?.mistriProfile) {
+            setMistriProfile(data.mistriProfile);
           }
         })
         .catch(() => { });
@@ -174,8 +184,10 @@ export default function App() {
   }, [fetchCategories]);
 
   useEffect(() => {
-    fetchMistris();
-  }, [fetchMistris]);
+    if (hasSearched) {
+      fetchMistris();
+    }
+  }, [fetchMistris, hasSearched]);
 
   // GPS Location Trigger
   const handleUseMyLocation = () => {
@@ -261,6 +273,8 @@ export default function App() {
     setUserCoords(null);
     setMaxDistanceKm(null);
     setSortOption('highest_rated');
+    setMistris([]);
+    setHasSearched(false);
 
     // Smoothly scroll to the search section
     const searchCard = document.querySelector('.clean-search-card') || document.getElementById('main-listing-section');
@@ -282,6 +296,7 @@ export default function App() {
         selectedCategory={selectedCategory}
         onSelectCategory={(cat) => {
           setSelectedCategory(cat);
+          setHasSearched(true);
           const el = document.getElementById('main-listing-section');
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }}
@@ -289,7 +304,9 @@ export default function App() {
         onLogout={handleLogout}
         onOpenAdmin={openAdmin}
         onOpenMyHires={() => setIsMyHiresOpen(true)}
-        onOpenRegisterMistri={() => openAuth('register', 'mistri')}
+        onOpenJobBoard={() => setIsJobBoardOpen(true)}
+        onOpenEditProfile={() => setIsEditProfileOpen(true)}
+        onOpenRegisterMistri={(role) => openAuth('register', role || 'mistri')}
         onNavigateHome={() => {
           if (window.location.pathname !== '/') {
             window.history.pushState(null, '', '/');
@@ -302,7 +319,10 @@ export default function App() {
       <HeroSection
         categories={categories}
         selectedCategory={selectedCategory}
-        onSelectCategory={(cat) => setSelectedCategory(cat)}
+        onSelectCategory={(cat) => {
+          setSelectedCategory(cat);
+          setHasSearched(true);
+        }}
         selectedArea={selectedArea}
         setSelectedArea={setSelectedArea}
         selectedDate={selectedDate}
@@ -314,158 +334,98 @@ export default function App() {
         isDetectingLocation={isDetectingLocation}
         maxDistanceKm={maxDistanceKm}
         setMaxDistanceKm={setMaxDistanceKm}
-        onSearchSubmit={fetchMistris}
+        onSearchSubmit={() => {
+          setHasSearched(true);
+          fetchMistris();
+        }}
       />
 
       {/* Main Listing Section */}
       <main className="container main-content-area" id="main-listing-section">
-        {/* Filter & Sorting Controls */}
-        <FilterBar
-          totalCount={mistris.length}
-          searchKeyword={searchKeyword}
-          setSearchKeyword={setSearchKeyword}
-          maxPrice={maxPrice}
-          setMaxPrice={setMaxPrice}
-          sortOption={sortOption}
-          setSortOption={setSortOption}
-          hasLocation={Boolean(userCoords || selectedArea)}
-          onResetFilters={handleResetFilters}
-        />
-
-        {/* Mistri Grid */}
-        {loading ? (
-          <div className="grid-loading">
-            <div className="pulse-loader"></div>
-            <p>নিকটবর্তী সেরা মিস্ত্রি খোঁজা হচ্ছে...</p>
-          </div>
-        ) : mistris.length === 0 ? (
-          <div className="no-results-box designer-card">
-            <Wrench size={44} className="no-results-icon" />
-            <h3>
-              {selectedCategory !== 'All' 
-                ? `বর্তমানে "${selectedCategory}" ক্যাটাগরিতে কোনো কারিগর উপলব্ধ নেই` 
-                : 'আপনার এলাকায় বা ফিল্টারে কোনো কারিগর পাওয়া যায়নি'}
-            </h3>
+        {!hasSearched ? (
+          <div className="search-starter-banner designer-card">
+            <div className="search-starter-icon">
+              <Search size={38} />
+            </div>
+            <h3>প্রয়োজনীয় ক্যাটাগরি ও এলাকা নির্বাচন করে সার্চ করুন</h3>
             <p>
-              {selectedCategory !== 'All'
-                ? 'খুব শীঘ্রই এই ক্যাটাগরিতে আরও কারিগর যুক্ত করা হবে। অন্য কোনো ক্যাটাগরি বেছে নিন অথবা সকল পেশা দেখতে ফিল্টার রিসেট করুন।'
-                : 'দূরত্ব বা বাজেট ফিল্টার বাড়িয়ে পুনরায় চেষ্টা করুন অথবা ফিল্টার রিসেট করুন।'}
+              ড্যাশবোর্ডে সরাসরি সকল মিস্ত্রি প্রদর্শিত হচ্ছে না। আপনার প্রয়োজন অনুযায়ী উপরে দেওয়া 
+              ক্যাটাগরি এবং এলাকা সিলেক্ট করে <strong>"মিস্ত্রি খুঁজুন"</strong> বাটনে চাপ দিন। আপনার এলাকার 
+              সেরা ও যাচাইকৃত কারিগরদের তালিকা সরাসরি প্রদর্শিত হবে।
             </p>
-            <button className="btn btn-primary btn-sm" onClick={handleResetFilters}>
-              সকল কারিগর দেখুন (ফিল্টার রিসেট)
-            </button>
+            <div className="quick-category-suggestions">
+              <span className="quick-suggest-label">জনপ্রিয় পেশা:</span>
+              {categories.slice(0, 6).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className="quick-cat-chip"
+                  onClick={() => {
+                    setSelectedCategory(cat);
+                    setHasSearched(true);
+                    setTimeout(() => {
+                      const el = document.getElementById('main-listing-section');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }, 50);
+                  }}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="mistri-grid">
-            {mistris.map((mistri) => (
-              <MistriCard
-                key={mistri._id}
-                mistri={mistri}
-                onHireClick={(m) => setHiringMistri(m)}
-                onViewDetails={(m) => setDetailMistri(m)}
-              />
-            ))}
-          </div>
+          <>
+            {/* Filter & Sorting Controls */}
+            <FilterBar
+              totalCount={mistris.length}
+              searchKeyword={searchKeyword}
+              setSearchKeyword={setSearchKeyword}
+              maxPrice={maxPrice}
+              setMaxPrice={setMaxPrice}
+              sortOption={sortOption}
+              setSortOption={setSortOption}
+              hasLocation={Boolean(userCoords || selectedArea)}
+              onResetFilters={handleResetFilters}
+            />
+
+            {/* Mistri Grid */}
+            {loading ? (
+              <div className="grid-loading">
+                <div className="pulse-loader"></div>
+                <p>নিকটবর্তী সেরা মিস্ত্রি খোঁজা হচ্ছে...</p>
+              </div>
+            ) : mistris.length === 0 ? (
+              <div className="no-results-box designer-card">
+                <Wrench size={44} className="no-results-icon" />
+                <h3>
+                  {selectedCategory !== 'All' 
+                    ? `বর্তমানে "${selectedCategory}" ক্যাটাগরিতে কোনো কারিগর উপলব্ধ নেই` 
+                    : 'আপনার এলাকায় বা ফিল্টারে কোনো কারিগর পাওয়া যায়নি'}
+                </h3>
+                <p>
+                  {selectedCategory !== 'All'
+                    ? 'খুব শীঘ্রই এই ক্যাটাগরিতে আরও কারিগর যুক্ত করা হবে। অন্য কোনো ক্যাটাগরি বেছে নিন অথবা নতুন সার্চ করুন।'
+                    : 'দূরত্ব বা বাজেট ফিল্টার বাড়িয়ে পুনরায় চেষ্টা করুন অথবা ফিল্টার রিসেট করুন।'}
+                </p>
+                <button className="btn btn-primary btn-sm" onClick={handleResetFilters}>
+                  নতুন করে খুঁজুন (রিসেট)
+                </button>
+              </div>
+            ) : (
+              <div className="mistri-grid">
+                {mistris.map((mistri) => (
+                  <MistriCard
+                    key={mistri._id}
+                    mistri={mistri}
+                    onHireClick={(m) => setHiringMistri(m)}
+                    onViewDetails={(m) => setDetailMistri(m)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
-
-        {/* Housemaid & Domestic Helper (Kajer Bua) Spotlight Section */}
-        <section className="bua-spotlight-section designer-card">
-          <div className="bua-spotlight-grid">
-            <div className="bua-content-col">
-              <div className="bua-spotlight-badge">
-                <Sparkles size={14} />
-                <span>নতুন সেবা — বাসাবাড়ি ও গৃহস্থালি সাহায্য</span>
-              </div>
-              <h2 className="bua-title">
-                বাসাবাড়ির জন্য বিশ্বস্ত <span className="highlight-text">কাজের বুয়া ও গৃহকর্মী</span>
-              </h2>
-              <p className="bua-description">
-                রান্নাবান্না, ঘর মোছা ও পরিষ্কার, কাপড় কাচা বা ফুল-টাইম গৃহস্থালি কাজের জন্য অভিজ্ঞ ও যাচাইকৃত বুয়া খুঁজুন। পার্ট-টাইম বা ফুল-টাইম যেকোনো প্রয়োজনে সরাসরি কথা বলে সহজে হায়ার করুন।
-              </p>
-
-              <div className="bua-perks-list">
-                <span className="bua-perk-pill">🍳 পার্ট-টাইম ছুটা বুয়া</span>
-                <span className="bua-perk-pill">🏠 ফুল-টাইম কাজের মানুষ</span>
-                <span className="bua-perk-pill">🛡️ ১০০% এনআইডি ও ঠিকানা যাচাইকৃত</span>
-                <span className="bua-perk-pill">📞 সরাসরি মোবাইল কল ও জিরো কমিশন</span>
-              </div>
-
-              <div className="bua-actions-group">
-                <button
-                  type="button"
-                  className="btn btn-primary bua-btn-primary"
-                  onClick={() => {
-                    setSelectedCategory('Kajer Bua');
-                    setSelectedShift('All');
-                    const el = document.getElementById('main-listing-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  <span>🧹 সকল কাজের বুয়া দেখুন</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary bua-btn-filter"
-                  onClick={() => {
-                    setSelectedCategory('Kajer Bua');
-                    setSelectedShift('Morning (8 AM - 1 PM)');
-                    const el = document.getElementById('main-listing-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  <span>🌅 সকাল শিফট ছুটা বুয়া</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary bua-btn-filter"
-                  onClick={() => {
-                    setSelectedCategory('Kajer Bua');
-                    setSelectedShift('Full Day (8 AM - 5 PM)');
-                    const el = document.getElementById('main-listing-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                >
-                  <span>🏡 ফুল-টাইম গৃহকর্মী</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn bua-btn-register"
-                  onClick={() => setAuthModal({ isOpen: true, mode: 'register', role: 'mistri', category: 'Kajer Bua' })}
-                >
-                  <span>📝 কাজের বুয়া হিসেবে নাম লেখান / আইডি খুলুন</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="bua-visual-col">
-              <div className="bua-card-preview">
-                <div className="bua-preview-top">
-                  <div className="bua-icon-circle">🧹</div>
-                  <div>
-                    <h4 className="bua-preview-title">বাসাবাড়ির বিশ্বস্ত সহায়তা</h4>
-                    <span className="bua-preview-sub">ঢাকা ও সারাদেশে উপলব্ধ</span>
-                  </div>
-                </div>
-
-                <div className="bua-rates-display">
-                  <div className="bua-rate-box">
-                    <span className="bua-rate-amount">৳ ৪০০ - ৮০০</span>
-                    <span className="bua-rate-period">দৈনিক বা শিফট রেট</span>
-                  </div>
-                  <div className="bua-rate-box">
-                    <span className="bua-rate-amount">৳ ৬০ - ১০০</span>
-                    <span className="bua-rate-period">প্রতি ঘণ্টা পার্ট-টাইম</span>
-                  </div>
-                </div>
-
-                <div className="bua-verified-trust">
-                  <CheckCircle size={15} className="trust-icon" />
-                  <span>পরিচয়পত্র ও কাজের বাস্তব অভিজ্ঞতা যাচাইকৃত</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* Quality Assurance Banner (Donezo Clean Style) */}
         <section className="why-mistri-q designer-card">
@@ -498,12 +458,12 @@ export default function App() {
                 <div className="why-icon-box box-blue">
                   <PhoneCall size={22} />
                 </div>
-                <span className="why-card-tag tag-blue">জিরো কমিশন</span>
+                <span className="why-card-tag tag-blue">নিরাপদ বুকিং</span>
               </div>
-              <h4>সরাসরি কল ও যোগাযোগ</h4>
-              <p>কোনো মধ্যস্বত্বভোগী বা গোপন চার্জ নেই। সরাসরি কারিগরের নম্বরে কল করে কাজের পরিধি ও শিডিউল চূড়ান্ত করুন।</p>
+              <h4>অ্যাডমিন মধ্যস্থতায় নিশ্চিন্ত হায়ার</h4>
+              <p>হায়ার বাটনে চাপলে আবেদন অপেক্ষমাণ তালিকায় জমা হয়। অ্যাডমিন টিম উভয় পক্ষের সুবিধা মিলিয়ে কাজ নিশ্চিত করে।</p>
               <div className="why-card-footer">
-                <span className="why-footer-item">✓ সরাসরি গ্রাহক ও কারিগরের সংযোগ</span>
+                <span className="why-footer-item">✓ গ্রাহক ও কারিগরের সর্বোচ্চ নিরাপত্তা</span>
               </div>
             </div>
 
@@ -526,12 +486,12 @@ export default function App() {
                 <div className="why-icon-box box-amber">
                   <ShieldCheck size={22} />
                 </div>
-                <span className="why-card-tag tag-amber">সুরক্ষিত বুকিং</span>
+                <span className="why-card-tag tag-amber">সর্দার ও দলগত কাজ</span>
               </div>
-              <h4>নিরাপদ ও নির্ভরযোগ্য প্ল্যাটফর্ম</h4>
-              <p>সকল বুকিং ও যোগাযোগ সিস্টেমে রিয়েল-টাইম রেকর্ড থাকে যেন উভয় পক্ষের সুরক্ষা ও কাজের নিশ্চয়তা বজায় থাকে।</p>
+              <h4>কন্ট্রাক্টর ও সর্দার নেটওয়ার্ক</h4>
+              <p>বড় কনস্ট্রাকশন বা দলগত কাজের জন্য এরিয়া সর্দার ও টিম লিডারদের মাধ্যমে একাধিক মিস্ত্রি সহজে হায়ার করুন।</p>
               <div className="why-card-footer">
-                <span className="why-footer-item">✓ ১০০% নিরাপদ ও নির্ভরযোগ্য সেবা</span>
+                <span className="why-footer-item">✓ নির্ভরযোগ্য টিম সার্ভিস</span>
               </div>
             </div>
           </div>
@@ -547,7 +507,7 @@ export default function App() {
                 Mistri<span className="logo-dot">_Q</span>
               </div>
               <p className="footer-desc">
-                সমগ্র বাংলাদেশে দক্ষ ও যাচাইকৃত কারিগর খোঁজার নির্ভরযোগ্য ডিজিটাল প্ল্যাটফর্ম। কাজের কোয়ালিটি ও আস্থায় আমরা আপোষহীন।
+                সমগ্র বাংলাদেশে দক্ষ ও যাচাইকৃত কারিগর ও টিম সর্দার খোঁজার নির্ভরযোগ্য ডিজিটাল প্ল্যাটফর্ম। কাজের কোয়ালিটি ও আস্থায় আমরা আপোষহীন।
               </p>
               <div className="nationwide-trust-pill">
                 <CheckCircle size={14} className="trust-check-icon" />
@@ -631,7 +591,36 @@ export default function App() {
       )}
 
       {isMyHiresOpen && (
-        <MyHiresModal onClose={() => setIsMyHiresOpen(false)} />
+        <MyHiresModal
+          onClose={() => setIsMyHiresOpen(false)}
+          onTryNewMistri={() => {
+            setIsMyHiresOpen(false);
+            setHasSearched(false);
+            const el = document.getElementById('main-listing-section');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      )}
+
+      {isJobBoardOpen && (
+        <JobBoardModal
+          user={user}
+          onClose={() => setIsJobBoardOpen(false)}
+        />
+      )}
+
+      {isEditProfileOpen && user && (
+        <EditProfileModal
+          user={user}
+          mistriProfile={mistriProfile}
+          onClose={() => setIsEditProfileOpen(false)}
+          onProfileUpdated={(updatedUser, updatedMistri) => {
+            setUser(updatedUser);
+            if (updatedMistri) setMistriProfile(updatedMistri);
+            localStorage.setItem('mistri_q_user', JSON.stringify(updatedUser));
+            if (hasSearched) fetchMistris();
+          }}
+        />
       )}
 
       {authModal.isOpen && (
@@ -643,7 +632,7 @@ export default function App() {
           onAuthSuccess={(loggedInUser) => {
             setUser(loggedInUser);
             closeAuth();
-            fetchMistris();
+            if (hasSearched) fetchMistris();
             if (checkIsAdmin(loggedInUser) && window.location.pathname.startsWith('/admin')) {
               setIsAdminOpen(true);
             }
@@ -704,187 +693,68 @@ export default function App() {
           font-size: 0.9rem;
           margin-bottom: 1.25rem;
         }
-        /* Housemaid / Bua Spotlight Section */
-        .bua-spotlight-section {
-          background: linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 100%);
-          border: 1.5px solid #D1FAE5;
+        /* Search Starter Banner (Only show cards upon search) */
+        .search-starter-banner {
+          text-align: center;
+          padding: 3.5rem 2rem;
+          margin: 1.5rem auto 3rem auto;
+          max-width: 680px;
+          background: #FFFFFF;
+          border: 1.5px dashed #CBD5E1;
           border-radius: var(--radius-xl);
-          padding: 2.75rem 2.5rem;
-          margin-bottom: 2.5rem;
-          position: relative;
-          overflow: hidden;
-          box-shadow: 0 10px 30px -5px rgba(10, 92, 54, 0.06);
         }
-        .bua-spotlight-grid {
-          display: grid;
-          grid-template-columns: 1.35fr 0.85fr;
-          gap: 2.5rem;
-          align-items: center;
-        }
-        .bua-spotlight-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          background: #EBF7EE;
-          border: 1px solid #A7F3D0;
+        .search-starter-icon {
+          width: 72px;
+          height: 72px;
+          border-radius: 50%;
+          background: #FFF7ED;
           color: var(--brand-primary);
-          font-size: 0.8rem;
-          font-weight: 700;
-          padding: 0.35rem 0.85rem;
-          border-radius: var(--radius-full);
-          margin-bottom: 0.85rem;
-        }
-        .bua-title {
-          font-size: 2rem;
-          font-weight: 800;
-          color: var(--text-primary);
-          margin-bottom: 0.65rem;
-          line-height: 1.25;
-        }
-        .bua-title .highlight-text {
-          color: var(--brand-primary);
-        }
-        .bua-description {
-          font-size: 0.95rem;
-          color: var(--text-secondary);
-          line-height: 1.6;
-          margin-bottom: 1.35rem;
-        }
-        .bua-perks-list {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.65rem;
-          margin-bottom: 1.75rem;
-        }
-        .bua-perk-pill {
-          background: #FFFFFF;
-          border: 1px solid #CBD5E1;
-          color: var(--text-secondary);
-          font-size: 0.8rem;
-          font-weight: 600;
-          padding: 0.3rem 0.75rem;
-          border-radius: var(--radius-full);
-        }
-        .bua-actions-group {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          flex-wrap: wrap;
-        }
-        .bua-btn-primary {
-          border-radius: var(--radius-full);
-          font-weight: 700;
-        }
-        .bua-btn-filter {
-          border-radius: var(--radius-full);
-          font-size: 0.85rem;
-          background: #FFFFFF;
-          border-color: #CBD5E1;
-        }
-        .bua-btn-filter:hover {
-          background: #F8FAFC;
-          border-color: var(--brand-primary);
-          color: var(--brand-primary);
-        }
-        .bua-btn-register {
-          border-radius: var(--radius-full);
-          font-size: 0.85rem;
-          background: #10B981;
-          color: #FFFFFF;
-          font-weight: 700;
-          box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
-          transition: var(--transition);
-        }
-        .bua-btn-register:hover {
-          background: #059669;
-          transform: translateY(-1px);
-          box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
-        }
-        .bua-card-preview {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: var(--radius-lg);
-          padding: 1.75rem;
-          box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.08);
-          display: flex;
-          flex-direction: column;
-          gap: 1.25rem;
-        }
-        .bua-preview-top {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-        }
-        .bua-icon-circle {
-          width: 52px;
-          height: 52px;
-          border-radius: 16px;
-          background: #EBF7EE;
-          border: 1px solid #D1FAE5;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 1.6rem;
-          flex-shrink: 0;
+          margin: 0 auto 1.25rem auto;
+          box-shadow: 0 4px 16px rgba(255, 94, 0, 0.15);
         }
-        .bua-preview-title {
-          font-size: 1.15rem;
+        .search-starter-banner h3 {
+          font-size: 1.45rem;
           font-weight: 800;
           color: var(--text-primary);
-          margin-bottom: 0.2rem;
+          margin-bottom: 0.75rem;
         }
-        .bua-preview-sub {
-          font-size: 0.775rem;
-          color: var(--text-muted);
+        .search-starter-banner p {
+          color: var(--text-secondary);
+          font-size: 0.95rem;
+          line-height: 1.6;
+          margin-bottom: 1.75rem;
         }
-        .bua-rates-display {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0.85rem;
-        }
-        .bua-rate-box {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: var(--radius-md);
-          padding: 0.85rem 1rem;
-          text-align: center;
-        }
-        .bua-rate-amount {
-          display: block;
-          font-size: 1.15rem;
-          font-weight: 800;
-          color: var(--brand-primary);
-        }
-        .bua-rate-period {
-          display: block;
-          font-size: 0.725rem;
-          color: var(--text-muted);
-          margin-top: 0.15rem;
-        }
-        .bua-verified-trust {
+        .quick-category-suggestions {
           display: flex;
           align-items: center;
-          gap: 0.5rem;
-          background: #F0FDF4;
-          border: 1px solid #BBF7D0;
-          padding: 0.55rem 0.85rem;
-          border-radius: var(--radius-sm);
-          font-size: 0.775rem;
-          color: #065F46;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 0.6rem;
+        }
+        .quick-suggest-label {
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: var(--text-muted);
+        }
+        .quick-cat-chip {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: var(--radius-full);
+          padding: 0.4rem 0.9rem;
+          font-size: 0.85rem;
           font-weight: 600;
+          color: var(--text-secondary);
+          cursor: pointer;
+          transition: var(--transition);
         }
-        .trust-icon {
-          color: #10B981;
-          flex-shrink: 0;
-        }
-        @media (max-width: 900px) {
-          .bua-spotlight-grid {
-            grid-template-columns: 1fr;
-            gap: 1.75rem;
-          }
-          .bua-title {
-            font-size: 1.7rem;
-          }
+        .quick-cat-chip:hover {
+          background: #FFF7ED;
+          border-color: var(--brand-primary);
+          color: var(--brand-primary);
+          transform: translateY(-1px);
         }
         /* Why Mistri_Q Section */
         .why-mistri-q {
@@ -1180,24 +1050,7 @@ export default function App() {
             grid-template-columns: 1fr;
             gap: 1rem;
           }
-          .bua-spotlight-section {
-            padding: 1.5rem 1rem;
-          }
-          .bua-title {
-            font-size: 1.45rem;
-          }
-          .bua-perks-list {
-            flex-direction: column;
-            gap: 0.4rem;
-          }
-          .bua-actions-group {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .bua-actions-group button {
-            width: 100%;
-            justify-content: center;
-          }
+
           .footer-brand-side {
             min-width: 100%;
           }

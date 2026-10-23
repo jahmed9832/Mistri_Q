@@ -63,13 +63,33 @@ const hireSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['contacted', 'confirmed', 'in_progress', 'completed', 'cancelled'],
-      default: 'contacted',
+      enum: ['waiting', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled', 'contacted'],
+      default: 'waiting',
     },
     actionTaken: {
       type: String,
-      default: 'Direct Call / Contact Revealed',
+      default: 'Waiting for Admin Confirmation',
     },
+    adminNotes: {
+      type: String,
+      default: '',
+    },
+    applicants: [
+      {
+        mistri: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'MistriProfile',
+        },
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+        },
+        name: { type: String, required: true },
+        phone: { type: String, required: true },
+        note: { type: String, default: '' },
+        appliedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

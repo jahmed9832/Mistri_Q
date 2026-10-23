@@ -29,7 +29,6 @@ export default function MistriDetailModal({ mistri, onClose, onHireClick }) {
     'Tiles & Marble Mistri': 'টাইলস ও মার্বেল মিস্ত্রি',
     'Painter Mistri': 'রং মিস্ত্রি',
     'Welder / Iron Mistri': 'ওয়েল্ডার ও গ্রিল মিস্ত্রি',
-    'Kajer Bua': 'কাজের বুয়া ও গৃহকর্মী',
   };
 
   const shiftBnMap = {

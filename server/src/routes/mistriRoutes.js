@@ -52,7 +52,6 @@ router.get('/categories', async (req, res) => {
       { name: 'Tiles & Marble Mistri', label: 'টাইলস ও মার্বেল মিস্ত্রি', icon: 'Grid', count: 0 },
       { name: 'Painter Mistri', label: 'রং মিস্ত্রি', icon: 'Paintbrush', count: 0 },
       { name: 'Welder / Iron Mistri', label: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', icon: 'Flame', count: 0 },
-      { name: 'Kajer Bua', label: 'কাজের বুয়া ও গৃহকর্মী', icon: 'Sparkles', count: 0 },
     ];
 
     const counts = await MistriProfile.aggregate([
@@ -218,7 +217,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/mistris/:id/hire
+// POST /api/mistris/:id/hire (Client creates booking request -> waiting status for admin approval)
 router.post('/:id/hire', optionalAuth, async (req, res) => {
   try {
     const mistri = await MistriProfile.findById(req.params.id);
@@ -229,16 +228,20 @@ router.post('/:id/hire', optionalAuth, async (req, res) => {
     const {
       scheduledDate = new Date().toISOString().split('T')[0],
       scheduledShift = 'Full Day (8 AM - 5 PM)',
-      location = mistri.location.area || 'Client Address',
+      location = mistri.location?.area || 'Client Address',
       workDescription = 'Service Request',
       customerName,
       customerPhone,
     } = req.body;
 
     let customerId = req.user ? req.user._id : null;
-    let finalCustomerName = req.user ? req.user.name : (customerName || 'Direct Caller');
-    let finalCustomerPhone = req.user ? req.user.phone : (customerPhone || 'Direct App Call');
+    let finalCustomerName = req.user ? req.user.name : (customerName || 'গ্রাহক');
+    let finalCustomerPhone = req.user ? req.user.phone : (customerPhone || '');
     let finalCustomerEmail = req.user ? req.user.email : '';
+
+    if (!finalCustomerPhone) {
+      return res.status(400).json({ message: 'অনুগ্রহ করে আপনার যোগাযোগের মোবাইল নম্বর প্রদান করুন।' });
+    }
 
     if (!customerId) {
       let guestUser = await User.findOne({ phone: finalCustomerPhone });
@@ -248,6 +251,7 @@ router.post('/:id/hire', optionalAuth, async (req, res) => {
       if (guestUser) customerId = guestUser._id;
     }
 
+    // Default status: 'waiting' (Waiting list in Admin panel)
     const hire = await Hire.create({
       customer: customerId,
       customerName: finalCustomerName,
@@ -263,22 +267,215 @@ router.post('/:id/hire', optionalAuth, async (req, res) => {
       rateType: 'daily',
       location,
       workDescription,
-      status: 'contacted',
-      actionTaken: 'Direct Call / Contact Revealed',
+      status: 'waiting',
+      actionTaken: 'Waiting for Admin Confirmation',
     });
 
     mistri.totalHires = (mistri.totalHires || 0) + 1;
     await mistri.save();
 
+    // Direct phone number is NEVER shown directly to user!
+    // Admin mediates the booking call.
     return res.status(201).json({
-      message: 'Mistri contact unlocked successfully! Hire logged for admin inspection.',
-      mistriPhone: mistri.phone,
+      message: 'আপনার বুকিং রিকোয়েস্ট সফলভাবে জমা হয়েছে! অ্যাডমিন প্যানেল থেকে খুব শীঘ্রই আপনাকে কল দিয়ে বুকিং নিশ্চিত করা হবে।',
+      status: 'waiting',
       hireId: hire._id,
-      hireRecord: hire,
+      hireRecord: {
+        _id: hire._id,
+        mistriName: mistri.name,
+        category: mistri.category,
+        location: hire.location,
+        scheduledDate: hire.scheduledDate,
+        scheduledShift: hire.scheduledShift,
+        agreedRate: hire.agreedRate,
+        status: hire.status,
+      },
     });
   } catch (error) {
     console.error('Hire error:', error);
-    res.status(500).json({ message: 'Failed to process hire request.' });
+    res.status(500).json({ message: 'বুকিং রিকোয়েস্ট প্রক্রিয়াকরণে সমস্যা হয়েছে। আবার চেষ্টা করুন।' });
+  }
+});
+
+// PUT /api/mistris/me (Mistri / Agent updates their own worker profile)
+router.put('/me', requireAuth, async (req, res) => {
+  try {
+    let profile = await MistriProfile.findOne({ user: req.user._id });
+    if (!profile) {
+      return res.status(404).json({ message: 'আপনার কারিগর প্রোফাইল পাওয়া যায়নি।' });
+    }
+
+    const {
+      name,
+      phone,
+      category,
+      dailyRate,
+      hourlyRate,
+      experienceYears,
+      area,
+      city,
+      skills,
+      bio,
+      availabilityDays,
+      availabilityShifts,
+      isAvailable,
+      avatar,
+    } = req.body;
+
+    if (name) profile.name = name.trim();
+    if (phone) profile.phone = phone.trim();
+    if (category) profile.category = category;
+    if (dailyRate !== undefined) profile.dailyRate = Number(dailyRate);
+    if (hourlyRate !== undefined) profile.hourlyRate = Number(hourlyRate);
+    if (experienceYears !== undefined) profile.experienceYears = Number(experienceYears);
+    if (bio !== undefined) profile.bio = bio;
+    if (isAvailable !== undefined) profile.isAvailable = Boolean(isAvailable);
+    if (avatar) profile.avatar = avatar;
+
+    if (area || city) {
+      profile.location = {
+        city: city || profile.location?.city || 'Dhaka',
+        area: area || profile.location?.area || 'Mirpur',
+        coordinates: profile.location?.coordinates || { lat: 23.8103, lng: 90.4125 },
+      };
+    }
+
+    if (skills) {
+      profile.skills = Array.isArray(skills)
+        ? skills
+        : skills.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+
+    if (availabilityDays) {
+      profile.availability.days = Array.isArray(availabilityDays)
+        ? availabilityDays
+        : availabilityDays.split(',').map((d) => d.trim()).filter(Boolean);
+    }
+
+    if (availabilityShifts) {
+      profile.availability.shifts = Array.isArray(availabilityShifts)
+        ? availabilityShifts
+        : availabilityShifts.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+
+    await profile.save();
+
+    // Also sync user name & phone
+    await User.findByIdAndUpdate(req.user._id, {
+      name: profile.name,
+      phone: profile.phone,
+      avatar: profile.avatar || req.user.avatar,
+    });
+
+    res.json({ message: 'আপনার প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে!', profile });
+  } catch (error) {
+    console.error('Update mistri profile error:', error);
+    res.status(500).json({ message: 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// GET /api/mistris/jobs/available
+// Mistris and Area Agents / Sordars can search for client requests waiting for workers
+// Direct contact numbers are masked / hidden for privacy!
+router.get('/jobs/available', async (req, res) => {
+  try {
+    const { area, category, search } = req.query;
+
+    const query = { status: 'waiting' };
+
+    if (area && area !== 'All') {
+      query.location = new RegExp(area.trim(), 'i');
+    }
+
+    if (category && category !== 'All') {
+      query.category = category;
+    }
+
+    if (search) {
+      const searchRegex = new RegExp(search.trim(), 'i');
+      query.$or = [
+        { category: searchRegex },
+        { location: searchRegex },
+        { workDescription: searchRegex },
+      ];
+    }
+
+    const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
+
+    // Mask direct customer phone & direct info so mistri cannot directly see raw number
+    const safeJobs = hires.map((h) => {
+      const phone = h.customerPhone || '';
+      const maskedPhone = phone.length > 5 
+        ? `${phone.slice(0, 3)}****${phone.slice(-3)}` 
+        : '*** গোপন নম্বর ***';
+
+      return {
+        _id: h._id,
+        customerName: h.customerName || 'সম্মানিত গ্রাহক',
+        maskedPhone,
+        category: h.category,
+        location: h.location,
+        scheduledDate: h.scheduledDate,
+        scheduledShift: h.scheduledShift,
+        agreedRate: h.agreedRate,
+        workDescription: h.workDescription,
+        status: h.status,
+        createdAt: h.createdAt,
+        applicantsCount: (h.applicants || []).length,
+        hasApplied: req.user ? (h.applicants || []).some((a) => a.user?.toString() === req.user._id?.toString()) : false,
+      };
+    });
+
+    res.json(safeJobs);
+  } catch (error) {
+    console.error('Fetch available jobs error:', error);
+    res.status(500).json({ message: 'কাজের তালিকা লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// POST /api/mistris/jobs/:hireId/apply
+// Mistri / Sordar applies for a waiting client job -> notifies Admin panel
+router.post('/jobs/:hireId/apply', requireAuth, async (req, res) => {
+  try {
+    const { note = '' } = req.body;
+    const hire = await Hire.findById(req.params.hireId);
+    if (!hire) {
+      return res.status(404).json({ message: 'কাজের রিকোয়েস্টটি পাওয়া যায়নি।' });
+    }
+
+    if (hire.status !== 'waiting') {
+      return res.status(400).json({ message: 'এই কাজটি ইতিমধ্যে নির্ধারিত বা বাতিল হয়ে গেছে।' });
+    }
+
+    // Check if already applied
+    const alreadyApplied = (hire.applicants || []).some(
+      (a) => a.user?.toString() === req.user._id.toString()
+    );
+
+    if (alreadyApplied) {
+      return res.status(400).json({ message: 'আপনি ইতিপূর্বে এই কাজের জন্য আবেদন করেছেন।' });
+    }
+
+    let mistriProfile = await MistriProfile.findOne({ user: req.user._id });
+
+    hire.applicants.push({
+      mistri: mistriProfile ? mistriProfile._id : null,
+      user: req.user._id,
+      name: mistriProfile?.name || req.user.name,
+      phone: mistriProfile?.phone || req.user.phone,
+      note: note.trim() || `${req.user.role === 'agent' ? 'এরিয়া ম্যানেজার / সর্দার' : 'কারিগর'} হিসেবে কাজটি করতে ইচ্ছুক।`,
+      appliedAt: new Date(),
+    });
+
+    await hire.save();
+
+    res.json({
+      message: 'কাজের জন্য আবেদন সফলভাবে সম্পন্ন হয়েছে! অ্যাডমিন আপনার সাথে এবং গ্রাহকের সাথে যোগাযোগ করে কনফার্ম করবেন।',
+      applicantsCount: hire.applicants.length,
+    });
+  } catch (error) {
+    console.error('Apply for job error:', error);
+    res.status(500).json({ message: 'কাজের আবেদনে সমস্যা হয়েছে।' });
   }
 });
 
