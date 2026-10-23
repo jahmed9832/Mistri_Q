@@ -664,11 +664,13 @@ export default function AdminDashboard({ onClose, user }) {
                     filteredHires.map((h) => (
                       <tr key={h._id}>
                         <td className="time-td">
-                          {new Date(h.createdAt).toLocaleDateString('bn-BD', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          {h.createdAt
+                            ? new Date(h.createdAt).toLocaleDateString('bn-BD', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '—'}
                         </td>
                         <td>
                           <div className="person-info">
@@ -943,11 +945,13 @@ export default function AdminDashboard({ onClose, user }) {
                           )}
                         </td>
                         <td className="time-td">
-                          {new Date(u.createdAt).toLocaleDateString('bn-BD', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          {u.createdAt
+                            ? new Date(u.createdAt).toLocaleDateString('bn-BD', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '—'}
                         </td>
                         <td>
                           <div className="admin-actions-cell">
@@ -1104,6 +1108,8 @@ export default function AdminDashboard({ onClose, user }) {
       <style>{`
         .admin-modal-box {
           max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
           max-height: 92vh;
           overflow-y: auto;
           padding: 2rem;
@@ -1196,6 +1202,10 @@ export default function AdminDashboard({ onClose, user }) {
           margin-bottom: 1.5rem;
           border-bottom: 1px solid var(--border-subtle);
           padding-bottom: 0.75rem;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          width: 100%;
+          flex-wrap: nowrap;
         }
         .admin-tab-btn {
           display: flex;
@@ -1210,6 +1220,8 @@ export default function AdminDashboard({ onClose, user }) {
           border: 1px solid transparent;
           cursor: pointer;
           transition: var(--transition);
+          white-space: nowrap;
+          flex-shrink: 0;
         }
         .admin-tab-btn:hover {
           background: #F1F5F9;
@@ -1428,15 +1440,18 @@ export default function AdminDashboard({ onClose, user }) {
           width: 100%;
           font-size: 0.875rem;
         }
-        .status-dropdown {
-          padding: 0.55rem 0.85rem;
+        .table-responsive {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
           border: 1px solid var(--border-subtle);
-          border-radius: var(--radius-md);
+          border-radius: var(--radius-lg);
           background: #FFFFFF;
-          font-size: 0.875rem;
+          margin-bottom: 1.5rem;
         }
         .admin-table {
           width: 100%;
+          min-width: 650px;
           border-collapse: collapse;
           font-size: 0.875rem;
         }
@@ -1613,9 +1628,72 @@ export default function AdminDashboard({ onClose, user }) {
           margin-top: 1.25rem;
         }
         @media (max-width: 768px) {
-          .stats-grid { grid-template-columns: 1fr 1fr; }
-          .waiting-cards-grid { grid-template-columns: 1fr; }
-          .submodal-grid { grid-template-columns: 1fr; }
+          .admin-modal-box {
+            padding: 1rem 0.75rem;
+            border-radius: var(--radius-lg);
+            max-height: 96vh;
+            width: 100%;
+          }
+          .admin-header {
+            flex-direction: column-reverse;
+            gap: 0.75rem;
+            position: relative;
+          }
+          .admin-header .btn-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+          }
+          .admin-title {
+            font-size: 1.15rem;
+            padding-right: 2rem;
+          }
+          .stats-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 0.65rem;
+          }
+          .waiting-cards-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+          }
+          .table-filter-row {
+            flex-direction: column;
+            gap: 0.65rem;
+          }
+          .calling-parties-box {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.75rem;
+          }
+          .party-divider {
+            display: none;
+          }
+          .waiting-card-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .waiting-card-actions button {
+            width: 100%;
+            justify-content: center;
+          }
+          .submodal-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .stats-grid {
+            grid-template-columns: 1fr;
+          }
+          .applicant-item-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+          }
+          .applicant-item-row button {
+            width: 100%;
+            justify-content: center;
+          }
         }
       `}</style>
     </div>

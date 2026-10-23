@@ -164,6 +164,9 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
           flex-direction: column;
           background: #FFFFFF;
           border-radius: var(--radius-lg);
+          width: 100%;
+          box-sizing: border-box;
+          overflow: hidden;
         }
         .profile-header-flex {
           display: flex;

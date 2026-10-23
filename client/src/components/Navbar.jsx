@@ -611,10 +611,10 @@ export default function Navbar({
             justify-content: center;
             flex-shrink: 0;
           }
-          .bookings-text-short, .admin-text-short {
+          .bookings-text-short, .admin-text-short, .job-board-text-short, .job-board-text-full {
             display: none;
           }
-          .nav-bookings-btn, .nav-admin-btn {
+          .nav-bookings-btn, .nav-admin-btn, .nav-job-board-btn {
             width: 33px;
             height: 33px;
             padding: 0;
@@ -668,7 +668,7 @@ export default function Navbar({
             padding: 0.35rem 0.45rem;
             font-size: 0.725rem;
           }
-          .nav-search-btn, .nav-worker-btn, .nav-bookings-btn, .nav-admin-btn {
+          .nav-search-btn, .nav-worker-btn, .nav-bookings-btn, .nav-admin-btn, .nav-job-board-btn {
             width: 28px;
             height: 28px;
           }

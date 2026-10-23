@@ -355,23 +355,27 @@ export default function App() {
             </p>
             <div className="quick-category-suggestions">
               <span className="quick-suggest-label">জনপ্রিয় পেশা:</span>
-              {categories.slice(0, 6).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className="quick-cat-chip"
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    setHasSearched(true);
-                    setTimeout(() => {
-                      const el = document.getElementById('main-listing-section');
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
-                    }, 50);
-                  }}
-                >
-                  {cat}
-                </button>
-              ))}
+              {categories.slice(0, 6).map((cat) => {
+                const catName = typeof cat === 'string' ? cat : (cat.name || '');
+                const catLabel = typeof cat === 'string' ? cat : (cat.label || cat.name || '');
+                return (
+                  <button
+                    key={catName}
+                    type="button"
+                    className="quick-cat-chip"
+                    onClick={() => {
+                      setSelectedCategory(catName);
+                      setHasSearched(true);
+                      setTimeout(() => {
+                        const el = document.getElementById('main-listing-section');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }, 50);
+                    }}
+                  >
+                    {catLabel}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -652,9 +656,18 @@ export default function App() {
         }
         .mistri-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
           gap: 1.5rem;
           margin-bottom: 3.5rem;
+          width: 100%;
+        }
+        @media (max-width: 640px) {
+          .mistri-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            width: 100%;
+          }
         }
         .grid-loading {
           text-align: center;
@@ -699,9 +712,18 @@ export default function App() {
           padding: 3.5rem 2rem;
           margin: 1.5rem auto 3rem auto;
           max-width: 680px;
+          width: 100%;
+          box-sizing: border-box;
           background: #FFFFFF;
           border: 1.5px dashed #CBD5E1;
           border-radius: var(--radius-xl);
+        }
+        @media (max-width: 640px) {
+          .search-starter-banner {
+            padding: 2rem 1rem;
+            margin: 1rem auto 2rem auto;
+            border-radius: var(--radius-lg);
+          }
         }
         .search-starter-icon {
           width: 72px;

@@ -203,9 +203,11 @@ export default function FilterBar({
         }
 
         @media (max-width: 768px) {
-          .clean-filter-bar {
+          .filter-clean-bar {
             padding: 0.85rem;
             gap: 0.75rem;
+            width: 100%;
+            box-sizing: border-box;
           }
           .bar-left {
             min-width: 100%;
@@ -225,7 +227,7 @@ export default function FilterBar({
           }
           .price-slider-box {
             flex: 1;
-            min-width: 110px;
+            min-width: 0;
           }
           .sort-select-box {
             flex: 1;
@@ -235,6 +237,17 @@ export default function FilterBar({
           .clean-sort-dropdown {
             width: 100%;
             font-size: 0.75rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .bar-right {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.65rem;
+          }
+          .price-slider-box, .sort-select-box {
+            width: 100%;
           }
         }
       `}</style>
