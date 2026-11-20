@@ -21,6 +21,7 @@ export default function MistriDetailModal({
   mistri,
   onClose,
   currentUser,
+  onRequireLogin,
   onBookingSuccess,
 }) {
   if (!mistri) return null;
@@ -38,7 +39,44 @@ export default function MistriDetailModal({
 
   const distanceText = formatDistance(mistri.distanceKm);
 
+  const handleStartBooking = () => {
+    if (!currentUser) {
+      Alert.alert(
+        'লগইন প্রয়োজন',
+        'মিস্ত্রি বুক করার জন্য অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।',
+        [
+          { text: 'বাতিল', style: 'cancel' },
+          {
+            text: 'লগইন / রেজিস্টার',
+            onPress: () => {
+              if (onRequireLogin) onRequireLogin();
+            },
+          },
+        ]
+      );
+      return;
+    }
+    setIsHiring(true);
+  };
+
   const handleHireSubmit = async () => {
+    if (!currentUser) {
+      Alert.alert(
+        'লগইন প্রয়োজন',
+        'বুকিং জমা দেওয়ার জন্য আপনার অ্যাকাউন্টে লগইন থাকা আবশ্যক।',
+        [
+          { text: 'বাতিল', style: 'cancel' },
+          {
+            text: 'লগইন করুন',
+            onPress: () => {
+              if (onRequireLogin) onRequireLogin();
+            },
+          },
+        ]
+      );
+      return;
+    }
+
     if (!customerPhone.trim()) {
       Alert.alert('ভুল তথ্য', 'অনুগ্রহ করে যোগাযোগের মোবাইল নম্বর প্রদান করুন।');
       return;
@@ -49,7 +87,7 @@ export default function MistriDetailModal({
       const res = await apiRequest(`/api/mistris/${mistri._id}/hire`, {
         method: 'POST',
         body: JSON.stringify({
-          customerName: customerName.trim() || 'গ্রাহক',
+          customerName: customerName.trim() || currentUser?.name || 'গ্রাহক',
           customerPhone: customerPhone.trim(),
           location: location.trim(),
           scheduledShift,
@@ -294,7 +332,7 @@ export default function MistriDetailModal({
           {!isHiring ? (
             <TouchableOpacity
               style={styles.actionBtn}
-              onPress={() => setIsHiring(true)}
+              onPress={handleStartBooking}
               activeOpacity={0.8}
             >
               <AppIcon name="calendar-outline" size={18} color="#ffffff" />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, StatusBar } from 'react-native';
+import { View, StyleSheet, StatusBar, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
@@ -88,7 +88,20 @@ function MainAppContent() {
             currentArea={currentArea}
             userCoords={userCoords}
             onOpenMistriDetail={(mistri) => setSelectedMistri(mistri)}
-            onOpenBooking={(mistri) => setSelectedMistri(mistri)}
+            onOpenBooking={(mistri) => {
+              if (!user) {
+                Alert.alert(
+                  'লগইন প্রয়োজন',
+                  'মিস্ত্রি বুক করার জন্য অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।',
+                  [
+                    { text: 'বাতিল', style: 'cancel' },
+                    { text: 'লগইন / রেজিস্টার', onPress: () => setShowLogin(true) },
+                  ]
+                );
+                return;
+              }
+              setSelectedMistri(mistri);
+            }}
             onSelectAreaModal={() => setShowAreaModal(true)}
             onUseGPS={handleDetectGPS}
             isDetectingGPS={isDetectingLocation}
@@ -140,6 +153,10 @@ function MainAppContent() {
           mistri={selectedMistri}
           currentUser={user}
           onClose={() => setSelectedMistri(null)}
+          onRequireLogin={() => {
+            setSelectedMistri(null);
+            setShowLogin(true);
+          }}
           onBookingSuccess={() => {
             setActiveTab('bookings');
           }}

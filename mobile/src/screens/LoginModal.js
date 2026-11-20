@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
-import { THEME, PRODUCTION_API_URL, LOCAL_DEV_API_URL } from '../config';
+import { THEME } from '../config';
 import { useAuth } from '../context/AuthContext';
-import { getBaseUrl, setBaseUrl, resetToProductionUrl } from '../services/api';
 
 export default function LoginModal({
   visible,
@@ -28,12 +28,6 @@ export default function LoginModal({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [serverUrl, setServerUrl] = useState('');
-  const [editingServer, setEditingServer] = useState(false);
-
-  useEffect(() => {
-    getBaseUrl().then(setServerUrl);
-  }, [visible]);
 
   const handleLogin = async () => {
     if (!identifier.trim() || !password) {
@@ -53,16 +47,6 @@ export default function LoginModal({
     }
   };
 
-  const handleQuickDemo = (role) => {
-    if (role === 'customer') {
-      setIdentifier('01811223344');
-      setPassword('MistriQ@2026');
-    } else if (role === 'mistri') {
-      setIdentifier('01712345678');
-      setPassword('MistriQ@2026');
-    }
-  };
-
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -73,9 +57,16 @@ export default function LoginModal({
           <View style={styles.handle} />
 
           <View style={styles.header}>
-            <View>
-              <Text style={styles.title}>লগইন করুন</Text>
-              <Text style={styles.subtitle}>Mistri_Q প্ল্যাটফর্মে আপনাকে স্বাগতম</Text>
+            <View style={styles.brandContainer}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
+              <View>
+                <Text style={styles.title}>লগইন করুন</Text>
+                <Text style={styles.subtitle}>Mistri_Q প্ল্যাটফর্মে আপনাকে স্বাগতম</Text>
+              </View>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <AppIcon name="close" size={20} color="#64748b" />
@@ -91,6 +82,7 @@ export default function LoginModal({
               value={identifier}
               onChangeText={setIdentifier}
               autoCapitalize="none"
+              keyboardType="email-address"
             />
 
             <Text style={styles.label}>পাসওয়ার্ড</Text>
@@ -134,103 +126,6 @@ export default function LoginModal({
                 <Text style={styles.loginBtnText}>লগইন করুন</Text>
               )}
             </TouchableOpacity>
-
-            {/* Quick Demo Fill Buttons */}
-            <View style={styles.demoSection}>
-              <Text style={styles.demoTitle}>দ্রুত টেস্ট লগইন বাটন (রিয়েল ডাটা):</Text>
-              <View style={styles.demoBtnRow}>
-                <TouchableOpacity
-                  style={styles.demoBtn}
-                  onPress={() => handleQuickDemo('customer')}
-                >
-                  <Text style={styles.demoBtnText}>👤 গ্রাহক (Customer)</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.demoBtn}
-                  onPress={() => handleQuickDemo('mistri')}
-                >
-                  <Text style={styles.demoBtnText}>🔨 কারিগর (Mistri)</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Server Connection URL Info */}
-            <View style={styles.serverInfoBox}>
-              <View style={styles.serverInfoRow}>
-                <AppIcon name="server" size={13} color="#10b981" />
-                <Text style={styles.serverInfoText} numberOfLines={1}>
-                  ডাটাবেস: {serverUrl.includes('vercel.app') ? '🌐 লাইভ ক্লাউড (mistriq.vercel.app)' : `💻 লোকাল (${serverUrl})`}
-                </Text>
-                <TouchableOpacity onPress={() => setEditingServer(!editingServer)}>
-                  <Text style={styles.serverChangeLink}>
-                    {editingServer ? 'সংরক্ষণ' : 'পরিবর্তন'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              {editingServer && (
-                <View style={{ marginTop: 8 }}>
-                  <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
-                    <TouchableOpacity
-                      style={[
-                        styles.quickServerBtn,
-                        serverUrl === PRODUCTION_API_URL && styles.activeQuickServerBtn,
-                      ]}
-                      onPress={async () => {
-                        await setBaseUrl(PRODUCTION_API_URL);
-                        setServerUrl(PRODUCTION_API_URL);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.quickServerBtnText,
-                          serverUrl === PRODUCTION_API_URL && styles.activeQuickServerBtnText,
-                        ]}
-                      >
-                        🌐 লাইভ ওয়েবসাইট
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[
-                        styles.quickServerBtn,
-                        serverUrl === LOCAL_DEV_API_URL && styles.activeQuickServerBtn,
-                      ]}
-                      onPress={async () => {
-                        await setBaseUrl(LOCAL_DEV_API_URL);
-                        setServerUrl(LOCAL_DEV_API_URL);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.quickServerBtnText,
-                          serverUrl === LOCAL_DEV_API_URL && styles.activeQuickServerBtnText,
-                        ]}
-                      >
-                        💻 লোকাল পিসি
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                  <View style={styles.serverEditRow}>
-                    <TextInput
-                      style={styles.serverInput}
-                      value={serverUrl}
-                      onChangeText={setServerUrl}
-                      autoCapitalize="none"
-                      placeholder="https://mistriq.vercel.app"
-                    />
-                    <TouchableOpacity
-                      style={styles.serverSaveBtn}
-                      onPress={async () => {
-                        await setBaseUrl(serverUrl);
-                        setEditingServer(false);
-                        Alert.alert('আপডেট সম্পন্ন', `সার্ভার URL পরিবর্তন হয়েছে: ${serverUrl}`);
-                      }}
-                    >
-                      <Text style={styles.serverSaveBtnText}>ঠিক আছে</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-            </View>
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>নতুন অ্যাকাউন্ট খুলতে চান?</Text>
@@ -276,11 +171,24 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginBottom: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  brandContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  brandLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: '#0f172a',
   },
@@ -350,118 +258,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#ffffff',
   },
-  demoSection: {
-    backgroundColor: '#f8fafc',
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 18,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  demoTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748b',
-    marginBottom: 8,
-  },
-  demoBtnRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  demoBtn: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    paddingVertical: 8,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-  },
-  demoBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  serverInfoBox: {
-    backgroundColor: '#F0FDF4',
-    padding: 10,
-    borderRadius: 10,
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-  },
-  serverInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  serverInfoText: {
-    fontSize: 11,
-    color: '#065f46',
-    flex: 1,
-  },
-  serverChangeLink: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: THEME.primary,
-    textDecorationLine: 'underline',
-  },
-  serverEditRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  serverInput: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    fontSize: 12,
-  },
-  serverSaveBtn: {
-    backgroundColor: THEME.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  quickServerBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    alignItems: 'center',
-  },
-  activeQuickServerBtn: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
-  },
-  quickServerBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  activeQuickServerBtnText: {
-    color: '#ffffff',
-    fontWeight: '700',
-  },
-  serverSaveBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    marginTop: 20,
+    marginTop: 24,
     marginBottom: 10,
   },
   footerText: {

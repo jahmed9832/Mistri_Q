@@ -312,8 +312,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/mistris/:id/hire (Client creates booking request -> waiting status for admin approval)
-router.post('/:id/hire', optionalAuth, async (req, res) => {
+// POST /api/mistris/:id/hire (Client creates booking request - Strictly requires login!)
+router.post('/:id/hire', requireAuth, async (req, res) => {
   try {
     const mistri = await MistriProfile.findById(req.params.id);
     if (!mistri) {
