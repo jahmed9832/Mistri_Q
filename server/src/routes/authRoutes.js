@@ -44,6 +44,23 @@ const generateToken = (user) => {
   );
 };
 
+// Flexible user lookup by email OR phone (matches 017..., +88017..., etc.)
+export const findUserByIdentifier = async (identifier) => {
+  const cleanId = (identifier || '').trim();
+  if (!cleanId) return null;
+  const cleanDigits = cleanId.replace(/\D/g, '');
+  const last10Digits = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : null;
+
+  const conditions = [
+    { email: cleanId.toLowerCase() },
+    { phone: cleanId },
+  ];
+  if (last10Digits) {
+    conditions.push({ phone: new RegExp(`${last10Digits}$`) });
+  }
+  return await User.findOne({ $or: conditions });
+};
+
 // Known coordinates for Dhaka areas
 const AREA_COORDINATES = {
   'mirpur': { lat: 23.8069, lng: 90.3687 },
@@ -201,7 +218,7 @@ router.post('/register', uploadMiddleware, async (req, res) => {
 });
 
 // POST /api/auth/login
-// Supports login with either Email OR Phone number!
+// Supports login with either Email OR Phone number (flexible matching)!
 router.post('/login', async (req, res) => {
   try {
     const { identifier, email, phone, password } = req.body;
@@ -211,13 +228,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'মোবাইল নম্বর/ইমেইল এবং পাসওয়ার্ড প্রদান করুন।' });
     }
 
-    // Find user by either email or phone
-    const user = await User.findOne({
-      $or: [
-        { email: loginKey.toLowerCase() },
-        { phone: loginKey },
-      ],
-    });
+    const user = await findUserByIdentifier(loginKey);
 
     if (!user) {
       return res.status(401).json({ message: 'ব্যবহারকারী পাওয়া যায়নি। সঠিক তথ্য দিন।' });
@@ -339,6 +350,146 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
   } catch (error) {
     console.error('Update profile error:', error);
     res.status(500).json({ message: 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// POST /api/auth/forgot-password
+// Send OTP to phone number or email
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { identifier } = req.body;
+    const cleanId = (identifier || '').trim();
+
+    if (!cleanId) {
+      return res.status(400).json({ message: 'মোবাইল নম্বর অথবা ইমেইল প্রদান করুন।' });
+    }
+
+    const user = await findUserByIdentifier(cleanId);
+
+    if (!user) {
+      return res.status(404).json({ message: 'এই নম্বর বা ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    user.resetPasswordOtp = otp;
+    user.resetPasswordExpires = expiresAt;
+    await user.save();
+
+    console.log(`[Mistri_Q OTP Verification] Generated OTP ${otp} for User: ${user.phone} / ${user.email}`);
+
+    return res.json({
+      success: true,
+      message: `আপনার ${cleanId.includes('@') ? 'ইমেইল' : 'মোবাইল নম্বরে'} ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।`,
+      otpDemo: otp,
+      expiresIn: '10 minutes',
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    return res.status(500).json({ message: 'OTP পাঠাতে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।' });
+  }
+});
+
+// POST /api/auth/verify-otp
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const { identifier, otp } = req.body;
+    const cleanId = (identifier || '').trim();
+    const cleanOtp = (otp || '').trim();
+
+    if (!cleanId || !cleanOtp) {
+      return res.status(400).json({ message: 'মোবাইল নম্বর/ইমেইল এবং OTP প্রদান করুন।' });
+    }
+
+    const user = await findUserByIdentifier(cleanId);
+
+    if (!user) {
+      return res.status(404).json({ message: 'ব্যবহারকারী পাওয়া যায়নি।' });
+    }
+
+    if (!user.resetPasswordOtp || user.resetPasswordOtp !== cleanOtp) {
+      return res.status(400).json({ message: 'ভুল OTP কোড। সঠিক কোড দিন।' });
+    }
+
+    if (user.resetPasswordExpires && user.resetPasswordExpires < new Date()) {
+      return res.status(400).json({ message: 'OTP কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন OTP নিন।' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'OTP সফলভাবে যাচাই করা হয়েছে। এবার আপনার নতুন পাসওয়ার্ড সেট করুন।',
+    });
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    return res.status(500).json({ message: 'OTP যাচাই করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// POST /api/auth/reset-password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { identifier, otp, newPassword } = req.body;
+    const cleanId = (identifier || '').trim();
+    const cleanOtp = (otp || '').trim();
+
+    if (!cleanId || !cleanOtp || !newPassword) {
+      return res.status(400).json({ message: 'সকল প্রয়োজনীয় তথ্য প্রদান করুন।' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' });
+    }
+
+    const user = await findUserByIdentifier(cleanId);
+
+    if (!user) {
+      return res.status(404).json({ message: 'ব্যবহারকারী পাওয়া যায়নি।' });
+    }
+
+    if (!user.resetPasswordOtp || user.resetPasswordOtp !== cleanOtp) {
+      return res.status(400).json({ message: 'ভুল বা মেয়াদোত্তীর্ণ OTP কোড।' });
+    }
+
+    if (user.resetPasswordExpires && user.resetPasswordExpires < new Date()) {
+      return res.status(400).json({ message: 'OTP কোডের মেয়াদ শেষ হয়ে গেছে। পুনরায় রিকোয়েস্ট করুন।' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordOtp = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: 'আপনার পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে! এবার লগইন করুন।',
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    return res.status(500).json({ message: 'পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// DELETE /api/auth/account
+// Delete user account & mistri profile
+router.delete('/account', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // Remove mistri profile if any
+    await MistriProfile.deleteMany({ user: userId });
+
+    // Remove user account
+    await User.findByIdAndDelete(userId);
+
+    return res.json({
+      success: true,
+      message: 'আপনার অ্যাকাউন্টটি স্থায়ীভাবে মুছে ফেলা হয়েছে।',
+    });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    return res.status(500).json({ message: 'অ্যাকাউন্ট মুছে ফেলতে সমস্যা হয়েছে।' });
   }
 });
 

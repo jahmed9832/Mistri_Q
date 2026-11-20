@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Mistri_Q",
+    "slug": "mistri-q",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mistriq.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Mistri_Q needs your location to show the nearest available mistris and technicians."
+      }
+    },
+    "android": {
+      "package": "com.mistriq.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0f172a",
+        "foregroundImage": "./assets/icon.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

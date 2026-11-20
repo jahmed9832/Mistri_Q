@@ -332,30 +332,44 @@ router.put('/me', requireAuth, async (req, res) => {
     if (isAvailable !== undefined) profile.isAvailable = Boolean(isAvailable);
     if (avatar) profile.avatar = avatar;
 
-    if (area || city) {
+    if (!profile.location) {
       profile.location = {
-        city: city || profile.location?.city || 'Dhaka',
-        area: area || profile.location?.area || 'Mirpur',
-        coordinates: profile.location?.coordinates || { lat: 23.8103, lng: 90.4125 },
+        city: 'Dhaka',
+        area: 'Mirpur',
+        coordinates: { lat: 23.8103, lng: 90.4125 },
       };
     }
+    if (area) profile.location.area = area.trim();
+    if (city) profile.location.city = city.trim();
+    if (req.body.coordinates && req.body.coordinates.lat && req.body.coordinates.lng) {
+      profile.location.coordinates = {
+        lat: Number(req.body.coordinates.lat),
+        lng: Number(req.body.coordinates.lng),
+      };
+    } else if (!profile.location.coordinates || typeof profile.location.coordinates.lat !== 'number') {
+      profile.location.coordinates = { lat: 23.8103, lng: 90.4125 };
+    }
 
-    if (skills) {
+    if (skills !== undefined) {
       profile.skills = Array.isArray(skills)
         ? skills
-        : skills.split(',').map((s) => s.trim()).filter(Boolean);
+        : String(skills).split(',').map((s) => s.trim()).filter(Boolean);
+    }
+
+    if (!profile.availability) {
+      profile.availability = { days: [], shifts: [] };
     }
 
     if (availabilityDays) {
       profile.availability.days = Array.isArray(availabilityDays)
         ? availabilityDays
-        : availabilityDays.split(',').map((d) => d.trim()).filter(Boolean);
+        : String(availabilityDays).split(',').map((d) => d.trim()).filter(Boolean);
     }
 
     if (availabilityShifts) {
       profile.availability.shifts = Array.isArray(availabilityShifts)
         ? availabilityShifts
-        : availabilityShifts.split(',').map((s) => s.trim()).filter(Boolean);
+        : String(availabilityShifts).split(',').map((s) => s.trim()).filter(Boolean);
     }
 
     await profile.save();
@@ -476,6 +490,24 @@ router.post('/jobs/:hireId/apply', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Apply for job error:', error);
     res.status(500).json({ message: 'কাজের আবেদনে সমস্যা হয়েছে।' });
+  }
+});
+
+// DELETE /api/mistris/me
+// Delete Mistri profile and user account
+router.delete('/me', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user._id;
+    await MistriProfile.deleteMany({ user: userId });
+    await User.findByIdAndDelete(userId);
+
+    res.json({
+      success: true,
+      message: 'আপনার মিস্ত্রি অ্যাকাউন্ট ও সকল প্রোফাইল তথ্য স্থায়ীভাবে মুছে ফেলা হয়েছে।',
+    });
+  } catch (error) {
+    console.error('Delete mistri profile error:', error);
+    res.status(500).json({ message: 'মিস্ত্রি অ্যাকাউন্ট মুছতে সমস্যা হয়েছে।' });
   }
 });
 

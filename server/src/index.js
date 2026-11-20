@@ -73,9 +73,10 @@ async function startServer() {
     await connectDB();
     await seedDatabase();
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`\n======================================================`);
-      console.log(`🚀 Mistri_Q API Server is running on http://localhost:${PORT}`);
+      console.log(`🚀 Mistri_Q API Server is running on http://0.0.0.0:${PORT}`);
+      console.log(`📡 Local LAN: http://192.168.0.198:${PORT}`);
       console.log(`📡 Health Check: http://localhost:${PORT}/api/health`);
       console.log(`======================================================\n`);
     });

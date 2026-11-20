@@ -41,4 +41,5 @@ Thumbs.db
 
 # Agent tools & skills
 .agents/
+.claude/
 skills-lock.json
