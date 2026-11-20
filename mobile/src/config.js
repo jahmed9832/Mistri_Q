@@ -11,6 +11,7 @@ export const DEFAULT_API_URL = PRODUCTION_API_URL;
 
 export const AREAS = [
   'All',
+  'Chandpur',
   'Mirpur',
   'Dhanmondi',
   'Uttara',
@@ -23,6 +24,14 @@ export const AREAS = [
   'Jatrabari',
   'Motijheel',
   'Gabtoli',
+  'Gazipur',
+  'Narayanganj',
+  'Chittagong',
+  'Cumilla',
+  'Sylhet',
+  'Rajshahi',
+  'Khulna',
+  'Barishal',
 ];
 
 export const CATEGORIES = [

@@ -22,21 +22,89 @@ function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   return Number((R * c).toFixed(1));
 }
 
-// Known area coordinates dictionary for easy fallback
-const AREA_COORDINATES = {
-  'mirpur': { lat: 23.8069, lng: 90.3687 },
-  'dhanmondi': { lat: 23.7461, lng: 90.3742 },
-  'uttara': { lat: 23.8759, lng: 90.3795 },
-  'mohammadpur': { lat: 23.7658, lng: 90.3584 },
-  'tejgaon': { lat: 23.7600, lng: 90.3950 },
-  'gulshan': { lat: 23.7925, lng: 90.4078 },
-  'banani': { lat: 23.7937, lng: 90.4043 },
-  'badda': { lat: 23.7806, lng: 90.4267 },
-  'rampura': { lat: 23.7612, lng: 90.4194 },
-  'jatrabari': { lat: 23.7118, lng: 90.4339 },
-  'motijheel': { lat: 23.7330, lng: 90.4172 },
-  'gabtoli': { lat: 23.7844, lng: 90.3458 },
+// Known area & district coordinates dictionary for accurate GPS & proximity search
+export const BANGLADESH_LOCATIONS = {
+  // Dhaka City & Areas
+  'mirpur': { en: 'Mirpur', bn: 'মিরপুর', lat: 23.8069, lng: 90.3687 },
+  'মিরপুর': { en: 'Mirpur', bn: 'মিরপুর', lat: 23.8069, lng: 90.3687 },
+  'dhanmondi': { en: 'Dhanmondi', bn: 'ধানমন্ডি', lat: 23.7461, lng: 90.3742 },
+  'ধানমন্ডি': { en: 'Dhanmondi', bn: 'ধানমন্ডি', lat: 23.7461, lng: 90.3742 },
+  'uttara': { en: 'Uttara', bn: 'উত্তরা', lat: 23.8759, lng: 90.3795 },
+  'উত্তরা': { en: 'Uttara', bn: 'উত্তরা', lat: 23.8759, lng: 90.3795 },
+  'mohammadpur': { en: 'Mohammadpur', bn: 'মোহাম্মদপুর', lat: 23.7658, lng: 90.3584 },
+  'মোহাম্মদপুর': { en: 'Mohammadpur', bn: 'মোহাম্মদপুর', lat: 23.7658, lng: 90.3584 },
+  'gulshan': { en: 'Gulshan', bn: 'গুলশান', lat: 23.7925, lng: 90.4078 },
+  'গুলশান': { en: 'Gulshan', bn: 'গুলশান', lat: 23.7925, lng: 90.4078 },
+  'banani': { en: 'Banani', bn: 'বনানী', lat: 23.7937, lng: 90.4043 },
+  'বনানী': { en: 'Banani', bn: 'বনানী', lat: 23.7937, lng: 90.4043 },
+  'tejgaon': { en: 'Tejgaon', bn: 'তেজগাঁও', lat: 23.7600, lng: 90.3950 },
+  'তেজগাঁও': { en: 'Tejgaon', bn: 'তেজগাঁও', lat: 23.7600, lng: 90.3950 },
+  'badda': { en: 'Badda', bn: 'বাড্ডা', lat: 23.7806, lng: 90.4267 },
+  'বাড্ডা': { en: 'Badda', bn: 'বাড্ডা', lat: 23.7806, lng: 90.4267 },
+  'rampura': { en: 'Rampura', bn: 'রামপুরা', lat: 23.7612, lng: 90.4194 },
+  'রামপুরা': { en: 'Rampura', bn: 'রামপুরা', lat: 23.7612, lng: 90.4194 },
+  'jatrabari': { en: 'Jatrabari', bn: 'যাত্রাবাড়ী', lat: 23.7118, lng: 90.4339 },
+  'যাত্রাবাড়ী': { en: 'Jatrabari', bn: 'যাত্রাবাড়ী', lat: 23.7118, lng: 90.4339 },
+  'motijheel': { en: 'Motijheel', bn: 'মতিঝিল', lat: 23.7330, lng: 90.4172 },
+  'মতিঝিল': { en: 'Motijheel', bn: 'মতিঝিল', lat: 23.7330, lng: 90.4172 },
+  'gabtoli': { en: 'Gabtoli', bn: 'গাবতলী', lat: 23.7844, lng: 90.3458 },
+  'গাবতলী': { en: 'Gabtoli', bn: 'গাবতলী', lat: 23.7844, lng: 90.3458 },
+  'dhaka': { en: 'Dhaka', bn: 'ঢাকা', lat: 23.8103, lng: 90.4125 },
+  'ঢাকা': { en: 'Dhaka', bn: 'ঢাকা', lat: 23.8103, lng: 90.4125 },
+
+  // Districts of Bangladesh
+  'chandpur': { en: 'Chandpur', bn: 'চাঁদপুর', lat: 23.2321, lng: 90.6631 },
+  'চাঁদপুর': { en: 'Chandpur', bn: 'চাঁদপুর', lat: 23.2321, lng: 90.6631 },
+  'gazipur': { en: 'Gazipur', bn: 'গাজীপুর', lat: 23.9999, lng: 90.4203 },
+  'গাজীপুর': { en: 'Gazipur', bn: 'গাজীপুর', lat: 23.9999, lng: 90.4203 },
+  'narayanganj': { en: 'Narayanganj', bn: 'নারায়ণগঞ্জ', lat: 23.6238, lng: 90.5000 },
+  'নারায়ণগঞ্জ': { en: 'Narayanganj', bn: 'নারায়ণগঞ্জ', lat: 23.6238, lng: 90.5000 },
+  'chittagong': { en: 'Chittagong', bn: 'চট্টগ্রাম', lat: 22.3569, lng: 91.7832 },
+  'chattogram': { en: 'Chattogram', bn: 'চট্টগ্রাম', lat: 22.3569, lng: 91.7832 },
+  'চট্টগ্রাম': { en: 'Chattogram', bn: 'চট্টগ্রাম', lat: 22.3569, lng: 91.7832 },
+  'comilla': { en: 'Comilla', bn: 'কুমিল্লা', lat: 23.4682, lng: 91.1788 },
+  'cumilla': { en: 'Cumilla', bn: 'কুমিল্লা', lat: 23.4682, lng: 91.1788 },
+  'কুমিল্লা': { en: 'Cumilla', bn: 'কুমিল্লা', lat: 23.4682, lng: 91.1788 },
+  'sylhet': { en: 'Sylhet', bn: 'সিলেট', lat: 24.8949, lng: 91.8687 },
+  'সিলেট': { en: 'Sylhet', bn: 'সিলেট', lat: 24.8949, lng: 91.8687 },
+  'rajshahi': { en: 'Rajshahi', bn: 'রাজশাহী', lat: 24.3745, lng: 88.6042 },
+  'রাজশাহী': { en: 'Rajshahi', bn: 'রাজশাহী', lat: 24.3745, lng: 88.6042 },
+  'khulna': { en: 'Khulna', bn: 'খুলনা', lat: 22.8456, lng: 89.5403 },
+  'খুলনা': { en: 'Khulna', bn: 'খুলনা', lat: 22.8456, lng: 89.5403 },
+  'barishal': { en: 'Barishal', bn: 'বরিশাল', lat: 22.7010, lng: 90.3535 },
+  'barisal': { en: 'Barisal', bn: 'বরিশাল', lat: 22.7010, lng: 90.3535 },
+  'বরিশাল': { en: 'Barishal', bn: 'বরিশাল', lat: 22.7010, lng: 90.3535 },
+  'rangpur': { en: 'Rangpur', bn: 'রংপুর', lat: 25.7439, lng: 89.2752 },
+  'রংপুর': { en: 'Rangpur', bn: 'রংপুর', lat: 25.7439, lng: 89.2752 },
+  'mymensingh': { en: 'Mymensingh', bn: 'ময়মনসিংহ', lat: 24.7471, lng: 90.4203 },
+  'ময়মনসিংহ': { en: 'Mymensingh', bn: 'ময়মনসিংহ', lat: 24.7471, lng: 90.4203 },
 };
+
+export function resolveCoordinates(queryStr) {
+  if (!queryStr) return null;
+  const clean = queryStr.toLowerCase().trim();
+  for (const [key, data] of Object.entries(BANGLADESH_LOCATIONS)) {
+    if (clean.includes(key.toLowerCase())) {
+      return { lat: data.lat, lng: data.lng, nameEn: data.en, nameBn: data.bn };
+    }
+  }
+  return null;
+}
+
+function getMistriLocationCoordinates(m) {
+  if (m.location?.coordinates?.lat && m.location?.coordinates?.lng) {
+    const areaKey = (m.location?.area || '').toLowerCase().trim();
+    // If coords are generic default Dhaka center for an area outside Dhaka (e.g. Chandpur)
+    if (m.location.coordinates.lat === 23.8103 && m.location.coordinates.lng === 90.4125 && areaKey && !areaKey.includes('dhaka')) {
+      const resolved = resolveCoordinates(areaKey);
+      if (resolved) return { lat: resolved.lat, lng: resolved.lng };
+    }
+    return m.location.coordinates;
+  }
+  const resolved = resolveCoordinates(m.location?.area || m.location?.city);
+  if (resolved) return { lat: resolved.lat, lng: resolved.lng };
+  return { lat: 23.8103, lng: 90.4125 };
+}
 
 // GET /api/mistris/categories
 router.get('/categories', async (req, res) => {
@@ -109,10 +177,6 @@ router.get('/', async (req, res) => {
       ];
     }
 
-    if (area && area !== 'All') {
-      query['location.area'] = new RegExp(area.trim(), 'i');
-    }
-
     if (city) {
       query['location.city'] = new RegExp(city.trim(), 'i');
     }
@@ -136,7 +200,7 @@ router.get('/', async (req, res) => {
       query['availability.shifts'] = { $regex: new RegExp(shift, 'i') };
     }
 
-    // Auto-sort priority: Highest Rating + Most Reviews + Most Experience + Most Hires
+    // Default sorting priority
     let sortOptions = { rating: -1, reviewCount: -1, experienceYears: -1, totalHires: -1 };
     if (sort === 'price_asc') {
       sortOptions = { dailyRate: 1, rating: -1 };
@@ -148,54 +212,85 @@ router.get('/', async (req, res) => {
       sortOptions = { totalHires: -1, rating: -1, reviewCount: -1 };
     }
 
+    // Fetch all available mistris matching main category and availability filters
     let mistris = await MistriProfile.find(query).sort(sortOptions).lean();
 
-    // Determine target location for distance calculation
+    // Determine target location for proximity / GPS distance calculation
     let originLat = userLat ? Number(userLat) : null;
     let originLng = userLng ? Number(userLng) : null;
+    let searchedResolved = null;
 
-    if ((!originLat || !originLng) && area && area !== 'All') {
-      const cleanArea = area.toLowerCase().trim();
-      for (const [key, coords] of Object.entries(AREA_COORDINATES)) {
-        if (cleanArea.includes(key)) {
-          originLat = coords.lat;
-          originLng = coords.lng;
-          break;
-        }
+    if (area && area !== 'All') {
+      searchedResolved = resolveCoordinates(area);
+      if ((!originLat || !originLng) && searchedResolved) {
+        originLat = searchedResolved.lat;
+        originLng = searchedResolved.lng;
       }
     }
 
-    // Attach distanceKm to each mistri
+    // Fallback default center (Dhaka)
+    if (!originLat || !originLng) {
+      originLat = 23.8103;
+      originLng = 90.4125;
+    }
+
+    // Attach distanceKm and direct match flag to each mistri
     mistris = mistris.map((m) => {
+      const mistriCoords = getMistriLocationCoordinates(m);
       let distanceKm = null;
-      if (originLat && originLng && m.location?.coordinates?.lat && m.location?.coordinates?.lng) {
+      if (originLat && originLng && mistriCoords?.lat && mistriCoords?.lng) {
         distanceKm = calculateDistanceKm(
           originLat,
           originLng,
-          m.location.coordinates.lat,
-          m.location.coordinates.lng
+          mistriCoords.lat,
+          mistriCoords.lng
         );
       }
+
+      // Check direct area match (in English or Bengali)
+      let isDirectAreaMatch = false;
+      if (area && area !== 'All') {
+        const cleanSearch = area.toLowerCase().trim();
+        const mArea = (m.location?.area || '').toLowerCase();
+        const mCity = (m.location?.city || '').toLowerCase();
+        const mAddr = (m.location?.address || '').toLowerCase();
+
+        if (
+          mArea.includes(cleanSearch) ||
+          mCity.includes(cleanSearch) ||
+          mAddr.includes(cleanSearch) ||
+          (searchedResolved &&
+            (mArea.includes(searchedResolved.nameEn.toLowerCase()) ||
+              mArea.includes(searchedResolved.nameBn) ||
+              mCity.includes(searchedResolved.nameEn.toLowerCase())))
+        ) {
+          isDirectAreaMatch = true;
+          if (distanceKm === null || distanceKm > 5) {
+            distanceKm = 0;
+          }
+        }
+      }
+
       return {
         ...m,
-        distanceKm,
+        distanceKm: distanceKm !== null ? distanceKm : 0,
+        isDirectAreaMatch,
       };
     });
 
-    // If maxDistanceKm provided, filter out farther mistris
-    if (maxDistanceKm && originLat && originLng) {
-      const maxDist = Number(maxDistanceKm);
-      mistris = mistris.filter((m) => m.distanceKm !== null && m.distanceKm <= maxDist);
-    }
+    // Proximity Sorting:
+    // 1. Direct area matches first
+    // 2. Nearest distance ascending (closest first)
+    // 3. Rating & reviews tie-breaker
+    mistris.sort((a, b) => {
+      if (a.isDirectAreaMatch && !b.isDirectAreaMatch) return -1;
+      if (!a.isDirectAreaMatch && b.isDirectAreaMatch) return 1;
 
-    // Sort by nearest if requested or default when GPS coordinates are present
-    if (sort === 'nearest' && originLat && originLng) {
-      mistris.sort((a, b) => {
-        if (a.distanceKm === null) return 1;
-        if (b.distanceKm === null) return -1;
+      if (a.distanceKm !== b.distanceKm) {
         return a.distanceKm - b.distanceKm;
-      });
-    }
+      }
+      return (b.rating || 0) - (a.rating || 0);
+    });
 
     res.json(mistris);
   } catch (error) {

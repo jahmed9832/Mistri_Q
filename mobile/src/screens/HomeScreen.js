@@ -45,10 +45,14 @@ export default function HomeScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState('nearest');
 
-  const executeSearch = async (categoryOverride = null, isPull = false) => {
+  const executeSearch = async (categoryOverride = null, isPull = false, sortOverride = null) => {
     const catToUse = categoryOverride !== null ? categoryOverride : selectedCategory;
     if (categoryOverride !== null) {
       setSelectedCategory(categoryOverride);
+    }
+    const sortToUse = sortOverride !== null ? sortOverride : sortBy;
+    if (sortOverride !== null) {
+      setSortBy(sortOverride);
     }
 
     try {
@@ -62,7 +66,8 @@ export default function HomeScreen({
       }
 
       const areaQuery = locationInput.trim();
-      const isGpsActive = Boolean(userCoords) || areaQuery.includes('GPS') || areaQuery.includes('জিপিএস') || areaQuery.includes('বর্তমান');
+      const isGpsActive = Boolean(userCoords) && (areaQuery.includes('GPS') || areaQuery.includes('জিপিএস') || areaQuery.includes('বর্তমান') || !areaQuery);
+
       if (areaQuery && !isGpsActive) {
         params.append('area', areaQuery);
       }
@@ -72,13 +77,19 @@ export default function HomeScreen({
       }
 
       // Geo coordinates for nearest calculation
-      let lat = userCoords?.lat;
-      let lng = userCoords?.lng;
+      let lat = isGpsActive ? userCoords?.lat : null;
+      let lng = isGpsActive ? userCoords?.lng : null;
+
       if (!lat || !lng) {
-        const areaCoords = getCoordinatesForArea(areaQuery || 'Mirpur');
-        if (areaCoords) {
-          lat = areaCoords.lat;
-          lng = areaCoords.lng;
+        if (areaQuery && !isGpsActive) {
+          const areaCoords = getCoordinatesForArea(areaQuery);
+          if (areaCoords) {
+            lat = areaCoords.lat;
+            lng = areaCoords.lng;
+          }
+        } else if (userCoords?.lat && userCoords?.lng) {
+          lat = userCoords.lat;
+          lng = userCoords.lng;
         }
       }
 
@@ -87,7 +98,7 @@ export default function HomeScreen({
         params.append('userLng', lng);
       }
 
-      params.append('sort', sortBy);
+      params.append('sort', sortToUse);
 
       const data = await apiRequest(`/api/mistris?${params.toString()}`);
       setMistris(Array.isArray(data) ? data : []);
@@ -276,8 +287,7 @@ export default function HomeScreen({
                     key={opt.key}
                     style={[styles.sortPill, isSelected && styles.selectedSortPill]}
                     onPress={() => {
-                      setSortBy(opt.key);
-                      executeSearch();
+                      executeSearch(null, false, opt.key);
                     }}
                   >
                     <AppIcon

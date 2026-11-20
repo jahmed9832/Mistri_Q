@@ -68,7 +68,12 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
           </Text>
         </View>
 
-        {distanceText ? (
+        {mistri.isDirectAreaMatch ? (
+          <View style={[styles.distanceBadge, { backgroundColor: '#dcfce7', borderColor: '#86efac', borderWidth: 1 }]}>
+            <AppIcon name="location" size={12} color="#15803d" />
+            <Text style={[styles.distanceText, { color: '#15803d', fontWeight: '700' }]}>এই এলাকাতেই</Text>
+          </View>
+        ) : distanceText ? (
           <View style={styles.distanceBadge}>
             <AppIcon name="navigate" size={12} color={THEME.primaryDark} />
             <Text style={styles.distanceText}>{distanceText} কাছে</Text>

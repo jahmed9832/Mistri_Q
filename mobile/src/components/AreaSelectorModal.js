@@ -49,7 +49,7 @@ export default function AreaSelectorModal({ visible, onClose, selectedArea, onSe
 
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
-            <Text style={styles.dividerText}>অথবা ঢাকা শহরের এলাকা বেছে নিন</Text>
+            <Text style={styles.dividerText}>অথবা আপনার জেলা বা এলাকা বেছে নিন</Text>
             <View style={styles.divider} />
           </View>
 

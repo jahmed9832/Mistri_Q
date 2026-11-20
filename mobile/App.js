@@ -51,7 +51,7 @@ function MainAppContent() {
 
     if (result.hasPermission && result.coords) {
       setUserCoords(result.coords);
-      setCurrentArea('জিপিএস লোকেশন');
+      setCurrentArea(result.address || 'জিপিএস লোকেশন');
     }
   };
 
