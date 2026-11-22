@@ -50,6 +50,10 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    pushToken: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 );

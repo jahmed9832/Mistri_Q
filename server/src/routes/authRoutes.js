@@ -353,6 +353,20 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
   }
 });
 
+// POST /api/auth/push-token (Save mobile app's Expo push token for free push notifications)
+router.post('/push-token', requireAuth, async (req, res) => {
+  try {
+    const { pushToken } = req.body;
+    if (!pushToken) {
+      return res.status(400).json({ message: 'Push token required.' });
+    }
+    await User.findByIdAndUpdate(req.user._id, { pushToken: pushToken.trim() });
+    res.json({ message: 'Push token registered successfully.' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to save push token.' });
+  }
+});
+
 // POST /api/auth/forgot-password
 // Send OTP to phone number or email
 router.post('/forgot-password', async (req, res) => {

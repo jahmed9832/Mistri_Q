@@ -17,6 +17,7 @@ import RegisterModal from './src/screens/RegisterModal';
 import ForgotPasswordModal from './src/screens/ForgotPasswordModal';
 
 import { getCurrentCoordinates } from './src/services/locationService';
+import { registerForPushNotificationsAsync } from './src/services/notificationService';
 import { THEME } from './src/config';
 
 function MainAppContent() {
@@ -43,6 +44,13 @@ function MainAppContent() {
   useEffect(() => {
     handleDetectGPS();
   }, []);
+
+  // Register push notifications when user logs in or launches app
+  useEffect(() => {
+    if (user) {
+      registerForPushNotificationsAsync();
+    }
+  }, [user]);
 
   const handleDetectGPS = async () => {
     setIsDetectingLocation(true);

@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
 import { SystemConfig } from '../models/SystemConfig.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { sendPushNotification } from '../services/pushNotificationService.js';
 
 const router = express.Router();
 
@@ -88,6 +89,58 @@ router.patch('/hires/:id/status', async (req, res) => {
     if (!hire) {
       return res.status(404).json({ message: 'Hire record not found.' });
     }
+
+    // Trigger Free Push Notifications (Supports Offline Queue via Expo / FCM)
+    try {
+      // 1. Notify Customer
+      if (hire.customer) {
+        const customerUser = await User.findById(hire.customer);
+        if (customerUser && customerUser.pushToken) {
+          let notifTitle = 'Mistri_Q: বুকিং আপডেট';
+          let notifBody = 'আপনার বুকিংয়ের বর্তমান স্ট্যাটাস পরিবর্তন হয়েছে।';
+
+          if (status === 'confirmed') {
+            notifTitle = 'Mistri_Q: আপনার বুকিংটি নিশ্চিত করা হয়েছে! ✅';
+            notifBody = `অ্যাডমিন মধ্যস্থতায় বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'কারিগর'} আপনার সাথে যোগাযোগ করবেন।`;
+          } else if (status === 'in_progress') {
+            notifTitle = 'Mistri_Q: কাজ চলমান 🔨';
+            notifBody = 'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান অবস্থায় রয়েছে।';
+          } else if (status === 'completed') {
+            notifTitle = 'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉';
+            notifBody = 'আপনার সার্ভিসটি সম্পন্ন হয়েছে। ধন্যবাদ Mistri_Q ব্যবহার করার জন্য!';
+          } else if (status === 'rejected') {
+            notifTitle = 'Mistri_Q: বুকিং আপডেট';
+            notifBody = 'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি নিশ্চিত করা সম্ভব হয়নি।';
+          }
+
+          sendPushNotification({
+            to: customerUser.pushToken,
+            title: notifTitle,
+            body: notifBody,
+            data: { hireId: String(hire._id), status },
+          });
+        }
+      }
+
+      // 2. Notify Mistri (when confirmed)
+      if (status === 'confirmed' && hire.mistri) {
+        const mistriProfile = await MistriProfile.findById(hire.mistri);
+        if (mistriProfile && mistriProfile.user) {
+          const mistriUser = await User.findById(mistriProfile.user);
+          if (mistriUser && mistriUser.pushToken) {
+            sendPushNotification({
+              to: mistriUser.pushToken,
+              title: 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨',
+              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, শিফট: ${hire.scheduledShift || 'Full Day'}।`,
+              data: { hireId: String(hire._id), status },
+            });
+          }
+        }
+      }
+    } catch (pushErr) {
+      console.error('[Push Notification Trigger Failed]:', pushErr.message);
+    }
+
     res.json({ message: 'Hire status updated.', hire });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update hire status.' });
