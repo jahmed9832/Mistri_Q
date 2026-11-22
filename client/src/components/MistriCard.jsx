@@ -73,10 +73,10 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
 
         <div className="worker-info-meta">
           <div className="category-tags-line">
-            {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' ? (
-              <span className="badge badge-sordar">👑 এরিয়া সর্দার • {mistri.teamSize || 15} জন কারিগর</span>
+            {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' || mistri.user?.role === 'agent' || mistri.role === 'agent' ? (
+              <span className="badge badge-sordar">👑 এরিয়া সর্দার • {mistri.teamSize || mistri.user?.agentDetails?.teamSize || 15} জন কারিগর</span>
             ) : (
-              <span className="badge badge-primary">{categoryBnMap[category] || category}</span>
+              <span className="badge badge-primary">🔨 {categoryBnMap[category] || category}</span>
             )}
             {distanceKm !== null && distanceKm !== undefined && (
               <span className="badge badge-distance">

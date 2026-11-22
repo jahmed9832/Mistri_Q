@@ -45,15 +45,18 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
           </View>
 
           {/* Badge: Sordar (with team size) vs Normal Mistri (trade name) */}
-          {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' ? (
+          {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' || mistri.user?.role === 'agent' || mistri.role === 'agent' ? (
             <View style={styles.sordarBadge}>
-              <AppIcon name="people" size={12} color="#92400e" />
+              <Text style={{ fontSize: 11, marginRight: 2 }}>👑</Text>
               <Text style={styles.sordarBadgeText}>
-                এরিয়া সর্দার • {toBengaliNumber(mistri.teamSize || 15)} জন কারিগর
+                এরিয়া সর্দার • {toBengaliNumber(mistri.teamSize || mistri.user?.agentDetails?.teamSize || 15)} জন কারিগর
               </Text>
             </View>
           ) : (
-            <Text style={styles.categoryBadge}>{getCategoryLabel(mistri.category)}</Text>
+            <View style={styles.tradeBadge}>
+              <AppIcon name="hammer" size={11} color={THEME.primaryDark} />
+              <Text style={styles.tradeBadgeText}>{getCategoryLabel(mistri.category)}</Text>
+            </View>
           )}
 
           <View style={styles.statsRow}>
@@ -215,6 +218,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: THEME.primaryDark,
     marginTop: 2,
+  },
+  tradeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  tradeBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: THEME.primaryDark,
   },
   sordarBadge: {
     flexDirection: 'row',

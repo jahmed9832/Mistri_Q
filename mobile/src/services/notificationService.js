@@ -1,33 +1,57 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { apiRequest } from './api';
 
 // Set up how notifications should be displayed when the app is OPEN/FOREGROUND
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  });
+} catch (e) {
+  // Silent fallback
+}
 
 export async function registerForPushNotificationsAsync() {
   let token = null;
 
-  // Set up Android notification channel (High priority, sound, vibration)
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('mistriq-bookings', {
-      name: 'Mistri_Q Bookings & Alerts',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#10B981',
-      sound: 'default',
-    });
-  }
-
-  // Real physical device or simulator
   try {
+    // 1. Android Notification Channel (Safely wrapped so Expo Go never crashes)
+    if (Platform.OS === 'android') {
+      try {
+        await Notifications.setNotificationChannelAsync('mistriq-bookings', {
+          name: 'Mistri_Q Bookings & Alerts',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#10B981',
+        });
+      } catch (channelErr) {
+        // Expo Go SDK 53 may not allow native channel creation
+        console.log('[Notification Channel Notice]:', channelErr?.message);
+      }
+    }
+
+    // 2. Check if running inside Expo Go client
+    // Push notifications (remote) are unavailable in Expo Go on Android since SDK 53
+    const isExpoGo =
+      Constants.appOwnership === 'expo' ||
+      Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+    if (isExpoGo) {
+      console.log('[Push Notification]: Running in Expo Go. Push tokens are generated in standalone APK / Development Build.');
+      return null;
+    }
+
+    if (!Device.isDevice) {
+      console.log('[Push Notification]: Push notifications require a physical device');
+      return null;
+    }
+
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
 
@@ -41,12 +65,12 @@ export async function registerForPushNotificationsAsync() {
       return null;
     }
 
-    // Get Expo push token
+    // 3. Get Expo push token
     const tokenData = await Notifications.getExpoPushTokenAsync();
-    token = tokenData.data;
+    token = tokenData?.data;
     console.log('[Mistri_Q Expo Push Token]:', token);
 
-    // Save token to backend for the logged-in user
+    // 4. Save token to backend for the logged-in user
     if (token) {
       await apiRequest('/api/auth/push-token', {
         method: 'POST',
@@ -54,7 +78,7 @@ export async function registerForPushNotificationsAsync() {
       });
     }
   } catch (error) {
-    console.warn('[Push Notification Registration]:', error.message);
+    console.log('[Push Notification Registration]:', error?.message);
   }
 
   return token;

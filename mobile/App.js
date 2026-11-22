@@ -48,7 +48,7 @@ function MainAppContent() {
   // Register push notifications when user logs in or launches app
   useEffect(() => {
     if (user) {
-      registerForPushNotificationsAsync();
+      registerForPushNotificationsAsync().catch(() => {});
     }
   }, [user]);
 

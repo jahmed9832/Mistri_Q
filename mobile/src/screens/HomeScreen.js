@@ -20,14 +20,14 @@ import { getCoordinatesForArea } from '../services/locationService';
 
 // 8 Popular Services for Instant 1-Tap Search Grid
 const QUICK_SERVICES = [
-  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', symbol: '🔨', bg: '#ecfdf5' },
-  { name: 'Plumber', label: 'প্লাম্বার', symbol: '🔧', bg: '#eff6ff' },
-  { name: 'Electrician', label: 'ইলেকট্রিশিয়ান', symbol: '⚡', bg: '#fef3c7' },
-  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', symbol: '🪚', bg: '#fdf2f8' },
-  { name: 'Rong Mistri', label: 'রঙ মিস্ত্রি', symbol: '🎨', bg: '#f5f3ff' },
-  { name: 'AC / Fridge', label: 'এসি ও ফ্রিজ', symbol: '❄️', bg: '#e0f2fe' },
-  { name: 'Tiles Mistri', label: 'টাইলস মিস্ত্রি', symbol: '🏗️', bg: '#fff7ed' },
-  { name: 'Sordar', label: 'এরিয়া সর্দার', symbol: '👥', bg: '#f0fdf4' },
+  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', symbol: '🧱' },
+  { name: 'Pipe Mistri', label: 'প্লাম্বার', symbol: '🔧' },
+  { name: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', symbol: '⚡' },
+  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', symbol: '🪚' },
+  { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', symbol: '🎨' },
+  { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', symbol: '❄️' },
+  { name: 'Tiles & Marble Mistri', label: 'টাইলস মিস্ত্রি', symbol: '📐' },
+  { name: 'Welder / Iron Mistri', label: 'গ্রিল ও ওয়েল্ডার', symbol: '⚙️' },
 ];
 
 export default function HomeScreen({
@@ -39,8 +39,8 @@ export default function HomeScreen({
 }) {
   const { width } = useWindowDimensions();
 
-  // Responsive calculations
-  const gridItemWidth = Math.floor((width - 32 - 24) / 4); // 4 columns with 8px gaps
+  // Responsive calculations: inside greenCategorySection (32px screen margin + 24px inner padding + 24px grid gaps)
+  const gridItemWidth = Math.floor((width - 32 - 24 - 24) / 4); // 4 columns with 8px gaps inside green box
   const featureCardWidth = Math.floor((width - 32 - 10) / 2); // 2 columns with 10px gap
 
   // Search inputs
@@ -357,33 +357,49 @@ export default function HomeScreen({
       ) : (
         /* 3. SHOWCASE SECTION (Compact, Professional & Elegant) */
         <View style={styles.showcaseSection}>
-          {/* Section: জনপ্রিয় সেবা সমূহ (Interactive 4x2 Grid) */}
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>জনপ্রিয় ক্যাটাগরি</Text>
-            <TouchableOpacity onPress={() => setShowCategoryModal(true)}>
-              <Text style={styles.seeAllText}>সকল পেশা →</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.quickServicesGrid}>
-            {QUICK_SERVICES.map((srv) => (
-              <TouchableOpacity
-                key={srv.name}
-                style={[styles.serviceTile, { width: gridItemWidth }]}
-                onPress={() => {
-                  setSelectedCategory(srv.name);
-                  executeSearch(srv.name);
-                }}
-                activeOpacity={0.75}
-              >
-                <View style={[styles.serviceIconCircle, { backgroundColor: srv.bg }]}>
-                  <Text style={styles.serviceEmoji}>{srv.symbol}</Text>
+          {/* Section: জনপ্রিয় সেবা সমূহ (Rich Green Showcase Container matching brand) */}
+          <View style={styles.greenCategorySection}>
+            <View style={styles.greenCategoryHeader}>
+              <View style={styles.greenCategoryTitleWrap}>
+                <View style={styles.greenBadgePill}>
+                  <Text style={styles.greenBadgeDot}>●</Text>
+                  <Text style={styles.greenBadgeText}>সারাদেশে সেবা</Text>
                 </View>
-                <Text style={styles.serviceLabel} numberOfLines={1}>
-                  {srv.label}
-                </Text>
+                <Text style={styles.greenCategoryTitle}>জনপ্রিয় ক্যাটাগরি</Text>
+                <Text style={styles.greenCategorySub}>প্রয়োজনীয় কাজের ক্যাটাগরি নির্বাচন করুন</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.greenSeeAllBtn}
+                onPress={() => setShowCategoryModal(true)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.greenSeeAllText}>সকল পেশা</Text>
+                <AppIcon name="arrow-forward" size={12} color="#ffffff" />
               </TouchableOpacity>
-            ))}
+            </View>
+
+            <View style={styles.quickServicesGrid}>
+              {QUICK_SERVICES.map((srv) => (
+                <TouchableOpacity
+                  key={srv.name}
+                  style={[styles.serviceTile, { width: gridItemWidth }]}
+                  onPress={() => {
+                    setSelectedCategory(srv.name);
+                    executeSearch(srv.name);
+                  }}
+                  activeOpacity={0.82}
+                >
+                  <View style={styles.serviceTileInner}>
+                    <View style={styles.serviceIconCircle}>
+                      <Text style={styles.serviceEmoji}>{srv.symbol}</Text>
+                    </View>
+                    <Text style={styles.serviceLabel} numberOfLines={1}>
+                      {srv.label}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
           {/* Section: কেন Mistri_Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
@@ -663,31 +679,113 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: THEME.primaryDark,
   },
+  greenCategorySection: {
+    backgroundColor: '#0A5C36',
+    borderRadius: 22,
+    padding: 12,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    elevation: 4,
+    shadowColor: '#074729',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+  },
+  greenCategoryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+    paddingHorizontal: 2,
+    paddingTop: 2,
+  },
+  greenCategoryTitleWrap: {
+    flex: 1,
+  },
+  greenBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+    marginBottom: 4,
+    gap: 4,
+  },
+  greenBadgeDot: {
+    color: '#34d399',
+    fontSize: 8,
+  },
+  greenBadgeText: {
+    color: '#ecfdf5',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  greenCategoryTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.3,
+  },
+  greenCategorySub: {
+    fontSize: 11,
+    color: '#a7f3d0',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  greenSeeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    gap: 4,
+    marginTop: 2,
+  },
+  greenSeeAllText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
   quickServicesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 20,
   },
   serviceTile: {
+    marginBottom: 2,
+  },
+  serviceTileInner: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 3,
     alignItems: 'center',
-    paddingVertical: 8,
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   serviceIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   serviceEmoji: {
-    fontSize: 22,
+    fontSize: 20,
   },
   serviceLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#0f172a',
     textAlign: 'center',
   },
   whySectionWrap: {
