@@ -126,7 +126,7 @@ function MainAppContent() {
         onSelectArea={() => setShowAreaModal(true)}
         onRefreshLocation={handleDetectGPS}
         onOpenLogin={() => setShowLogin(true)}
-        onOpenProfile={() => setActiveTab('profile')}
+        onOpenBookings={() => setActiveTab('bookings')}
       />
 
       {/* Screen Views */}

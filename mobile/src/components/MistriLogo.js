@@ -13,7 +13,7 @@ export default function MistriLogo({ size = 38, showTagline = true }) {
       <View style={styles.textCol}>
         <View style={styles.titleRow}>
           <Text style={styles.brandTitle}>Mistri</Text>
-          <Text style={styles.brandHighlight}>_Q</Text>
+          <Text style={styles.brandHighlight}> Q</Text>
         </View>
         {showTagline && (
           <Text style={styles.brandTagline}>সারাদেশে কোয়ালিটি কারিগর</Text>

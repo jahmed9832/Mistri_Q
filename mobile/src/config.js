@@ -35,17 +35,17 @@ export const AREAS = [
 ];
 
 export const CATEGORIES = [
-  { name: 'All', label: 'সকল পেশা ও কাজের মিস্ত্রি', icon: 'grid', symbol: '🛠️' },
-  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', icon: 'hammer', symbol: '🧱', desc: 'গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
-  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', icon: 'construct', symbol: '🪚', desc: 'দরজা-জানালা, ক্যাবিনেট, ফার্নিচার' },
-  { name: 'Pipe Mistri', label: 'পাইপ মিস্ত্রি (প্লাম্বার)', icon: 'water', symbol: '🔧', desc: 'পাম্প, লিকেজ, বাথরুম ফিটিংস' },
+  { name: 'All', label: 'সকল পেশা ও কাজের মিস্ত্রি', icon: 'apps', symbol: '🛠️' },
+  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', icon: 'masonry', symbol: '🧱', desc: 'গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
+  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', icon: 'saw', symbol: '🪚', desc: 'দরজা-জানালা, ক্যাবিনেট, ফার্নিচার' },
+  { name: 'Pipe Mistri', label: 'পাইপ মিস্ত্রি (প্লাম্বার)', icon: 'plumbing', symbol: '🔧', desc: 'পাম্প, লিকেজ, বাথরুম ফিটিংস' },
   { name: 'Electric Mistri', label: 'ইলেকট্রিক মিস্ত্রি', icon: 'flash', symbol: '⚡', desc: 'ওয়্যারিং, ডিবি বোর্ড, শর্ট সার্কিট' },
   { name: 'Car Mechanic', label: 'গাড়ি ও মোটর মেকানিক', icon: 'car', symbol: '🚗', desc: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেকডাউন' },
   { name: 'AC Mistri', label: 'এসি টেকনিশিয়ান', icon: 'snow', symbol: '❄️', desc: 'ওয়াশ, গ্যাস রিফিল, লিকেজ মেরামত' },
   { name: 'Day Labour', label: 'দিনমজুর ও নির্মাণ সহযোগী', icon: 'people', symbol: '⛏️', desc: 'মালামাল লোডিং/আনলোডিং, হেল্পার' },
-  { name: 'Tiles & Marble Mistri', label: 'টাইলস ও মার্বেল মিস্ত্রি', icon: 'apps', symbol: '📐', desc: 'ফ্লোর লেভেলিং, টাইলস ও মার্বেল' },
-  { name: 'Painter Mistri', label: 'রং মিস্ত্রি', icon: 'color-palette', symbol: '🎨', desc: 'পুটি, ওয়েদার কোট, কালার পেইন্টিং' },
-  { name: 'Welder / Iron Mistri', label: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', icon: 'flame', symbol: '⚙️', desc: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
+  { name: 'Tiles & Marble Mistri', label: 'টাইলস ও মার্বেল মিস্ত্রি', icon: 'tiles', symbol: '📐', desc: 'ফ্লোর লেভেলিং, টাইলস ও মার্বেল' },
+  { name: 'Painter Mistri', label: 'রং মিস্ত্রি', icon: 'paint-roller', symbol: '🎨', desc: 'পুটি, ওয়েদার কোট, কালার পেইন্টিং' },
+  { name: 'Welder / Iron Mistri', label: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', icon: 'welder', symbol: '⚙️', desc: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
 ];
 
 export const SHIFTS = [

@@ -4,35 +4,46 @@ import MistriLogo from './MistriLogo';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
 
-export default function Header({ user, onOpenLogin, onOpenProfile }) {
+export default function Header({
+  user,
+  currentArea,
+  isDetectingLocation,
+  onSelectArea,
+  onOpenLogin,
+  onOpenBookings,
+}) {
   return (
     <View style={styles.headerContainer}>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
       <View style={styles.topRow}>
         {/* Brand Logo - 100% SVG Vector Native (Never blank, never fails) */}
-        <MistriLogo size={36} />
+        <MistriLogo size={34} />
 
-        {/* Right Action: Clean Login Button or User Profile Badge */}
+        {/* Right Actions: Current Location Pill + Notification Bell or Login */}
         <View style={styles.rightGroup}>
+          {/* Quick Location Pill in Header */}
+          <TouchableOpacity
+            style={styles.locationPill}
+            onPress={onSelectArea}
+            activeOpacity={0.75}
+          >
+            <AppIcon name="location" size={13} color={THEME.primary} />
+            <Text style={styles.locationPillText} numberOfLines={1}>
+              {currentArea || 'ঢাকা'}
+            </Text>
+            <AppIcon name="chevron-down" size={10} color="#64748b" />
+          </TouchableOpacity>
+
+          {/* Right Action: Notification Bell (for logged in) or Login Button */}
           {user ? (
             <TouchableOpacity
-              style={styles.userProfilePill}
-              onPress={onOpenProfile}
-              activeOpacity={0.8}
+              style={styles.bellBtn}
+              onPress={onOpenBookings}
+              activeOpacity={0.75}
             >
-              <View style={styles.avatarCircle}>
-                {user.avatar ? (
-                  <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
-                ) : (
-                  <Text style={styles.avatarLetter}>
-                    {(user.name || 'U').charAt(0).toUpperCase()}
-                  </Text>
-                )}
-              </View>
-              <Text style={styles.userNameText} numberOfLines={1}>
-                {user.name?.split(' ')[0] || 'প্রোফাইল'}
-              </Text>
+              <AppIcon name="bell" size={18} color="#334155" />
+              <View style={styles.bellBadge} />
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -40,7 +51,7 @@ export default function Header({ user, onOpenLogin, onOpenProfile }) {
               onPress={onOpenLogin}
               activeOpacity={0.85}
             >
-              <AppIcon name="log-in" size={15} color="#ffffff" />
+              <AppIcon name="log-in" size={14} color="#ffffff" />
               <Text style={styles.loginPillText}>লগইন</Text>
             </TouchableOpacity>
           )}
@@ -58,11 +69,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#f1f5f9',
-    elevation: 3,
+    elevation: 2,
     shadowColor: '#0A5C36',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowRadius: 4,
   },
   topRow: {
     flexDirection: 'row',
@@ -72,15 +83,54 @@ const styles = StyleSheet.create({
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+  },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    gap: 4,
+    maxWidth: 140,
+  },
+  locationPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#1e293b',
+    maxWidth: 90,
+  },
+  bellBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: 7,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: THEME.primary,
   },
   loginPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 20,
-    gap: 6,
+    gap: 5,
     elevation: 2,
     shadowColor: THEME.primaryDark,
     shadowOffset: { width: 0, height: 2 },
@@ -88,44 +138,8 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
   },
   loginPillText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '800',
     color: '#ffffff',
-  },
-  userProfilePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-    gap: 6,
-    maxWidth: 140,
-  },
-  avatarCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: THEME.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarLetter: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  userNameText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: THEME.primary,
-    maxWidth: 90,
   },
 });

@@ -362,6 +362,131 @@ export default function AppIcon({ name, size = 20, color = '#334155', style }) {
         </Svg>
       );
 
+    case 'notifications':
+    case 'notifications-outline':
+    case 'bell':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path
+            d="M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
+            stroke={color}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M13.73 21C13.55 21.3 13.3 21.55 13 21.72C12.7 21.9 12.35 22 12 22C11.65 22 11.3 21.9 11 21.72C10.7 21.55 10.45 21.3 10.27 21"
+            stroke={color}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+
+    case 'masonry':
+    case 'brick':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Rect x="3" y="4" width="18" height="16" rx="2" stroke={color} strokeWidth="1.9" />
+          <Path d="M3 9.5H21M3 14.5H21" stroke={color} strokeWidth="1.9" />
+          <Path d="M12 4V9.5M7.5 9.5V14.5M16.5 9.5V14.5M12 14.5V20" stroke={color} strokeWidth="1.9" />
+        </Svg>
+      );
+
+    case 'plumbing':
+    case 'wrench':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path
+            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+            stroke={color}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+
+    case 'saw':
+    case 'carpentry':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path
+            d="M4 18L18 4L21 7L7 21H4V18Z"
+            stroke={color}
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          <Path d="M14 8L16 10M11 11L13 13M8 14L10 16" stroke={color} strokeWidth="1.8" />
+          <Circle cx="6" cy="19" r="1" fill={color} />
+        </Svg>
+      );
+
+    case 'paint-roller':
+    case 'brush':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Rect x="4" y="3" width="16" height="6" rx="2" stroke={color} strokeWidth="1.9" />
+          <Path d="M12 9V14C12 15.1 11.1 16 10 16H8C6.9 16 6 16.9 6 18V21" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        </Svg>
+      );
+
+    case 'snow':
+    case 'snowflake':
+    case 'ac':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M4.93 19.07L19.07 4.93" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+          <Path d="M12 6L14 4M12 6L10 4M12 18L14 20M12 18L10 20M6 12L4 14M6 12L4 10M18 12L20 14M18 12L20 10" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+        </Svg>
+      );
+
+    case 'tiles':
+    case 'grid':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Rect x="3" y="3" width="8" height="8" rx="1.5" stroke={color} strokeWidth="1.9" />
+          <Rect x="13" y="3" width="8" height="8" rx="1.5" stroke={color} strokeWidth="1.9" />
+          <Rect x="3" y="13" width="8" height="8" rx="1.5" stroke={color} strokeWidth="1.9" />
+          <Rect x="13" y="13" width="8" height="8" rx="1.5" stroke={color} strokeWidth="1.9" />
+        </Svg>
+      );
+
+    case 'welder':
+    case 'flame':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path
+            d="M8.5 14.5A2.5 2.5 0 0 0 11 17C12.38 17 13.5 15.88 13.5 14.5C13.5 13.06 12.31 11.5 11 10C9.69 11.5 8.5 13.06 8.5 14.5Z"
+            stroke={color}
+            strokeWidth="1.8"
+          />
+          <Path
+            d="M12 3C8 8 5 12 5 16C5 19.87 8.13 23 12 23C15.87 23 19 19.87 19 16C19 12 16 8 12 3Z"
+            stroke={color}
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+
+    case 'apps':
+    case 'all-services':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Circle cx="5" cy="5" r="2" fill={color} />
+          <Circle cx="12" cy="5" r="2" fill={color} />
+          <Circle cx="19" cy="5" r="2" fill={color} />
+          <Circle cx="5" cy="12" r="2" fill={color} />
+          <Circle cx="12" cy="12" r="2" fill={color} />
+          <Circle cx="19" cy="12" r="2" fill={color} />
+          <Circle cx="5" cy="19" r="2" fill={color} />
+          <Circle cx="12" cy="19" r="2" fill={color} />
+          <Circle cx="19" cy="19" r="2" fill={color} />
+        </Svg>
+      );
+
     default:
       return (
         <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>

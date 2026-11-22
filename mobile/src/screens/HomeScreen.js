@@ -19,16 +19,14 @@ import MistriCard from '../components/MistriCard';
 import { apiRequest } from '../services/api';
 import { getCoordinatesForArea } from '../services/locationService';
 
-// 8 Popular Services with subtle luxury pastel badge backgrounds
+// 6 Top Popular Services in 3-Column spacious grid with professional vector icons
 const QUICK_SERVICES = [
-  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', symbol: '🧱', bg: '#ecfdf5' },
-  { name: 'Pipe Mistri', label: 'প্লাম্বার', symbol: '🔧', bg: '#eff6ff' },
-  { name: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', symbol: '⚡', bg: '#fef3c7' },
-  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', symbol: '🪚', bg: '#fdf2f8' },
-  { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', symbol: '🎨', bg: '#f5f3ff' },
-  { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', symbol: '❄️', bg: '#e0f2fe' },
-  { name: 'Tiles & Marble Mistri', label: 'টাইলস মিস্ত্রি', symbol: '📐', bg: '#fff7ed' },
-  { name: 'Welder / Iron Mistri', label: 'গ্রিল ও ওয়েল্ডার', symbol: '⚙️', bg: '#f0fdf4' },
+  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', icon: 'masonry', bg: '#ecfdf5', color: '#0A5C36' },
+  { name: 'Pipe Mistri', label: 'প্লাম্বার', icon: 'plumbing', bg: '#eff6ff', color: '#1d4ed8' },
+  { name: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', icon: 'flash', bg: '#fef3c7', color: '#d97706' },
+  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', icon: 'saw', bg: '#fdf2f8', color: '#db2777' },
+  { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', icon: 'paint-roller', bg: '#f5f3ff', color: '#7c3aed' },
+  { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', icon: 'snow', bg: '#e0f2fe', color: '#0284c7' },
 ];
 
 // Fluid Apple-style spring press component for satisfying tactile feedback
@@ -37,7 +35,7 @@ function AnimatedPressable({ children, onPress, style }) {
 
   const handlePressIn = () => {
     Animated.spring(scale, {
-      toValue: 0.93,
+      toValue: 0.94,
       useNativeDriver: true,
       speed: 30,
       bounciness: 4,
@@ -56,11 +54,11 @@ function AnimatedPressable({ children, onPress, style }) {
   return (
     <Animated.View style={[{ flex: 1, transform: [{ scale }] }]}>
       <TouchableOpacity
-        activeOpacity={0.85}
+        activeOpacity={0.82}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         onPress={onPress}
-        style={[styles.compactSquareCard, style]}
+        style={[styles.threeColCard, style]}
       >
         {children}
       </TouchableOpacity>
@@ -79,28 +77,6 @@ export default function HomeScreen({
 
   // Responsive calculations: feature cards take 2 columns with 10px gap
   const featureCardWidth = Math.floor((width - 32 - 10) / 2);
-
-  // Subtle breathing emerald glow animation for category showcase
-  const glowAnim = useRef(new Animated.Value(0.3)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, {
-          toValue: 0.9,
-          duration: 1800,
-          useNativeDriver: false,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 0.3,
-          duration: 1800,
-          useNativeDriver: false,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
 
   // Search inputs
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -235,14 +211,14 @@ export default function HomeScreen({
 
         {/* Clean, Modern Floating Search Card */}
         <View style={styles.searchCard}>
-          {/* Row 1: Unified Category Selector */}
+          {/* Row 1: Unified Category Selector with Vector Icon */}
           <TouchableOpacity
             style={styles.categoryPickerRow}
             onPress={() => setShowCategoryModal(true)}
             activeOpacity={0.75}
           >
             <View style={styles.catEmojiWrap}>
-              <Text style={{ fontSize: 16 }}>{selectedCategoryObj.symbol || '🛠️'}</Text>
+              <AppIcon name={selectedCategoryObj.icon || 'apps'} size={17} color={THEME.primary} />
             </View>
             <View style={styles.catTextWrap}>
               <Text style={styles.catSmallLabel}>পেশা / ক্যাটাগরি</Text>
@@ -256,57 +232,72 @@ export default function HomeScreen({
             </View>
           </TouchableOpacity>
 
-          {/* Row 2: Location & Date Side-by-Side in 1 Compact Row */}
-          <View style={styles.searchSubRow}>
-            {/* Location Pill */}
-            <View style={styles.searchLocationPill}>
-              <AppIcon name="location-outline" size={14} color={THEME.primary} />
-              <TextInput
-                style={styles.searchLocationInput}
-                placeholder="এলাকা বা জেলা..."
-                placeholderTextColor="#94a3b8"
-                value={locationInput}
-                onChangeText={setLocationInput}
-              />
-              <TouchableOpacity
-                onPress={onUseGPS}
-                style={[styles.miniGpsBtn, userCoords && styles.miniGpsBtnActive]}
-                disabled={isDetectingGPS}
-                activeOpacity={0.7}
-              >
-                <AppIcon
-                  name="navigate"
-                  size={10}
-                  color={userCoords ? '#ffffff' : THEME.primary}
-                />
-              </TouchableOpacity>
+          {/* Row 2: Location Input with Full Width & Dedicated GPS Action Pill */}
+          <View style={styles.searchLocationRow}>
+            <View style={styles.locationIconWrap}>
+              <AppIcon name="location" size={16} color={THEME.primary} />
             </View>
-
-            {/* Date Pill */}
+            <TextInput
+              style={styles.searchLocationInput}
+              placeholder="সার্ভিসের এলাকা বা জেলা (যেমন: মিরপুর, ঢাকা)..."
+              placeholderTextColor="#94a3b8"
+              value={locationInput}
+              onChangeText={setLocationInput}
+            />
             <TouchableOpacity
-              style={styles.searchDatePill}
-              onPress={() => setShowDatePicker(true)}
+              onPress={onUseGPS}
+              style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
+              disabled={isDetectingGPS}
               activeOpacity={0.75}
             >
-              <AppIcon name="calendar-outline" size={14} color={THEME.primary} />
-              <Text style={styles.searchDateText} numberOfLines={1}>
-                {scheduledDate || 'কাজের তারিখ'}
+              <AppIcon
+                name="navigate"
+                size={12}
+                color={userCoords ? '#ffffff' : THEME.primary}
+              />
+              <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
+                {isDetectingGPS ? '...' : userCoords ? 'GPS সক্রিয়' : 'জিপিএস'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
+          <View style={styles.timingChipsRow}>
+            <TouchableOpacity
+              style={[styles.timingChip, !scheduledDate && styles.timingChipActive]}
+              onPress={() => setScheduledDate('')}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="flash" size={12} color={!scheduledDate ? '#ffffff' : THEME.primary} />
+              <Text style={[styles.timingChipText, !scheduledDate && styles.timingChipTextActive]}>
+                জরুরি / আজই সেবা
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.timingChip, !!scheduledDate && styles.timingChipActive]}
+              onPress={() => setShowDatePicker(true)}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="calendar-outline" size={13} color={!!scheduledDate ? '#ffffff' : '#64748b'} />
+              <Text style={[styles.timingChipText, !!scheduledDate && styles.timingChipTextActive]} numberOfLines={1}>
+                {scheduledDate ? `তারিখ: ${scheduledDate}` : 'নির্দিষ্ট তারিখ (ঐচ্ছিক)'}
               </Text>
               {scheduledDate ? (
                 <TouchableOpacity onPress={() => setScheduledDate('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <AppIcon name="close-circle" size={12} color="#94a3b8" />
+                  <AppIcon name="close-circle" size={13} color="#ffffff" />
                 </TouchableOpacity>
               ) : null}
             </TouchableOpacity>
           </View>
 
-          {/* Row 3: Action Search Button */}
+          {/* Row 4: Primary CTA Action Button */}
           <TouchableOpacity
             style={styles.searchSubmitBtn}
             onPress={() => executeSearch()}
             activeOpacity={0.85}
           >
-            <AppIcon name="search" size={16} color="#ffffff" />
+            <AppIcon name="search" size={17} color="#ffffff" />
             <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
           </TouchableOpacity>
         </View>
@@ -389,41 +380,27 @@ export default function HomeScreen({
       ) : (
         /* 3. SHOWCASE SECTION (Compact, Professional & Elegant) */
         <View style={styles.showcaseSection}>
-          {/* Section: জনপ্রিয় সেবা সমূহ (Clean, Compact, Spring Animated Grid) */}
-          <Animated.View
-            style={[
-              styles.greenCategorySection,
-              {
-                borderColor: glowAnim.interpolate({
-                  inputRange: [0.3, 0.9],
-                  outputRange: ['rgba(52, 211, 153, 0.25)', 'rgba(52, 211, 153, 0.85)'],
-                }),
-                shadowOpacity: glowAnim.interpolate({
-                  inputRange: [0.3, 0.9],
-                  outputRange: [0.12, 0.35],
-                }),
-              },
-            ]}
-          >
-            <View style={styles.greenCategoryHeader}>
-              <View style={styles.greenHeaderTitleWrap}>
-                <View style={styles.greenHeaderDot} />
-                <Text style={styles.greenCategoryTitle}>জনপ্রিয় ক্যাটাগরি</Text>
+          {/* Section: জনপ্রিয় সেবা সমূহ (Clean, Light-Themed 3-Column Grid with Vector Icons) */}
+          <View style={styles.popularCategoryCard}>
+            <View style={styles.popularCategoryHeader}>
+              <View style={styles.popularHeaderTitleWrap}>
+                <View style={styles.popularHeaderDot} />
+                <Text style={styles.popularCategoryTitle}>জনপ্রিয় ক্যাটাগরি</Text>
               </View>
               <TouchableOpacity
-                style={styles.greenSeeAllBtn}
+                style={styles.seeAllCategoriesBtn}
                 onPress={() => setShowCategoryModal(true)}
-                activeOpacity={0.8}
+                activeOpacity={0.75}
               >
-                <Text style={styles.greenSeeAllText}>সকল পেশা</Text>
-                <AppIcon name="arrow-forward" size={11} color="#ffffff" />
+                <Text style={styles.seeAllCategoriesText}>সকল পেশা</Text>
+                <AppIcon name="arrow-forward" size={12} color={THEME.primary} />
               </TouchableOpacity>
             </View>
 
-            {/* 2 Rows of 4 Compact Square Cards with Smooth Spring Bounce */}
-            <View style={styles.squareCardsGrid}>
-              <View style={styles.cardRow}>
-                {QUICK_SERVICES.slice(0, 4).map((srv) => (
+            {/* 2 Rows of 3 Spacious Cards with Vector Icons */}
+            <View style={styles.threeColGrid}>
+              <View style={styles.threeColRow}>
+                {QUICK_SERVICES.slice(0, 3).map((srv) => (
                   <AnimatedPressable
                     key={srv.name}
                     onPress={() => {
@@ -431,18 +408,18 @@ export default function HomeScreen({
                       executeSearch(srv.name);
                     }}
                   >
-                    <View style={[styles.cardIconBox, { backgroundColor: srv.bg || '#f1f5f9' }]}>
-                      <Text style={styles.cardEmoji}>{srv.symbol}</Text>
+                    <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
+                      <AppIcon name={srv.icon} size={22} color={srv.color} />
                     </View>
-                    <Text style={styles.cardLabel} numberOfLines={1}>
+                    <Text style={styles.threeColLabel} numberOfLines={1}>
                       {srv.label}
                     </Text>
                   </AnimatedPressable>
                 ))}
               </View>
 
-              <View style={[styles.cardRow, { marginTop: 6 }]}>
-                {QUICK_SERVICES.slice(4, 8).map((srv) => (
+              <View style={[styles.threeColRow, { marginTop: 10 }]}>
+                {QUICK_SERVICES.slice(3, 6).map((srv) => (
                   <AnimatedPressable
                     key={srv.name}
                     onPress={() => {
@@ -450,21 +427,21 @@ export default function HomeScreen({
                       executeSearch(srv.name);
                     }}
                   >
-                    <View style={[styles.cardIconBox, { backgroundColor: srv.bg || '#f1f5f9' }]}>
-                      <Text style={styles.cardEmoji}>{srv.symbol}</Text>
+                    <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
+                      <AppIcon name={srv.icon} size={22} color={srv.color} />
                     </View>
-                    <Text style={styles.cardLabel} numberOfLines={1}>
+                    <Text style={styles.threeColLabel} numberOfLines={1}>
                       {srv.label}
                     </Text>
                   </AnimatedPressable>
                 ))}
               </View>
             </View>
-          </Animated.View>
+          </View>
 
-          {/* Section: কেন Mistri_Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
+          {/* Section: কেন Mistri Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
           <View style={styles.whySectionWrap}>
-            <Text style={styles.sectionHeading}>কেন Mistri_Q বেছে নেবেন?</Text>
+            <Text style={styles.sectionHeading}>কেন Mistri Q বেছে নেবেন?</Text>
 
             <View style={styles.featureGrid}>
               {/* Feature 1 */}
@@ -561,7 +538,9 @@ export default function HomeScreen({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.catOptionSymbol}>{cat.symbol}</Text>
+                    <View style={[styles.catModalIconWrap, isSelected && styles.catModalIconWrapSelected]}>
+                      <AppIcon name={cat.icon || 'apps'} size={18} color={isSelected ? THEME.primary : '#64748b'} />
+                    </View>
                     <View style={{ flex: 1 }}>
                       <Text
                         style={[
@@ -683,173 +662,198 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: THEME.primaryDark,
   },
-  searchSubRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 8,
-  },
-  searchLocationPill: {
-    flex: 1.15,
+  searchLocationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f8fafc',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 8,
+    gap: 6,
+  },
+  locationIconWrap: {
+    width: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   searchLocationInput: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
     color: '#0f172a',
     padding: 0,
     margin: 0,
   },
-  miniGpsBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    backgroundColor: '#ecfdf5',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  miniGpsBtnActive: {
-    backgroundColor: THEME.primary,
-  },
-  searchDatePill: {
-    flex: 0.85,
+  gpsActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    paddingVertical: 6,
+    backgroundColor: '#ecfdf5',
     paddingHorizontal: 8,
-    borderRadius: 12,
+    paddingVertical: 5,
+    borderRadius: 8,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+  },
+  gpsActionBtnActive: {
+    backgroundColor: THEME.primary,
+    borderColor: THEME.primary,
+  },
+  gpsActionText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: THEME.primaryDark,
+  },
+  gpsActionTextActive: {
+    color: '#ffffff',
+  },
+  timingChipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  timingChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f8fafc',
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: '#e2e8f0',
     gap: 4,
   },
-  searchDateText: {
-    flex: 1,
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#0f172a',
+  timingChipActive: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#86efac',
+  },
+  timingChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  timingChipTextActive: {
+    color: THEME.primaryDark,
+    fontWeight: '800',
   },
   searchSubmitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: THEME.primary,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
     gap: 6,
-    elevation: 2,
+    elevation: 3,
     shadowColor: THEME.primaryDark,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
   },
   searchSubmitText: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     color: '#ffffff',
   },
   showcaseSection: {
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 20,
     width: '100%',
   },
-  greenCategorySection: {
-    width: '100%',
-    marginHorizontal: 0,
-    borderRadius: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    backgroundColor: '#0A5C36',
-    elevation: 3,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1.5,
+  popularCategoryCard: {
+    marginHorizontal: 14,
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    elevation: 2,
+    shadowColor: '#64748b',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
     marginBottom: 16,
   },
-  greenCategoryHeader: {
+  popularCategoryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-    paddingHorizontal: 4,
+    marginBottom: 12,
   },
-  greenHeaderTitleWrap: {
+  popularHeaderTitleWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  greenHeaderDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: '#34d399',
+  popularHeaderDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: THEME.primary,
   },
-  greenCategoryTitle: {
-    fontSize: 14.5,
+  popularCategoryTitle: {
+    fontSize: 15,
     fontWeight: '900',
-    color: '#ffffff',
+    color: '#0f172a',
     letterSpacing: -0.2,
   },
-  greenSeeAllBtn: {
+  seeAllCategoriesBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
     borderRadius: 12,
     gap: 3,
   },
-  greenSeeAllText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#ffffff',
+  seeAllCategoriesText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: THEME.primaryDark,
   },
-  squareCardsGrid: {
+  threeColGrid: {
     width: '100%',
   },
-  cardRow: {
+  threeColRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
     width: '100%',
     alignItems: 'center',
   },
-  compactSquareCard: {
+  threeColCard: {
     width: '100%',
-    height: 74,
+    height: 82,
     backgroundColor: '#ffffff',
-    borderRadius: 12,
-    paddingVertical: 5,
-    paddingHorizontal: 2,
+    borderRadius: 13,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    elevation: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
   },
-  cardIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+  threeColIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 3,
+    marginBottom: 5,
   },
-  cardEmoji: {
-    fontSize: 16,
-  },
-  cardLabel: {
-    fontSize: 9.5,
+  threeColLabel: {
+    fontSize: 12,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#1e293b',
     textAlign: 'center',
   },
   whySectionWrap: {
@@ -1055,8 +1059,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0FDF4',
     borderRadius: 12,
   },
-  catOptionSymbol: {
-    fontSize: 20,
+  catModalIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  catModalIconWrapSelected: {
+    backgroundColor: '#ecfdf5',
+  },
   },
   catOptionLabel: {
     fontSize: 14,

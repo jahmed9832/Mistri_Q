@@ -59,20 +59,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapper: {
-    width: 36,
-    height: 32,
+    width: 52,
+    height: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 14,
+    marginBottom: 2,
   },
   activeIconWrapper: {
-    backgroundColor: THEME.primaryLight,
+    backgroundColor: '#dcfce7',
   },
   tabLabel: {
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#64748b',
-    marginTop: 2,
+    marginTop: 1,
   },
   activeTabLabel: {
     color: THEME.primaryDark,
