@@ -121,14 +121,18 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
     }
   };
 
+  const isWorker = currentUser?.role === 'mistri' || currentUser?.role === 'agent';
+
   return (
     <View style={styles.container}>
       <View style={styles.headerTitleBox}>
-        <Text style={styles.headerTitle}>আমার বুকিং ও কাজের তালিকা</Text>
+        <Text style={styles.headerTitle}>
+          {isWorker ? 'আমার কাজের অর্ডার ও বুকিং' : 'আমার বুকিং ও কাজের তালিকা'}
+        </Text>
         <Text style={styles.headerSubtitle}>
-          {currentUser.role === 'customer'
-            ? 'আপনার বুক করা কারিগর ও কাজের বর্তমান স্ট্যাটাস'
-            : 'আপনার বরাদ্দকৃত কাজের তালিকা'}
+          {isWorker
+            ? 'সামনে যে যে কাজের জন্য গ্রাহক আপনাকে বুক করেছে'
+            : 'আপনার বুক করা কারিগর ও আবেদনকৃত কাজের তালিকা'}
         </Text>
       </View>
 
@@ -157,7 +161,11 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
               <View style={styles.bookingCard}>
                 <View style={styles.cardTop}>
                   <View style={styles.mistriInfo}>
-                    <Text style={styles.mistriName}>{item.mistriName || 'কারিগর'}</Text>
+                    <Text style={styles.mistriName}>
+                      {isWorker
+                        ? `গ্রাহক: ${item.customerName || 'সম্মানিত গ্রাহক'}`
+                        : `কারিগর: ${item.mistriName || 'খোলা আবেদন (Waiting List)'}`}
+                    </Text>
                     <Text style={styles.categoryText}>{getCategoryLabel(item.category)}</Text>
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
@@ -165,6 +173,12 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                     <Text style={[styles.statusText, { color: badge.text }]}>{badge.label}</Text>
                   </View>
                 </View>
+
+                {item.workDescription ? (
+                  <Text style={styles.descText} numberOfLines={2}>
+                    {item.workDescription}
+                  </Text>
+                ) : null}
 
                 <View style={styles.divider} />
 
@@ -184,9 +198,54 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                 </View>
 
                 <View style={styles.locationRow}>
-                  <AppIcon name="location-outline" size={14} color="#64748b" />
+                  <AppIcon name="location" size={14} color="#64748b" />
                   <Text style={styles.locationText}>{item.location}</Text>
                 </View>
+
+                {/* Applicants List for Customers: Clients can see which mistris/sordars applied! */}
+                {!isWorker && item.applicants && item.applicants.length > 0 && (
+                  <View style={styles.applicantsBox}>
+                    <View style={styles.applicantsHeader}>
+                      <AppIcon name="people" size={14} color={THEME.primary} />
+                      <Text style={styles.applicantsHeaderText}>
+                        আবেদনকারী কারিগর ({item.applicants.length} জন)
+                      </Text>
+                    </View>
+                    {item.applicants.map((app, idx) => (
+                      <View key={app._id || idx} style={styles.applicantRow}>
+                        <View style={styles.applicantAvatar}>
+                          <Text style={styles.applicantAvatarText}>{(app.name || 'ক').charAt(0)}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.applicantName}>{app.name}</Text>
+                          {app.note ? <Text style={styles.applicantNote}>"{app.note}"</Text> : null}
+                          <Text style={styles.applicantTime}>
+                            {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString('bn-BD') : 'সম্প্রতি'}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* If Customer posted waiting job and no applicants yet */}
+                {!isWorker && item.status === 'waiting' && (!item.applicants || item.applicants.length === 0) && (
+                  <View style={styles.waitingNotice}>
+                    <Text style={styles.waitingNoticeText}>
+                      ⏳ এলাকার কারিগরদের আবেদনের জন্য অপেক্ষমান... কারিগর আবেদন করলে এখানে দেখা যাবে।
+                    </Text>
+                  </View>
+                )}
+
+                {/* If Worker view: Help note */}
+                {isWorker && (
+                  <View style={styles.workerNotice}>
+                    <AppIcon name="information-circle-outline" size={13} color={THEME.primaryDark} />
+                    <Text style={styles.workerNoticeText}>
+                      অ্যাডমিন প্যানেল থেকে শিডিউল কনফার্মেশন ও প্রয়োজনীয় দিকনির্দেশনা দেওয়া হবে।
+                    </Text>
+                  </View>
+                )}
 
                 <View style={styles.cardActionRow}>
                   {item.status === 'waiting' && currentUser.role === 'customer' && (
@@ -354,6 +413,99 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '600',
     color: '#047857',
+  },
+  descText: {
+    fontSize: 12.5,
+    color: '#475569',
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  applicantsBox: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  applicantsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  applicantsHeaderText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: THEME.primaryDark,
+  },
+  applicantRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ffffff',
+    padding: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    marginBottom: 6,
+  },
+  applicantAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#ecfdf5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  applicantAvatarText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: THEME.primary,
+  },
+  applicantName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  applicantNote: {
+    fontSize: 11,
+    color: '#64748b',
+    fontStyle: 'italic',
+    marginTop: 1,
+  },
+  applicantTime: {
+    fontSize: 9.5,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  waitingNotice: {
+    backgroundColor: '#fffbeb',
+    borderRadius: 8,
+    padding: 8,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#fef3c7',
+  },
+  waitingNoticeText: {
+    fontSize: 11,
+    color: '#b45309',
+    fontWeight: '600',
+  },
+  workerNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    borderRadius: 8,
+    padding: 8,
+    marginTop: 8,
+  },
+  workerNoticeText: {
+    fontSize: 11,
+    color: '#065f46',
+    fontWeight: '600',
+    flex: 1,
   },
   cardActionRow: {
     flexDirection: 'row',

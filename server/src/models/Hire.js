@@ -22,15 +22,15 @@ const hireSchema = new mongoose.Schema(
     mistri: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'MistriProfile',
-      required: true,
+      required: false,
     },
     mistriName: {
       type: String,
-      required: true,
+      default: 'খোলা কাজের রিকোয়েস্ট (Waiting List)',
     },
     mistriPhone: {
       type: String,
-      required: true,
+      default: '',
     },
     category: {
       type: String,

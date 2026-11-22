@@ -29,20 +29,64 @@ router.get('/my-hires', requireAuth, async (req, res) => {
 
     const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
 
-    // Strict Privacy filter: Phone numbers are strictly admin-only!
-    // Neither mistri nor client can view each other's direct phone number in booking lists.
+    // Strict Privacy filter: Direct phone numbers are strictly admin-only!
     const isAdmin = req.user.role === 'admin';
     const sanitized = hires.map((h) => {
       return {
         ...h,
         mistriPhone: isAdmin ? h.mistriPhone : null,
         customerPhone: isAdmin ? h.customerPhone : null,
+        applicants: (h.applicants || []).map((a) => ({
+          _id: a._id,
+          name: a.name,
+          note: a.note,
+          appliedAt: a.appliedAt,
+          phone: isAdmin ? a.phone : null,
+        })),
       };
     });
 
     res.json(sanitized);
   } catch (error) {
     res.status(500).json({ message: 'Failed to retrieve your hires.' });
+  }
+});
+
+// POST /api/hires/post-job (Customer posts an open job/requirement for mistris/sordars to apply)
+router.post('/post-job', requireAuth, async (req, res) => {
+  try {
+    const { category, location, scheduledDate, scheduledShift, agreedRate, workDescription } = req.body;
+    if (!category || !location || !workDescription) {
+      return res.status(400).json({ message: 'ক্যাটাগরি, কাজের এলাকা এবং কাজের বিবরণ আবশ্যক।' });
+    }
+
+    const hire = await Hire.create({
+      customer: req.user._id,
+      customerName: req.user.name || 'সম্মানিত গ্রাহক',
+      customerPhone: req.user.phone || '',
+      customerEmail: req.user.email || '',
+      mistri: null,
+      mistriName: 'খোলা কাজের আবেদন (Waiting List)',
+      mistriPhone: '',
+      category,
+      scheduledDate: scheduledDate || new Date().toISOString().split('T')[0],
+      scheduledShift: scheduledShift || 'Full Day (8 AM - 5 PM)',
+      agreedRate: Number(agreedRate) || 800,
+      rateType: 'daily',
+      location: location.trim(),
+      workDescription: workDescription.trim(),
+      status: 'waiting',
+      actionTaken: 'Waiting for Mistri Applications',
+      applicants: [],
+    });
+
+    res.status(201).json({
+      message: 'আপনার কাজের রিকোয়েস্ট সফলভাবে পোস্ট করা হয়েছে! মিস্ত্রিরা আবেদন করলে আপনি দেখতে পারবেন।',
+      hire,
+    });
+  } catch (error) {
+    console.error('Post job error:', error);
+    res.status(500).json({ message: 'কাজ পোস্ট করতে সমস্যা হয়েছে।' });
   }
 });
 

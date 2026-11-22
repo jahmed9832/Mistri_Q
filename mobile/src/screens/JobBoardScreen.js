@@ -10,13 +10,17 @@ import {
   Alert,
   TextInput,
   Modal,
+  ScrollView,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
-import { THEME, AREAS } from '../config';
+import { THEME, AREAS, CATEGORIES, SHIFTS } from '../config';
 import { formatTaka, toBengaliNumber, getCategoryLabel } from '../utils/formatters';
 import { apiRequest } from '../services/api';
 
 export default function JobBoardScreen({ currentUser, onRequireLogin }) {
+  const isWorker = currentUser?.role === 'mistri' || currentUser?.role === 'agent';
+  const isCustomer = !currentUser || currentUser?.role === 'customer';
+
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -24,6 +28,16 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
   const [applyingJob, setApplyingJob] = useState(null);
   const [applyNote, setApplyNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Client Post Job State
+  const [showPostModal, setShowPostModal] = useState(false);
+  const [postCategory, setPostCategory] = useState('Raj Mistri');
+  const [postLocation, setPostLocation] = useState('');
+  const [postDate, setPostDate] = useState(new Date().toISOString().split('T')[0]);
+  const [postShift, setPostShift] = useState('Full Day (8 AM - 5 PM)');
+  const [postRate, setPostRate] = useState('800');
+  const [postDesc, setPostDesc] = useState('');
+  const [posting, setPosting] = useState(false);
 
   const fetchJobs = async (isPull = false) => {
     try {
@@ -83,11 +97,55 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
 
       Alert.alert('আবেদন সফল!', res.message || 'আপনার কাজের আবেদন সফলভাবে গৃহীত হয়েছে!');
       setApplyingJob(null);
-      fetchJobs();
+      fetchJobs(true);
     } catch (err) {
       Alert.alert('আবেদনে সমস্যা', err.message || 'আবেদন করতে ব্যর্থ হয়েছে।');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleCreateJobPost = async () => {
+    if (!currentUser) {
+      Alert.alert('লগইন প্রয়োজন', 'কাজের রিকোয়েস্ট পোস্ট করতে দয়া করে অ্যাকাউন্টে লগইন করুন।', [
+        { text: 'বাতিল', style: 'cancel' },
+        { text: 'লগইন করুন', onPress: onRequireLogin },
+      ]);
+      return;
+    }
+
+    if (!postDesc.trim()) {
+      Alert.alert('বিবরণ আবশ্যক', 'অনুগ্রহ করে কি ধরণের কাজ করাতে চান তা সংক্ষেপে লিখুন।');
+      return;
+    }
+
+    const loc = postLocation.trim() || (selectedArea !== 'All' ? selectedArea : 'মিরপুর, ঢাকা');
+
+    try {
+      setPosting(true);
+      await apiRequest('/api/hires/post-job', {
+        method: 'POST',
+        body: JSON.stringify({
+          category: postCategory,
+          location: loc,
+          scheduledDate: postDate,
+          scheduledShift: postShift,
+          agreedRate: Number(postRate) || 800,
+          workDescription: postDesc.trim(),
+        }),
+      });
+
+      Alert.alert(
+        'কাজের রিকোয়েস্ট পোস্ট হয়েছে!',
+        'আপনার এলাকার কারিগর ও সর্দাররা এটি দেখতে পাবেন এবং আবেদন করবেন। আবেদনকারীদের তালিকা "আমার বুকিং" মেনুতে দেখতে পারবেন।'
+      );
+      setShowPostModal(false);
+      setPostDesc('');
+      fetchJobs(true);
+    } catch (err) {
+      Alert.alert('পোস্ট ব্যর্থ', err.message || 'কাজের রিকোয়েস্ট পোস্ট করা সম্ভব হয়নি।');
+    } finally {
+      setPosting(false);
     }
   };
 
@@ -96,15 +154,31 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
       {/* Header Info Banner */}
       <View style={styles.banner}>
         <View style={styles.bannerIcon}>
-          <AppIcon name="briefcase" size={24} color="#ffffff" />
+          <AppIcon name="briefcase" size={22} color="#ffffff" />
         </View>
         <View style={styles.bannerText}>
-          <Text style={styles.bannerTitle}>কারিগর কাজের বোর্ড</Text>
+          <Text style={styles.bannerTitle}>
+            {isWorker ? 'কারিগর কাজের বোর্ড ও অপেক্ষমান তালিকা' : 'কাজের বোর্ড ও রিকোয়েস্ট'}
+          </Text>
           <Text style={styles.bannerSubtitle}>
-            গ্রাহকদের সরাসরি কাজের রিকোয়েস্টে আবেদন করুন। গোপনীয়তা ও সুরক্ষা নিশ্চিত।
+            {isWorker
+              ? 'আপনার এলাকার গ্রাহকদের কাজের রিকোয়েস্টে আবেদন করুন। অ্যাডমিন মধ্যস্থতায় নিশ্চিত কাজ।'
+              : 'এলাকার অপেক্ষমান কাজের তালিকা দেখুন অথবা সরাসরি নতুন কাজের রিকোয়েস্ট পোস্ট করুন।'}
           </Text>
         </View>
       </View>
+
+      {/* Customer Action Button: Post a new job request */}
+      {isCustomer && (
+        <TouchableOpacity
+          style={styles.postJobBannerBtn}
+          onPress={() => setShowPostModal(true)}
+          activeOpacity={0.85}
+        >
+          <AppIcon name="paper-plane" size={15} color="#ffffff" />
+          <Text style={styles.postJobBannerBtnText}>+ নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Area Filter */}
       <View style={styles.filterRow}>
@@ -189,21 +263,31 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                   <Text style={styles.rateValue}>{formatTaka(item.agreedRate)}</Text>
                 </View>
 
-                <TouchableOpacity
-                  style={[styles.applyBtn, item.hasApplied && styles.appliedBtn]}
-                  onPress={() => handleApplyPress(item)}
-                  disabled={item.hasApplied}
-                  activeOpacity={0.8}
-                >
-                  <AppIcon
-                    name={item.hasApplied ? 'checkmark-circle' : 'send-outline'}
-                    size={15}
-                    color="#ffffff"
-                  />
-                  <Text style={styles.applyBtnText}>
-                    {item.hasApplied ? 'আবেদন করেছেন' : 'আবেদন করুন'}
-                  </Text>
-                </TouchableOpacity>
+                {isWorker ? (
+                  <TouchableOpacity
+                    style={[styles.applyBtn, item.hasApplied && styles.appliedBtn]}
+                    onPress={() => handleApplyPress(item)}
+                    disabled={item.hasApplied}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon
+                      name={item.hasApplied ? 'checkmark-circle' : 'send-outline'}
+                      size={15}
+                      color="#ffffff"
+                    />
+                    <Text style={styles.applyBtnText}>
+                      {item.hasApplied ? 'আবেদন করেছেন' : 'আবেদন করুন'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.clientJobBadge}>
+                    <Text style={styles.clientJobBadgeText}>
+                      {item.applicantsCount > 0
+                        ? `👥 ${toBengaliNumber(item.applicantsCount)} জন কারিগর আবেদন করেছেন`
+                        : '⏳ কারিগরের অপেক্ষায়'}
+                    </Text>
+                  </View>
+                )}
               </View>
             </View>
           )}
@@ -217,7 +301,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
         />
       )}
 
-      {/* Apply Modal */}
+      {/* Apply Modal for Workers */}
       {applyingJob && (
         <Modal
           visible={true}
@@ -261,6 +345,108 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                     <ActivityIndicator size="small" color="#ffffff" />
                   ) : (
                     <Text style={styles.modalSubmitText}>আবেদন নিশ্চিত করুন</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* Post Job Modal for Customers */}
+      {showPostModal && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowPostModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalCard, { maxHeight: '88%' }]}>
+              <View style={styles.modalHeaderRow}>
+                <Text style={styles.modalTitle}>নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+                <TouchableOpacity onPress={() => setShowPostModal(false)}>
+                  <AppIcon name="close" size={20} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.modalSubtitle}>
+                আপনার এলাকার রেজিস্টার্ড কারিগর ও এরিয়া সর্দাররা এতে আবেদন করবেন।
+              </Text>
+
+              <ScrollView showsVerticalScrollIndicator={false} style={{ marginTop: 10 }}>
+                {/* Category Selection */}
+                <Text style={styles.inputLabel}>কাজের ধরণ / পেশা</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {CATEGORIES.filter((c) => c.name !== 'All').map((cat) => {
+                      const isSel = postCategory === cat.name;
+                      return (
+                        <TouchableOpacity
+                          key={cat.name}
+                          style={[styles.catPickChip, isSel && styles.catPickChipActive]}
+                          onPress={() => setPostCategory(cat.name)}
+                        >
+                          <Text style={[styles.catPickText, isSel && styles.catPickTextActive]}>
+                            {cat.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+
+                {/* Location */}
+                <Text style={styles.inputLabel}>কাজের এলাকা বা ঠিকানা</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={postLocation}
+                  onChangeText={setPostLocation}
+                  placeholder={selectedArea !== 'All' ? selectedArea : 'যেমন: মিরপুর ১০, ঢাকা'}
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* Daily Rate */}
+                <Text style={styles.inputLabel}>প্রস্তাবিত দৈনিক মজুরি (টাকা)</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={postRate}
+                  onChangeText={setPostRate}
+                  keyboardType="numeric"
+                  placeholder="যেমন: ৮০০"
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* Work Description */}
+                <Text style={styles.inputLabel}>কাজের বিবরণ</Text>
+                <TextInput
+                  style={[styles.modalInput, { height: 75 }]}
+                  value={postDesc}
+                  onChangeText={setPostDesc}
+                  placeholder="যেমন: ২ রুমের দেয়ালে প্লাস্টার ও রংয়ের কাজ করাতে চাই।"
+                  placeholderTextColor="#94a3b8"
+                  multiline
+                  numberOfLines={3}
+                />
+              </ScrollView>
+
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setShowPostModal(false)}
+                  disabled={posting}
+                >
+                  <Text style={styles.modalCancelText}>বাতিল</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalSubmitBtn}
+                  onPress={handleCreateJobPost}
+                  disabled={posting}
+                >
+                  {posting ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.modalSubmitText}>পোস্ট সম্পন্ন করুন</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -312,6 +498,67 @@ const styles = StyleSheet.create({
   filterRow: {
     paddingHorizontal: 16,
     paddingVertical: 10,
+  },
+  postJobBannerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: THEME.primary,
+    marginHorizontal: 16,
+    marginTop: 10,
+    paddingVertical: 11,
+    borderRadius: 12,
+    gap: 6,
+    elevation: 2,
+    shadowColor: THEME.primaryDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+  },
+  postJobBannerBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  clientJobBadge: {
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+  },
+  clientJobBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: THEME.primaryDark,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  catPickChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  catPickChipActive: {
+    backgroundColor: THEME.primary,
+    borderColor: THEME.primary,
+  },
+  catPickText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  catPickTextActive: {
+    color: '#ffffff',
+    fontWeight: '700',
   },
   filterTitle: {
     fontSize: 12,

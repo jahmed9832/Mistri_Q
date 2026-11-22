@@ -4,12 +4,19 @@ import AppIcon from './AppIcon';
 import { THEME } from '../config';
 
 export default function BottomTabBar({ activeTab, onSelectTab, isMistri }) {
-  const tabs = [
-    { key: 'home', label: 'মিস্ত্রি খুঁজুন', icon: 'search' },
-    { key: 'jobs', label: isMistri ? 'কাজের বোর্ড' : 'কাজ খুঁজুন', icon: 'briefcase' },
-    { key: 'bookings', label: 'বুকিং সমূহ', icon: 'calendar' },
-    { key: 'profile', label: 'প্রোফাইল', icon: 'person' },
-  ];
+  const tabs = isMistri
+    ? [
+        { key: 'home', label: 'হোম', icon: 'search' },
+        { key: 'jobs', label: 'কাজ খুঁজুন', icon: 'briefcase' },
+        { key: 'bookings', label: 'কাজের অর্ডার', icon: 'calendar' },
+        { key: 'profile', label: 'প্রোফাইল', icon: 'person' },
+      ]
+    : [
+        { key: 'home', label: 'মিস্ত্রি খুঁজুন', icon: 'search' },
+        { key: 'jobs', label: 'কাজের বোর্ড', icon: 'briefcase' },
+        { key: 'bookings', label: 'আমার বুকিং', icon: 'calendar' },
+        { key: 'profile', label: 'প্রোফাইল', icon: 'person' },
+      ];
 
   return (
     <View style={styles.tabContainer}>
