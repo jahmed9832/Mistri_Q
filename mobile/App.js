@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, StatusBar, Alert } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
@@ -40,6 +40,24 @@ function MainAppContent() {
   const [showRegister, setShowRegister] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
+  // Professional Launch Splash Screen state
+  const [isSplashScreen, setIsSplashScreen] = useState(true);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    // Show splash branding with official logo for 1.8 seconds on launch
+    const timer = setTimeout(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+      }).start(() => {
+        setIsSplashScreen(false);
+      });
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Auto request location silently on launch
   useEffect(() => {
     handleDetectGPS();
@@ -73,6 +91,28 @@ function MainAppContent() {
     setShowAreaModal(false);
     await handleDetectGPS();
   };
+
+  // 1. Full-screen Launch Splash Branding
+  if (isSplashScreen) {
+    return (
+      <Animated.View style={[styles.splashContainer, { opacity: fadeAnim }]}>
+        <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+        <View style={styles.splashContent}>
+          <Image
+            source={require('./assets/splash_brand.jpg')}
+            style={styles.splashImage}
+            resizeMode="contain"
+          />
+        </View>
+
+        <View style={styles.splashFooter}>
+          <ActivityIndicator size="small" color="#0A5C36" style={{ marginBottom: 12 }} />
+          <Text style={styles.splashTagline}>১০০% যাচাইকৃত ও বিশ্বস্ত কারিগর সেবা</Text>
+          <Text style={styles.splashVersion}>v1.0.0 (Official)</Text>
+        </View>
+      </Animated.View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeContainer} edges={['top', 'left', 'right']}>
@@ -212,5 +252,37 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
     backgroundColor: '#F8FAFC',
+  },
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 50,
+  },
+  splashContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  splashImage: {
+    width: 280,
+    height: 280,
+  },
+  splashFooter: {
+    alignItems: 'center',
+    paddingBottom: 20,
+  },
+  splashTagline: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0A5C36',
+    letterSpacing: 0.2,
+  },
+  splashVersion: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 4,
   },
 });

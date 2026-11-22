@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   useWindowDimensions,
+  Animated,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -39,9 +40,32 @@ export default function HomeScreen({
 }) {
   const { width } = useWindowDimensions();
 
-  // Responsive calculations: inside greenCategorySection (32px screen margin + 24px inner padding + 24px grid gaps)
-  const gridItemWidth = Math.floor((width - 32 - 24 - 24) / 4); // 4 columns with 8px gaps inside green box
-  const featureCardWidth = Math.floor((width - 32 - 10) / 2); // 2 columns with 10px gap
+  // Responsive calculations: tightly fit screen with minimal side gap (8px margins)
+  // 2 columns of landscape-oriented cards (width ~48% each, height ~46px)
+  const landscapeCardWidth = Math.floor((width - 16 - 20 - 8) / 2);
+  const featureCardWidth = Math.floor((width - 16 - 10) / 2); // 2 columns with 10px gap
+
+  // Subtle breathing emerald glow animation for category showcase
+  const glowAnim = useRef(new Animated.Value(0.3)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 0.9,
+          duration: 1800,
+          useNativeDriver: false,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 0.3,
+          duration: 1800,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
 
   // Search inputs
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -357,8 +381,22 @@ export default function HomeScreen({
       ) : (
         /* 3. SHOWCASE SECTION (Compact, Professional & Elegant) */
         <View style={styles.showcaseSection}>
-          {/* Section: জনপ্রিয় সেবা সমূহ (Rich Green Showcase Container matching brand) */}
-          <View style={styles.greenCategorySection}>
+          {/* Section: জনপ্রিয় সেবা সমূহ (Rich Green Showcase Container with Landscape Cards & Glowing Border) */}
+          <Animated.View
+            style={[
+              styles.greenCategorySection,
+              {
+                borderColor: glowAnim.interpolate({
+                  inputRange: [0.3, 0.9],
+                  outputRange: ['rgba(52, 211, 153, 0.25)', 'rgba(52, 211, 153, 0.85)'],
+                }),
+                shadowOpacity: glowAnim.interpolate({
+                  inputRange: [0.3, 0.9],
+                  outputRange: [0.15, 0.45],
+                }),
+              },
+            ]}
+          >
             <View style={styles.greenCategoryHeader}>
               <View style={styles.greenCategoryTitleWrap}>
                 <View style={styles.greenBadgePill}>
@@ -378,29 +416,34 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            <View style={styles.quickServicesGrid}>
+            {/* 2 Columns of Landscape Cards (Horizontal orientation: icon on left, title on right) */}
+            <View style={styles.landscapeGrid}>
               {QUICK_SERVICES.map((srv) => (
                 <TouchableOpacity
                   key={srv.name}
-                  style={[styles.serviceTile, { width: gridItemWidth }]}
+                  style={[styles.landscapeCard, { width: landscapeCardWidth }]}
                   onPress={() => {
                     setSelectedCategory(srv.name);
                     executeSearch(srv.name);
                   }}
                   activeOpacity={0.82}
                 >
-                  <View style={styles.serviceTileInner}>
-                    <View style={styles.serviceIconCircle}>
-                      <Text style={styles.serviceEmoji}>{srv.symbol}</Text>
-                    </View>
-                    <Text style={styles.serviceLabel} numberOfLines={1}>
+                  <View style={styles.cardIconBox}>
+                    <Text style={styles.cardEmoji}>{srv.symbol}</Text>
+                  </View>
+                  <View style={styles.cardTextWrap}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>
                       {srv.label}
                     </Text>
+                    <Text style={styles.cardSub} numberOfLines={1}>
+                      বুকিং করুন
+                    </Text>
                   </View>
+                  <AppIcon name="chevron-forward" size={12} color="#94a3b8" />
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
+          </Animated.View>
 
           {/* Section: কেন Mistri_Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
           <View style={styles.whySectionWrap}>
@@ -681,22 +724,22 @@ const styles = StyleSheet.create({
   },
   greenCategorySection: {
     backgroundColor: '#0A5C36',
-    borderRadius: 22,
-    padding: 12,
-    marginHorizontal: 16,
-    marginBottom: 20,
-    elevation: 4,
-    shadowColor: '#074729',
+    borderRadius: 20,
+    padding: 10,
+    marginHorizontal: 8,
+    marginBottom: 16,
+    elevation: 6,
+    shadowColor: '#10b981',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
+    shadowRadius: 12,
+    borderWidth: 1.5,
   },
   greenCategoryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 12,
-    paddingHorizontal: 2,
+    marginBottom: 10,
+    paddingHorizontal: 4,
     paddingTop: 2,
   },
   greenCategoryTitleWrap: {
@@ -707,10 +750,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
     paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: 16,
+    paddingVertical: 2,
+    borderRadius: 14,
     alignSelf: 'flex-start',
-    marginBottom: 4,
+    marginBottom: 3,
     gap: 4,
   },
   greenBadgeDot: {
@@ -719,26 +762,26 @@ const styles = StyleSheet.create({
   },
   greenBadgeText: {
     color: '#ecfdf5',
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '700',
   },
   greenCategoryTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     color: '#ffffff',
     letterSpacing: -0.3,
   },
   greenCategorySub: {
-    fontSize: 11,
+    fontSize: 10.5,
     color: '#a7f3d0',
-    marginTop: 2,
+    marginTop: 1,
     fontWeight: '500',
   },
   greenSeeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 14,
     gap: 4,
@@ -749,44 +792,52 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#ffffff',
   },
-  quickServicesGrid: {
+  landscapeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  serviceTile: {
-    marginBottom: 2,
-  },
-  serviceTileInner: {
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 3,
+  landscapeCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 13,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    gap: 6,
   },
-  serviceIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  cardIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     backgroundColor: '#f8fafc',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 5,
   },
-  serviceEmoji: {
-    fontSize: 20,
+  cardEmoji: {
+    fontSize: 17,
   },
-  serviceLabel: {
-    fontSize: 10.5,
+  cardTextWrap: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    fontSize: 12,
     fontWeight: '800',
     color: '#0f172a',
-    textAlign: 'center',
+  },
+  cardSub: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    color: '#059669',
+    marginTop: 1,
   },
   whySectionWrap: {
     marginBottom: 18,

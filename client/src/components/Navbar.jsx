@@ -500,15 +500,28 @@ export default function Navbar({
           flex-shrink: 0;
           white-space: nowrap;
         }
+        @media (max-width: 990px) {
+          .nav-worker-btn, .nav-job-board-btn {
+            display: none !important;
+          }
+        }
         @media (max-width: 768px) {
           .navbar-wrapper {
-            padding: 0.65rem 0;
+            padding: 0.55rem 0;
+            overflow-x: clip;
           }
           .navbar-content {
             gap: 0.5rem;
+            width: 100%;
           }
           .nav-actions {
-            gap: 0.4rem;
+            gap: 0.35rem;
+            flex-shrink: 0;
+            margin-left: auto;
+          }
+          .logo-brand {
+            min-width: 0;
+            flex-shrink: 1;
           }
           .logo-tagline {
             display: none;
@@ -520,12 +533,6 @@ export default function Navbar({
             display: none;
           }
           .cat-text-short {
-            display: inline;
-          }
-          .worker-text-full {
-            display: none;
-          }
-          .worker-text-short {
             display: inline;
           }
           .login-text-full {
@@ -547,8 +554,8 @@ export default function Navbar({
             display: inline;
           }
           .nav-search-btn {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             padding: 0;
             border-radius: 50%;
             display: inline-flex;
@@ -559,15 +566,17 @@ export default function Navbar({
             color: var(--text-primary);
             flex-shrink: 0;
           }
-          .nav-search-btn:hover {
-            background: #E2E8F0;
-            color: var(--brand-primary);
-          }
           .nav-search-btn .search-text {
             display: none;
           }
         }
-        @media (max-width: 520px) {
+        @media (max-width: 580px) {
+          .cat-dropdown-container {
+            display: none !important;
+          }
+          .nav-admin-btn, .nav-bookings-btn, .nav-search-btn {
+            display: none !important;
+          }
           .modern-logo-mark {
             width: 32px;
             height: 32px;
@@ -576,64 +585,11 @@ export default function Navbar({
             font-size: 1.15rem;
           }
           .nav-actions {
-            gap: 0.3rem;
-          }
-          .nav-search-btn {
-            width: 33px;
-            height: 33px;
-            padding: 0;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: #F1F5F9;
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-            flex-shrink: 0;
-          }
-          .nav-search-btn:hover {
-            background: #E2E8F0;
-            color: var(--brand-primary);
-          }
-          .nav-search-btn .search-text {
-            display: none;
-          }
-          .nav-worker-btn .worker-text-short {
-            display: none;
-          }
-          .nav-worker-btn {
-            padding: 0.45rem 0.55rem;
-            width: 33px;
-            height: 33px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-          }
-          .bookings-text-short, .admin-text-short, .job-board-text-short, .job-board-text-full {
-            display: none;
-          }
-          .nav-bookings-btn, .nav-admin-btn, .nav-job-board-btn {
-            width: 33px;
-            height: 33px;
-            padding: 0;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-          }
-          .cat-dropdown-trigger {
-            padding: 0.425rem 0.6rem;
-            font-size: 0.775rem;
-            gap: 0.3rem;
+            gap: 0.25rem;
           }
           .login-action-btn {
-            padding: 0.45rem 0.75rem;
+            padding: 0.4rem 0.75rem;
             font-size: 0.8rem;
-            flex-shrink: 0;
-            white-space: nowrap;
           }
           .user-info-text {
             display: none;
@@ -644,15 +600,12 @@ export default function Navbar({
             flex-shrink: 0;
           }
           .user-avatar-img, .user-avatar-placeholder {
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
             font-size: 0.75rem;
           }
-          .btn-icon-logout {
-            padding: 0.2rem;
-          }
         }
-        @media (max-width: 400px) {
+        @media (max-width: 380px) {
           .modern-logo-mark {
             width: 28px;
             height: 28px;
@@ -661,19 +614,8 @@ export default function Navbar({
           .logo-title {
             font-size: 1.05rem;
           }
-          .nav-actions {
-            gap: 0.2rem;
-          }
-          .cat-dropdown-trigger {
-            padding: 0.35rem 0.45rem;
-            font-size: 0.725rem;
-          }
-          .nav-search-btn, .nav-worker-btn, .nav-bookings-btn, .nav-admin-btn, .nav-job-board-btn {
-            width: 28px;
-            height: 28px;
-          }
           .login-action-btn {
-            padding: 0.35rem 0.55rem;
+            padding: 0.35rem 0.6rem;
             font-size: 0.75rem;
           }
         }

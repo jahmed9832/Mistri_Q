@@ -59,4 +59,27 @@ router.patch('/:id/cancel', requireAuth, async (req, res) => {
   }
 });
 
+// DELETE /api/hires/:id (Customer or Mistri removes a booking record from their list)
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
+    const hire = await Hire.findOne({
+      _id: req.params.id,
+      $or: [
+        { customer: req.user._id },
+        { mistri: mistriProfile ? mistriProfile._id : null },
+      ],
+    });
+
+    if (!hire) {
+      return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
+    }
+
+    await Hire.findByIdAndDelete(req.params.id);
+    res.json({ message: 'বুকিং রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।' });
+  } catch (error) {
+    res.status(500).json({ message: 'বুকিং মুছতে সমস্যা হয়েছে।' });
+  }
+});
+
 export default router;

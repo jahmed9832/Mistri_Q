@@ -66,6 +66,29 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
     );
   };
 
+  const handleDeleteBooking = (hireId) => {
+    Alert.alert(
+      'বুকিং রেকর্ড মুছুন',
+      'আপনি কি নিশ্চিত যে এই বুকিং রেকর্ডটি তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান? এতে আপনার ফোনের মেমোরি খালি হবে।',
+      [
+        { text: 'বাতিল', style: 'cancel' },
+        {
+          text: 'হ্যাঁ, মুছে ফেলুন',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await apiRequest(`/api/hires/${hireId}`, { method: 'DELETE' });
+              setHires((prev) => prev.filter((h) => h._id !== hireId));
+              Alert.alert('মুছে ফেলা হয়েছে', 'বুকিং রেকর্ডটি তালিকা থেকে মুছে দেওয়া হয়েছে।');
+            } catch (err) {
+              Alert.alert('ব্যর্থ', err.message || 'বুকিং রেকর্ড মোছা যায়নি।');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   if (!currentUser) {
     return (
       <View style={styles.authPromptContainer}>
@@ -165,14 +188,26 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   <Text style={styles.locationText}>{item.location}</Text>
                 </View>
 
-                {item.status === 'waiting' && currentUser.role === 'customer' && (
+                <View style={styles.cardActionRow}>
+                  {item.status === 'waiting' && currentUser.role === 'customer' && (
+                    <TouchableOpacity
+                      style={styles.cancelBtn}
+                      onPress={() => handleCancelBooking(item._id)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.cancelBtnText}>বুকিং বাতিল করুন</Text>
+                    </TouchableOpacity>
+                  )}
+
                   <TouchableOpacity
-                    style={styles.cancelBtn}
-                    onPress={() => handleCancelBooking(item._id)}
+                    style={styles.deleteRecordBtn}
+                    onPress={() => handleDeleteBooking(item._id)}
+                    activeOpacity={0.8}
                   >
-                    <Text style={styles.cancelBtnText}>বুকিং বাতিল করুন</Text>
+                    <AppIcon name="trash-outline" size={13} color="#ef4444" />
+                    <Text style={styles.deleteRecordText}>মুছে ফেলুন</Text>
                   </TouchableOpacity>
-                )}
+                </View>
               </View>
             );
           }}
@@ -320,9 +355,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#047857',
   },
-  cancelBtn: {
+  cardActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
     marginTop: 12,
-    alignSelf: 'flex-start',
+  },
+  cancelBtn: {
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -332,6 +372,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#dc2626',
+  },
+  deleteRecordBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  deleteRecordText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#ef4444',
   },
   emptyContainer: {
     alignItems: 'center',

@@ -21,7 +21,18 @@ export async function registerForPushNotificationsAsync() {
   let token = null;
 
   try {
-    // 1. Android Notification Channel (Safely wrapped so Expo Go never crashes)
+    // 1. Check if running inside Expo Go client
+    // Remote push notifications are removed from Expo Go since SDK 53.
+    // They work seamlessly in standalone Android APK / Development build.
+    const isExpoGo =
+      Constants.appOwnership === 'expo' ||
+      Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+    if (isExpoGo) {
+      return null;
+    }
+
+    // 2. Android Notification Channel for Standalone / Dev builds
     if (Platform.OS === 'android') {
       try {
         await Notifications.setNotificationChannelAsync('mistriq-bookings', {
@@ -31,20 +42,8 @@ export async function registerForPushNotificationsAsync() {
           lightColor: '#10B981',
         });
       } catch (channelErr) {
-        // Expo Go SDK 53 may not allow native channel creation
-        console.log('[Notification Channel Notice]:', channelErr?.message);
+        // Safe fallback
       }
-    }
-
-    // 2. Check if running inside Expo Go client
-    // Push notifications (remote) are unavailable in Expo Go on Android since SDK 53
-    const isExpoGo =
-      Constants.appOwnership === 'expo' ||
-      Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-
-    if (isExpoGo) {
-      console.log('[Push Notification]: Running in Expo Go. Push tokens are generated in standalone APK / Development Build.');
-      return null;
     }
 
     if (!Device.isDevice) {
