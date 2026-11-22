@@ -37,9 +37,9 @@ function AnimatedPressable({ children, onPress, style }) {
 
   const handlePressIn = () => {
     Animated.spring(scale, {
-      toValue: 0.92,
+      toValue: 0.93,
       useNativeDriver: true,
-      speed: 28,
+      speed: 30,
       bounciness: 4,
     }).start();
   };
@@ -48,19 +48,19 @@ function AnimatedPressable({ children, onPress, style }) {
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
-      speed: 28,
+      speed: 30,
       bounciness: 4,
     }).start();
   };
 
   return (
-    <Animated.View style={[{ transform: [{ scale }] }, style]}>
+    <Animated.View style={[{ flex: 1, transform: [{ scale }] }]}>
       <TouchableOpacity
-        activeOpacity={0.88}
+        activeOpacity={0.85}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         onPress={onPress}
-        style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
+        style={[styles.compactSquareCard, style]}
       >
         {children}
       </TouchableOpacity>
@@ -426,7 +426,6 @@ export default function HomeScreen({
                 {QUICK_SERVICES.slice(0, 4).map((srv) => (
                   <AnimatedPressable
                     key={srv.name}
-                    style={styles.compactSquareCard}
                     onPress={() => {
                       setSelectedCategory(srv.name);
                       executeSearch(srv.name);
@@ -446,7 +445,6 @@ export default function HomeScreen({
                 {QUICK_SERVICES.slice(4, 8).map((srv) => (
                   <AnimatedPressable
                     key={srv.name}
-                    style={styles.compactSquareCard}
                     onPress={() => {
                       setSelectedCategory(srv.name);
                       executeSearch(srv.name);
@@ -764,14 +762,16 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   greenCategorySection: {
-    marginHorizontal: 12,
-    borderRadius: 18,
+    width: '100%',
+    marginHorizontal: 0,
+    borderRadius: 0,
     paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingVertical: 12,
     backgroundColor: '#0A5C36',
-    elevation: 4,
-    borderWidth: 1.5,
-    marginBottom: 14,
+    elevation: 3,
+    borderTopWidth: 1.5,
+    borderBottomWidth: 1.5,
+    marginBottom: 16,
   },
   greenCategoryHeader: {
     flexDirection: 'row',
@@ -818,12 +818,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
     width: '100%',
+    alignItems: 'center',
   },
   compactSquareCard: {
-    flex: 1,
+    width: '100%',
+    height: 74,
     backgroundColor: '#ffffff',
     borderRadius: 12,
-    paddingVertical: 7,
+    paddingVertical: 5,
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -834,15 +836,15 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   cardIconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 3,
   },
   cardEmoji: {
-    fontSize: 15,
+    fontSize: 16,
   },
   cardLabel: {
     fontSize: 9.5,
