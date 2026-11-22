@@ -2,15 +2,15 @@ import React from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { THEME } from '../config';
 
-export default function MistriLogo({ size = 36, showTagline = true }) {
+export default function MistriLogo({ size = 38, showTagline = true }) {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/logo.png')}
-        style={[styles.logoImage, { width: size, height: size, borderRadius: size * 0.22 }]}
+        source={require('../../assets/emblem.png')}
+        style={[styles.logoImage, { width: size, height: size }]}
         resizeMode="contain"
       />
-      <View>
+      <View style={styles.textCol}>
         <View style={styles.titleRow}>
           <Text style={styles.brandTitle}>Mistri</Text>
           <Text style={styles.brandHighlight}>_Q</Text>
@@ -27,30 +27,35 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
   },
   logoImage: {
-    backgroundColor: '#ffffff',
+    borderRadius: 8,
+  },
+  textCol: {
+    justifyContent: 'center',
   },
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
   },
   brandTitle: {
     fontSize: 20,
     fontWeight: '900',
-    color: THEME.primary,
+    color: '#0f172a',
     letterSpacing: -0.4,
   },
   brandHighlight: {
     fontSize: 21,
     fontWeight: '900',
-    color: THEME.accent,
+    color: THEME.primary,
+    letterSpacing: -0.4,
   },
   brandTagline: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#047857',
+    color: THEME.primary,
     marginTop: -2,
+    letterSpacing: 0.1,
   },
 });

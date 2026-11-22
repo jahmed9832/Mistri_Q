@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,9 @@ import {
   Switch,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
-import { THEME, CATEGORIES, AREAS, PRODUCTION_API_URL, LOCAL_DEV_API_URL } from '../config';
-import { formatTaka, toBengaliNumber, getCategoryLabel } from '../utils/formatters';
+import { THEME, CATEGORIES } from '../config';
+import { formatTaka, getCategoryLabel } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
-import { getBaseUrl, setBaseUrl } from '../services/api';
 
 export default function ProfileScreen({ onRequireLogin }) {
   const {
@@ -28,27 +27,21 @@ export default function ProfileScreen({ onRequireLogin }) {
     updateUserProfile,
   } = useAuth();
 
-  // State for Editing (Declared at top level unconditionally)
+  // State for Editing
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [category, setCategory] = useState(mistriProfile?.category || 'Raj Mistri');
   const [dailyRate, setDailyRate] = useState(String(mistriProfile?.dailyRate || 600));
   const [hourlyRate, setHourlyRate] = useState(String(mistriProfile?.hourlyRate || 100));
   const [experienceYears, setExperienceYears] = useState(String(mistriProfile?.experienceYears || 2));
-  const [area, setArea] = useState(mistriProfile?.location?.area || 'Mirpur');
+  const [area, setArea] = useState(mistriProfile?.location?.area || 'মিরপুর, ঢাকা');
   const [bio, setBio] = useState(mistriProfile?.bio || '');
   const [skills, setSkills] = useState((mistriProfile?.skills || []).join(', '));
   const [isAvailable, setIsAvailable] = useState(mistriProfile?.isAvailable !== false);
   const [saving, setSaving] = useState(false);
-  const [apiUrl, setApiUrlState] = useState('');
-  const [showConfig, setShowConfig] = useState(false);
-
-  React.useEffect(() => {
-    getBaseUrl().then(setApiUrlState);
-  }, []);
 
   // Synchronize state when user or profile loads/changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (user) {
       setName(user.name || '');
       setPhone(user.phone || '');
@@ -58,7 +51,7 @@ export default function ProfileScreen({ onRequireLogin }) {
       setDailyRate(String(mistriProfile.dailyRate || 600));
       setHourlyRate(String(mistriProfile.hourlyRate || 100));
       setExperienceYears(String(mistriProfile.experienceYears || 2));
-      setArea(mistriProfile.location?.area || 'Mirpur');
+      setArea(mistriProfile.location?.area || 'মিরপুর, ঢাকা');
       setBio(mistriProfile.bio || '');
       setSkills((mistriProfile.skills || []).join(', '));
       setIsAvailable(mistriProfile.isAvailable !== false);
@@ -69,13 +62,16 @@ export default function ProfileScreen({ onRequireLogin }) {
   if (!isAuthenticated || !user) {
     return (
       <View style={styles.authContainer}>
-        <AppIcon name="person" size={54} color="#94a3b8" />
-        <Text style={styles.authTitle}>প্রোফাইল অ্যাক্সেস করতে লগইন করুন</Text>
+        <View style={styles.authIconWrap}>
+          <AppIcon name="person" size={44} color={THEME.primary} />
+        </View>
+        <Text style={styles.authTitle}>প্রোফাইল দেখতে লগইন করুন</Text>
         <Text style={styles.authSubtitle}>
-          লগইন করে আপনার ব্যক্তিগত বা মিস্ত্রি অ্যাকাউন্টের তথ্য পরিবর্তন এবং পরিচালনা করুন।
+          লগইন করে আপনার বুকিং হিস্ট্রি ও ব্যক্তিগত অ্যাকাউন্ট পরিচালনা করুন।
         </Text>
-        <TouchableOpacity style={styles.mainLoginBtn} onPress={onRequireLogin}>
-          <Text style={styles.mainLoginBtnText}>লগইন বা একাউন্ট তৈরি করুন</Text>
+        <TouchableOpacity style={styles.mainLoginBtn} onPress={onRequireLogin} activeOpacity={0.85}>
+          <AppIcon name="log-in" size={18} color="#ffffff" />
+          <Text style={styles.mainLoginBtnText}>লগইন / রেজিস্টার করুন</Text>
         </TouchableOpacity>
       </View>
     );
@@ -88,10 +84,10 @@ export default function ProfileScreen({ onRequireLogin }) {
         name: name.trim(),
         phone: phone.trim(),
         category,
-        dailyRate: Number(dailyRate),
-        hourlyRate: Number(hourlyRate),
-        experienceYears: Number(experienceYears),
-        area,
+        dailyRate: Number(dailyRate) || 600,
+        hourlyRate: Number(hourlyRate) || 100,
+        experienceYears: Number(experienceYears) || 1,
+        area: area.trim() || 'ঢাকা',
         bio: bio.trim(),
         skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
         isAvailable,
@@ -99,7 +95,7 @@ export default function ProfileScreen({ onRequireLogin }) {
 
       Alert.alert('সফল!', 'আপনার কারিগর প্রোফাইল সফলভাবে আপডেট হয়েছে।');
     } catch (err) {
-      Alert.alert('আপডেটে সমস্যা', err.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');
+      Alert.alert('ব্যর্থ', err.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');
     } finally {
       setSaving(false);
     }
@@ -112,9 +108,9 @@ export default function ProfileScreen({ onRequireLogin }) {
         name: name.trim(),
         phone: phone.trim(),
       });
-      Alert.alert('সফল!', 'আপনার প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে।');
+      Alert.alert('সফল!', 'আপনার তথ্য সফলভাবে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      Alert.alert('আপডেটে সমস্যা', err.message || 'প্রোফাইল আপডেট করা যায়নি।');
+      Alert.alert('ব্যর্থ', err.message || 'তথ্য সংরক্ষণ করা যায়নি।');
     } finally {
       setSaving(false);
     }
@@ -122,19 +118,19 @@ export default function ProfileScreen({ onRequireLogin }) {
 
   const handleDeleteAccountPress = () => {
     Alert.alert(
-      '⚠️ অ্যাকাউন্ট ডিলিট সতর্কতা',
-      'আপনি কি সত্যিই আপনার Mistri_Q অ্যাকাউন্ট ও সংশ্লিষ্ট সকল প্রোফাইল তথ্য চিরতরে মুছে ফেলতে চান? এই কাজটি ফিরিয়ে আনা সম্ভব নয়!',
+      'অ্যাকাউন্ট মুছে ফেলা',
+      'আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্টটি স্থায়ীভাবে মুছে ফেলতে চান? এই সিদ্ধান্ত বাতিল করা যাবে না।',
       [
         { text: 'বাতিল', style: 'cancel' },
         {
-          text: 'হ্যাঁ, অ্যাকাউন্ট মুছুন',
+          text: 'হ্যাঁ, মুছে ফেলুন',
           style: 'destructive',
           onPress: async () => {
             try {
               await deleteAccount();
-              Alert.alert('অ্যাকাউন্ট মুছে ফেলা হয়েছে', 'আপনার অ্যাকাউন্টটি সফলভাবে মুছে ফেলা হয়েছে।');
+              Alert.alert('মুছে ফেলা হয়েছে', 'আপনার অ্যাকাউন্ট সফলভাবে মুছে ফেলা হয়েছে।');
             } catch (err) {
-              Alert.alert('সমস্যা হয়েছে', err.message || 'অ্যাকাউন্ট মুছতে সমস্যা হয়েছে।');
+              Alert.alert('ব্যর্থ', err.message || 'অ্যাকাউন্ট মোছা যায়নি।');
             }
           },
         },
@@ -142,64 +138,76 @@ export default function ProfileScreen({ onRequireLogin }) {
     );
   };
 
-  const handleSaveApiUrl = async () => {
-    if (!apiUrl.trim()) return;
-    await setBaseUrl(apiUrl.trim());
-    Alert.alert('সার্ভার URL আপডেট হয়েছে', `নতুন API URL: ${apiUrl.trim()}`);
-  };
-
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* User Header Card */}
-      <View style={styles.profileHeaderCard}>
-        <View style={styles.headerAvatar}>
-          <AppIcon name="person" size={28} color="#ffffff" />
+      {/* 1. Sleek Profile Header Card */}
+      <View style={styles.profileHero}>
+        <View style={styles.avatarCircle}>
+          <Text style={styles.avatarLetter}>
+            {(user.name || 'U').charAt(0).toUpperCase()}
+          </Text>
         </View>
-        <View style={styles.headerMeta}>
-          <Text style={styles.userName}>{user.name}</Text>
-          <Text style={styles.userPhone}>{user.phone}</Text>
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleBadgeText}>
-              {user.role === 'mistri'
-                ? '🔨 রেজিস্টার্ড কারিগর'
-                : user.role === 'agent'
-                ? '🤝 এরিয়া সর্দার / ম্যানেজার'
-                : '👤 গ্রাহক'}
+
+        <View style={styles.heroInfo}>
+          <View style={styles.nameBadgeRow}>
+            <Text style={styles.heroName} numberOfLines={1}>
+              {user.name || 'ব্যবহারকারী'}
+            </Text>
+            <View style={styles.verifiedBadge}>
+              <AppIcon name="checkmark-circle" size={13} color={THEME.primary} />
+              <Text style={styles.verifiedText}>ভেরিফাইড</Text>
+            </View>
+          </View>
+
+          <Text style={styles.heroPhone}>{user.phone || 'মোবাইল নম্বর যুক্ত নেই'}</Text>
+
+          <View style={styles.rolePill}>
+            <AppIcon
+              name={isMistri ? 'hammer' : 'person'}
+              size={12}
+              color={THEME.primaryDark}
+            />
+            <Text style={styles.rolePillText}>
+              {isMistri
+                ? `কারিগর • ${getCategoryLabel(mistriProfile?.category || 'মিস্ত্রি')}`
+                : 'গ্রাহক অ্যাকাউন্ট'}
             </Text>
           </View>
         </View>
       </View>
 
-      {/* Mistri Availability Toggle */}
+      {/* 2. Mistri Availability Switch (For Mistris only) */}
       {isMistri && (
         <View style={styles.availabilityCard}>
-          <View>
-            <Text style={styles.availTitle}>কাজের জন্য উপস্থিতি (Online Status)</Text>
-            <Text style={styles.availDesc}>
-              {isAvailable ? 'আপনি গ্রাহকদের নিকটতম লিস্টে দৃশ্যমান' : 'সাময়িকভাবে কাজ বন্ধ রাখা হয়েছে'}
+          <View style={styles.availTextWrap}>
+            <Text style={styles.availTitle}>নতুন কাজের জন্য উপলব্ধ</Text>
+            <Text style={styles.availSubtitle}>
+              {isAvailable ? 'গ্রাহকরা আপনাকে সার্চে দেখতে পাবেন' : 'আপাতত অফলাইন আছেন'}
             </Text>
           </View>
           <Switch
             value={isAvailable}
             onValueChange={setIsAvailable}
-            trackColor={{ false: '#cbd5e1', true: '#a7f3d0' }}
-            thumbColor={isAvailable ? '#10b981' : '#f1f5f9'}
+            trackColor={{ false: '#cbd5e1', true: THEME.primaryLight }}
+            thumbColor={isAvailable ? THEME.primary : '#f1f5f9'}
           />
         </View>
       )}
 
-      {/* Profile Edit Section */}
+      {/* 3. Personal Information Form */}
       <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>
-          {isMistri ? 'কারিগর তথ্য ও মজুরি রেট পরিবর্তন' : 'প্রোফাইল তথ্য পরিবর্তন'}
-        </Text>
+        <View style={styles.sectionHeaderRow}>
+          <AppIcon name="create-outline" size={17} color={THEME.primary} />
+          <Text style={styles.sectionTitle}>ব্যক্তিগত তথ্য সম্পাদন</Text>
+        </View>
 
-        <Text style={styles.fieldLabel}>নাম</Text>
+        <Text style={styles.fieldLabel}>আপনার পুরো নাম</Text>
         <TextInput
           style={styles.input}
           value={name}
           onChangeText={setName}
           placeholder="আপনার নাম"
+          placeholderTextColor="#94a3b8"
         />
 
         <Text style={styles.fieldLabel}>মোবাইল নম্বর</Text>
@@ -209,20 +217,23 @@ export default function ProfileScreen({ onRequireLogin }) {
           onChangeText={setPhone}
           keyboardType="phone-pad"
           placeholder="০১XXXXXXXXX"
+          placeholderTextColor="#94a3b8"
         />
 
+        {/* Mistri-Specific Fields */}
         {isMistri && (
           <>
-            <Text style={styles.fieldLabel}>কাজের ধরণ / ট্রেড</Text>
+            <Text style={styles.fieldLabel}>কাজের ধরণ / পেশা</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
               {CATEGORIES.filter((c) => c.name !== 'All').map((cat) => (
                 <TouchableOpacity
                   key={cat.name}
                   style={[styles.catPill, category === cat.name && styles.selectedCatPill]}
                   onPress={() => setCategory(cat.name)}
+                  activeOpacity={0.8}
                 >
                   <Text style={[styles.catPillText, category === cat.name && styles.selectedCatPillText]}>
-                    {cat.label}
+                    {cat.symbol} {cat.label}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -237,6 +248,7 @@ export default function ProfileScreen({ onRequireLogin }) {
                   onChangeText={setDailyRate}
                   keyboardType="numeric"
                   placeholder="৬০০"
+                  placeholderTextColor="#94a3b8"
                 />
               </View>
               <View style={styles.col}>
@@ -247,33 +259,42 @@ export default function ProfileScreen({ onRequireLogin }) {
                   onChangeText={setHourlyRate}
                   keyboardType="numeric"
                   placeholder="১০০"
+                  placeholderTextColor="#94a3b8"
                 />
               </View>
             </View>
 
-            <Text style={styles.fieldLabel}>অভিজ্ঞতা (বছর)</Text>
-            <TextInput
-              style={styles.input}
-              value={experienceYears}
-              onChangeText={setExperienceYears}
-              keyboardType="numeric"
-              placeholder="২"
-            />
-
-            <Text style={styles.fieldLabel}>এলাকা (ঢাকা)</Text>
-            <TextInput
-              style={styles.input}
-              value={area}
-              onChangeText={setArea}
-              placeholder="যেমন: Mirpur, Dhanmondi, Uttara"
-            />
+            <View style={styles.twoCol}>
+              <View style={styles.col}>
+                <Text style={styles.fieldLabel}>অভিজ্ঞতা (বছর)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={experienceYears}
+                  onChangeText={setExperienceYears}
+                  keyboardType="numeric"
+                  placeholder="২"
+                  placeholderTextColor="#94a3b8"
+                />
+              </View>
+              <View style={styles.col}>
+                <Text style={styles.fieldLabel}>এলাকা / জেলা</Text>
+                <TextInput
+                  style={styles.input}
+                  value={area}
+                  onChangeText={setArea}
+                  placeholder="মিরপুর, ঢাকা"
+                  placeholderTextColor="#94a3b8"
+                />
+              </View>
+            </View>
 
             <Text style={styles.fieldLabel}>দক্ষতাসমূহ (কমা দিয়ে আলাদা করুন)</Text>
             <TextInput
               style={styles.input}
               value={skills}
               onChangeText={setSkills}
-              placeholder="যেমন: পাইপ ফিটিং, পানির পাম্প মেরামত, লিক সমাধান"
+              placeholder="যেমন: পাইপ ফিটিং, পানির পাম্প, লিক মেরামত"
+              placeholderTextColor="#94a3b8"
             />
 
             <Text style={styles.fieldLabel}>নিজের সম্পর্কে বিবরণ (Bio)</Text>
@@ -284,6 +305,7 @@ export default function ProfileScreen({ onRequireLogin }) {
               multiline
               numberOfLines={3}
               placeholder="আপনার অভিজ্ঞতা ও কাজের ধরণ নিয়ে সংক্ষেপে লিখুন..."
+              placeholderTextColor="#94a3b8"
             />
           </>
         )}
@@ -292,101 +314,44 @@ export default function ProfileScreen({ onRequireLogin }) {
           style={styles.saveBtn}
           onPress={isMistri ? handleSaveMistriData : handleSaveCustomerData}
           disabled={saving}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           {saving ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
             <>
-              <AppIcon name="checkmark" size={18} color="#ffffff" />
+              <AppIcon name="checkmark" size={17} color="#ffffff" />
               <Text style={styles.saveBtnText}>তথ্য সেভ করুন</Text>
             </>
           )}
         </TouchableOpacity>
       </View>
 
-      {/* Developer / Network IP Config (Collapsible) */}
-      <View style={styles.sectionCard}>
-        <TouchableOpacity
-          style={styles.configHeaderRow}
-          onPress={() => setShowConfig(!showConfig)}
-        >
-          <View style={styles.configHeaderLeft}>
-            <AppIcon name="server" size={18} color="#64748b" />
-            <Text style={styles.configTitle}>সার্ভার ও নেটওয়ার্ক সেটিংস</Text>
-          </View>
-          <AppIcon
-            name={showConfig ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color="#64748b"
-          />
-        </TouchableOpacity>
-
-        {showConfig && (
-          <View style={styles.configBody}>
-            <Text style={styles.configDesc}>
-              মোবাইল ও ওয়েবসাইটের একই ডাটাবেস সংযোগ নিশ্চিত করতে API URL:
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
-              <TouchableOpacity
-                style={[
-                  styles.quickUrlBtn,
-                  apiUrl === PRODUCTION_API_URL && styles.activeQuickUrlBtn,
-                ]}
-                onPress={async () => {
-                  setApiUrlState(PRODUCTION_API_URL);
-                  await setBaseUrl(PRODUCTION_API_URL);
-                  Alert.alert('লাইভ মোড সক্রিয়', 'অ্যাপটি এখন সরাসরি আপনার লাইভ ওয়েবসাইটের (mistriq.vercel.app) সাথে সংযুক্ত।');
-                }}
-              >
-                <Text
-                  style={[
-                    styles.quickUrlBtnText,
-                    apiUrl === PRODUCTION_API_URL && styles.activeQuickUrlBtnText,
-                  ]}
-                >
-                  🌐 লাইভ Vercel
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.quickUrlBtn,
-                  apiUrl === LOCAL_DEV_API_URL && styles.activeQuickUrlBtn,
-                ]}
-                onPress={async () => {
-                  setApiUrlState(LOCAL_DEV_API_URL);
-                  await setBaseUrl(LOCAL_DEV_API_URL);
-                  Alert.alert('লোকাল মোড সক্রিয়', `অ্যাপটি লোকাল পিসির সাথে সংযুক্ত (${LOCAL_DEV_API_URL})`);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.quickUrlBtnText,
-                    apiUrl === LOCAL_DEV_API_URL && styles.activeQuickUrlBtnText,
-                  ]}
-                >
-                  💻 লোকাল টেস্ট
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={styles.input}
-              value={apiUrl}
-              onChangeText={setApiUrlState}
-              placeholder="https://mistriq.vercel.app"
-              autoCapitalize="none"
-            />
-            <TouchableOpacity style={styles.apiSaveBtn} onPress={handleSaveApiUrl}>
-              <Text style={styles.apiSaveBtnText}>API URL সেভ করুন</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+      {/* 4. App Info & Support Card */}
+      <View style={styles.infoCard}>
+        <View style={styles.infoRow}>
+          <AppIcon name="headset-outline" size={16} color={THEME.primary} />
+          <Text style={styles.infoLabel}>জরুরি হেল্পলাইন ও সাপোর্ট:</Text>
+          <Text style={styles.infoValue}>০১৪০৬৭৯১৯৪৪</Text>
+        </View>
+        <View style={styles.infoDivider} />
+        <View style={styles.infoRow}>
+          <AppIcon name="globe-outline" size={16} color={THEME.primary} />
+          <Text style={styles.infoLabel}>অফিসিয়াল ওয়েবসাইট:</Text>
+          <Text style={styles.infoValue}>mistriq.vercel.app</Text>
+        </View>
+        <View style={styles.infoDivider} />
+        <View style={styles.infoRow}>
+          <AppIcon name="shield-checkmark-outline" size={16} color={THEME.primary} />
+          <Text style={styles.infoLabel}>অ্যাপ ভার্সন:</Text>
+          <Text style={styles.infoValue}>v1.0.0 (Official)</Text>
+        </View>
       </View>
 
-      {/* Account Deletion & Logout Actions */}
+      {/* 5. Account Actions */}
       <View style={styles.actionsCard}>
         <TouchableOpacity style={styles.logoutBtn} onPress={logout} activeOpacity={0.8}>
-          <AppIcon name="log-out" size={18} color="#475569" />
+          <AppIcon name="log-out-outline" size={18} color="#475569" />
           <Text style={styles.logoutBtnText}>লগআউট করুন</Text>
         </TouchableOpacity>
 
@@ -395,12 +360,12 @@ export default function ProfileScreen({ onRequireLogin }) {
           onPress={handleDeleteAccountPress}
           activeOpacity={0.8}
         >
-          <AppIcon name="trash" size={18} color="#dc2626" />
-          <Text style={styles.deleteAccountBtnText}>অ্যাকাউন্ট স্থায়ীভাবে মুছুন (Delete Account)</Text>
+          <AppIcon name="trash-outline" size={16} color="#dc2626" />
+          <Text style={styles.deleteAccountBtnText}>অ্যাকাউন্ট মুছুন</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={{ height: 60 }} />
+      <View style={{ height: 40 }} />
     </ScrollView>
   );
 }
@@ -409,7 +374,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8fafc',
-    padding: 16,
+    padding: 14,
   },
   authContainer: {
     flex: 1,
@@ -417,159 +382,193 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
+  authIconWrap: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#ecfdf5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   authTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#0f172a',
-    marginTop: 16,
+    marginBottom: 6,
+    textAlign: 'center',
   },
   authSubtitle: {
     fontSize: 13,
     color: '#64748b',
     textAlign: 'center',
-    marginTop: 6,
     marginBottom: 20,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   mainLoginBtn: {
-    backgroundColor: THEME.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  mainLoginBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  profileHeaderCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.primary,
-    padding: 18,
-    borderRadius: 18,
-    gap: 14,
-    marginBottom: 14,
-    elevation: 3,
-    shadowColor: THEME.primaryDark,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 14,
+    gap: 8,
   },
-  headerAvatar: {
+  mainLoginBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  profileHero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    gap: 14,
+  },
+  avatarCircle: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: THEME.primaryDark,
+    backgroundColor: THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: THEME.accent,
   },
-  headerMeta: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 18,
-    fontWeight: '800',
+  avatarLetter: {
+    fontSize: 24,
+    fontWeight: '900',
     color: '#ffffff',
   },
-  userPhone: {
-    fontSize: 13,
-    color: '#dcfce7',
+  heroInfo: {
+    flex: 1,
+  },
+  nameBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroName: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+    flexShrink: 1,
+  },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    gap: 3,
+  },
+  verifiedText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: THEME.primaryDark,
+  },
+  heroPhone: {
+    fontSize: 12.5,
+    color: '#64748b',
     marginTop: 2,
   },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  rolePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f1f5f9',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 8,
+    alignSelf: 'flex-start',
+    gap: 5,
     marginTop: 6,
   },
-  roleBadgeText: {
+  rolePillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#f8fafc',
+    color: '#334155',
   },
   availabilityCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#ffffff',
-    padding: 16,
     borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    marginBottom: 14,
+    marginBottom: 12,
+  },
+  availTextWrap: {
+    flex: 1,
+    paddingRight: 10,
   },
   availTitle: {
     fontSize: 14,
     fontWeight: '700',
     color: '#0f172a',
   },
-  availDesc: {
-    fontSize: 11,
+  availSubtitle: {
+    fontSize: 11.5,
     color: '#64748b',
     marginTop: 2,
   },
   sectionCard: {
     backgroundColor: '#ffffff',
-    padding: 18,
     borderRadius: 18,
+    padding: 16,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
+    marginBottom: 12,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#0f172a',
-    marginBottom: 14,
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
+    fontWeight: '700',
+    color: '#475569',
     marginTop: 10,
-    marginBottom: 6,
+    marginBottom: 5,
   },
   input: {
     backgroundColor: '#f8fafc',
     borderWidth: 1,
     borderColor: '#e2e8f0',
     borderRadius: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#0f172a',
   },
   textArea: {
-    height: 70,
+    minHeight: 65,
     textAlignVertical: 'top',
-  },
-  categoryScroll: {
-    flexDirection: 'row',
-    marginBottom: 6,
-  },
-  catPill: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    marginRight: 6,
-  },
-  selectedCatPill: {
-    backgroundColor: THEME.primary,
-  },
-  catPillText: {
-    fontSize: 12,
-    color: '#334155',
-    fontWeight: '600',
-  },
-  selectedCatPillText: {
-    color: '#ffffff',
-    fontWeight: '700',
   },
   twoCol: {
     flexDirection: 'row',
@@ -578,96 +577,97 @@ const styles = StyleSheet.create({
   col: {
     flex: 1,
   },
+  categoryScroll: {
+    marginVertical: 4,
+  },
+  catPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 16,
+    marginRight: 6,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  selectedCatPill: {
+    backgroundColor: '#ecfdf5',
+    borderColor: THEME.primary,
+  },
+  catPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  selectedCatPillText: {
+    color: THEME.primaryDark,
+    fontWeight: '700',
+  },
   saveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: THEME.primary,
     paddingVertical: 13,
-    borderRadius: 12,
+    borderRadius: 14,
+    gap: 6,
     marginTop: 16,
-    gap: 8,
+    elevation: 2,
+    shadowColor: THEME.primaryDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
   },
   saveBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#ffffff',
   },
-  configHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  infoCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 12,
   },
-  configHeaderLeft: {
+  infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingVertical: 4,
   },
-  configTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-  },
-  configBody: {
-    marginTop: 12,
-  },
-  configDesc: {
-    fontSize: 11,
+  infoLabel: {
+    fontSize: 12,
     color: '#64748b',
-    marginBottom: 8,
+    flex: 1,
   },
-  apiSaveBtn: {
-    backgroundColor: THEME.secondary,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  apiSaveBtnText: {
+  infoValue: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#0f172a',
   },
-  quickUrlBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    alignItems: 'center',
-  },
-  activeQuickUrlBtn: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
-  },
-  quickUrlBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  activeQuickUrlBtnText: {
-    color: '#ffffff',
-    fontWeight: '700',
+  infoDivider: {
+    height: 1,
+    backgroundColor: '#f1f5f9',
+    marginVertical: 6,
   },
   actionsCard: {
-    gap: 10,
-    marginBottom: 20,
+    gap: 8,
+    marginTop: 4,
   },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
-    paddingVertical: 13,
-    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    gap: 6,
   },
   logoutBtnText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#475569',
   },
@@ -675,16 +675,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fef2f2',
-    paddingVertical: 13,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    gap: 8,
+    paddingVertical: 10,
+    gap: 5,
   },
   deleteAccountBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: '#dc2626',
   },
 });

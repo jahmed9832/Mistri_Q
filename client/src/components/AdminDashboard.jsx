@@ -23,7 +23,10 @@ import {
   Send,
   Phone,
   Lock,
-  MapPin
+  MapPin,
+  Settings,
+  Globe,
+  Server
 } from 'lucide-react';
 
 export default function AdminDashboard({ onClose, user }) {
@@ -468,6 +471,14 @@ export default function AdminDashboard({ onClose, user }) {
           >
             <Users size={16} />
             <span>ইউজার একাউন্ট ({users.length})</span>
+          </button>
+
+          <button
+            className={`admin-tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setActiveTab('settings')}
+          >
+            <Server size={16} />
+            <span>সিস্টেম ও API কনফিগ</span>
           </button>
 
           <button className="btn-refresh" onClick={fetchAdminData} title="রিফ্রেশ করুন">
@@ -983,6 +994,87 @@ export default function AdminDashboard({ onClose, user }) {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: SYSTEM & API SETTINGS */}
+        {activeTab === 'settings' && (
+          <div className="tab-pane settings-pane">
+            <div className="admin-settings-box">
+              <div className="settings-hero">
+                <div className="settings-hero-icon">
+                  <Server size={28} />
+                </div>
+                <div>
+                  <h3 className="settings-hero-title">সেন্ট্রাল সিস্টেম ও লাইভ API কনফিগারেশন</h3>
+                  <p className="settings-hero-sub">
+                    মোবাইল অ্যাপ ও ওয়েবসাইটের ডাটাবেস সংযোগ, API এন্ডপয়েন্ট ও প্রোডাকশন স্ট্যাটাস
+                  </p>
+                </div>
+              </div>
+
+              <div className="settings-items-grid">
+                <div className="setting-card">
+                  <div className="setting-card-header">
+                    <Globe size={18} className="text-emerald" />
+                    <h4>লাইভ প্রোডাকশন ব্যাকএন্ড (Vercel)</h4>
+                  </div>
+                  <div className="setting-code-badge">https://mistriq.vercel.app</div>
+                  <p className="setting-card-desc">
+                    মোবাইল অ্যাপ্লিকেশন এবং ওয়েবসাইট উভয়েই সরাসরি এই ব্যাকএন্ড ক্লাউড সার্ভারের সাথে সিঙ্ক করে ডেটা আদান-প্রদান করে।
+                  </p>
+                  <div className="status-indicator-tag active">
+                    <CheckCircle size={13} />
+                    <span>সিঙ্কিং অ্যাক্টিভ (Live Cloud)</span>
+                  </div>
+                </div>
+
+                <div className="setting-card">
+                  <div className="setting-card-header">
+                    <CheckCircle size={18} className="text-emerald" />
+                    <h4>ডাটাবেস কানেকশন স্ট্যাটাস</h4>
+                  </div>
+                  <div className="setting-code-badge">MongoDB Atlas (Live Cloud)</div>
+                  <p className="setting-card-desc">
+                    সকল বুকিং, ইউজার একাউন্ট এবং মিস্ত্রি প্রোফাইল রিয়েল-টাইমে এই ক্লাউড ডাটাবেসে সংরক্ষিত হয়।
+                  </p>
+                  <div className="status-indicator-tag active">
+                    <CheckCircle size={13} />
+                    <span>কানেক্টেড ও সুরক্ষিত</span>
+                  </div>
+                </div>
+
+                <div className="setting-card">
+                  <div className="setting-card-header">
+                    <PhoneCall size={18} className="text-emerald" />
+                    <h4>অ্যাডমিন সাপোর্ট ও হেল্পলাইন</h4>
+                  </div>
+                  <div className="setting-code-badge">০১৪০৬৭৯১৯৪৪</div>
+                  <p className="setting-card-desc">
+                    জরুরি গ্রাহক সহায়তা, বুকিং ফলো-আপ এবং হটলাইন কলের জন্য অ্যাপ ও ওয়েবসাইটে সক্রিয়।
+                  </p>
+                  <div className="status-indicator-tag active">
+                    <CheckCircle size={13} />
+                    <span>২৪/৭ সক্রিয় নম্বর</span>
+                  </div>
+                </div>
+
+                <div className="setting-card">
+                  <div className="setting-card-header">
+                    <ShieldCheck size={18} className="text-emerald" />
+                    <h4>মোবাইল অ্যাপ ম্যানেজমেন্ট</h4>
+                  </div>
+                  <div className="setting-code-badge">Mistri_Q App v1.0.0</div>
+                  <p className="setting-card-desc">
+                    অ্যাপ ব্যবহারকারীদের আর কোনো ম্যানুয়াল কনফিগ বা সার্ভার সেট করতে হবে না; অ্যাপ সম্পূর্ণ অটো-সিঙ্কড।
+                  </p>
+                  <div className="status-indicator-tag active">
+                    <CheckCircle size={13} />
+                    <span>ক্লিন প্রোডাকশন মোড</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -1627,7 +1719,112 @@ export default function AdminDashboard({ onClose, user }) {
           gap: 0.75rem;
           margin-top: 1.25rem;
         }
+        /* Settings Tab Styles */
+        .settings-pane {
+          padding-top: 0.5rem;
+        }
+        .admin-settings-box {
+          background: #F8FAFC;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          padding: 1.5rem;
+        }
+        .settings-hero {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+          padding-bottom: 1.25rem;
+          border-bottom: 1px solid var(--border-subtle);
+        }
+        .settings-hero-icon {
+          width: 52px;
+          height: 52px;
+          border-radius: 14px;
+          background: #ECFDF5;
+          color: var(--brand-primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .settings-hero-title {
+          font-size: 1.2rem;
+          font-weight: 800;
+          color: var(--text-primary);
+          margin-bottom: 0.25rem;
+        }
+        .settings-hero-sub {
+          font-size: 0.85rem;
+          color: var(--text-muted);
+        }
+        .settings-items-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 1.25rem;
+        }
+        .setting-card {
+          background: #FFFFFF;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-md);
+          padding: 1.25rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.6rem;
+          box-shadow: var(--shadow-sm);
+        }
+        .setting-card-header {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+        .setting-card-header h4 {
+          font-size: 0.95rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .setting-code-badge {
+          display: inline-block;
+          font-family: monospace;
+          font-size: 0.9rem;
+          font-weight: 700;
+          background: #F1F5F9;
+          color: #0F172A;
+          padding: 0.35rem 0.65rem;
+          border-radius: var(--radius-sm);
+          align-self: flex-start;
+          border: 1px solid #CBD5E1;
+        }
+        .setting-card-desc {
+          font-size: 0.8rem;
+          color: var(--text-muted);
+          line-height: 1.4;
+          margin-top: 0.2rem;
+        }
+        .status-indicator-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          padding: 0.25rem 0.6rem;
+          border-radius: var(--radius-full);
+          font-size: 0.75rem;
+          font-weight: 700;
+          align-self: flex-start;
+          margin-top: auto;
+        }
+        .status-indicator-tag.active {
+          background: #ECFDF5;
+          color: #059669;
+          border: 1px solid #A7F3D0;
+        }
+        .text-emerald {
+          color: #059669;
+        }
+
         @media (max-width: 768px) {
+          .settings-items-grid {
+            grid-template-columns: 1fr;
+          }
           .admin-modal-box {
             padding: 1rem 0.75rem;
             border-radius: var(--radius-lg);

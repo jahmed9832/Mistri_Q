@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Modal,
   RefreshControl,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -17,6 +18,18 @@ import MistriCard from '../components/MistriCard';
 import { apiRequest } from '../services/api';
 import { getCoordinatesForArea } from '../services/locationService';
 
+// 8 Popular Services for Instant 1-Tap Search Grid
+const QUICK_SERVICES = [
+  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', symbol: '🔨', bg: '#ecfdf5' },
+  { name: 'Plumber', label: 'প্লাম্বার', symbol: '🔧', bg: '#eff6ff' },
+  { name: 'Electrician', label: 'ইলেকট্রিশিয়ান', symbol: '⚡', bg: '#fef3c7' },
+  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', symbol: '🪚', bg: '#fdf2f8' },
+  { name: 'Rong Mistri', label: 'রঙ মিস্ত্রি', symbol: '🎨', bg: '#f5f3ff' },
+  { name: 'AC / Fridge', label: 'এসি ও ফ্রিজ', symbol: '❄️', bg: '#e0f2fe' },
+  { name: 'Tiles Mistri', label: 'টাইলস মিস্ত্রি', symbol: '🏗️', bg: '#fff7ed' },
+  { name: 'Sordar', label: 'এরিয়া সর্দার', symbol: '👥', bg: '#f0fdf4' },
+];
+
 export default function HomeScreen({
   userCoords,
   onOpenMistriDetail,
@@ -24,6 +37,12 @@ export default function HomeScreen({
   onUseGPS,
   isDetectingGPS,
 }) {
+  const { width } = useWindowDimensions();
+
+  // Responsive calculations
+  const gridItemWidth = Math.floor((width - 32 - 24) / 4); // 4 columns with 8px gaps
+  const featureCardWidth = Math.floor((width - 32 - 10) / 2); // 2 columns with 10px gap
+
   // Search inputs
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [locationInput, setLocationInput] = useState('');
@@ -32,7 +51,7 @@ export default function HomeScreen({
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   // When GPS coordinates change, set friendly indicator
-  React.useEffect(() => {
+  useEffect(() => {
     if (userCoords && !locationInput) {
       setLocationInput('📍 বর্তমান জিপিএস লোকেশন');
     }
@@ -66,7 +85,12 @@ export default function HomeScreen({
       }
 
       const areaQuery = locationInput.trim();
-      const isGpsActive = Boolean(userCoords) && (areaQuery.includes('GPS') || areaQuery.includes('জিপিএস') || areaQuery.includes('বর্তমান') || !areaQuery);
+      const isGpsActive =
+        Boolean(userCoords) &&
+        (areaQuery.includes('GPS') ||
+          areaQuery.includes('জিপিএস') ||
+          areaQuery.includes('বর্তমান') ||
+          !areaQuery);
 
       if (areaQuery && !isGpsActive) {
         params.append('area', areaQuery);
@@ -118,7 +142,8 @@ export default function HomeScreen({
     setScheduledDate('');
   };
 
-  const selectedCategoryObj = CATEGORIES.find((c) => c.name === selectedCategory) || CATEGORIES[0];
+  const selectedCategoryObj =
+    CATEGORIES.find((c) => c.name === selectedCategory) || CATEGORIES[0];
 
   const sortOptions = [
     { key: 'nearest', label: 'নিকটতম', icon: 'navigate' },
@@ -142,108 +167,106 @@ export default function HomeScreen({
         ) : undefined
       }
     >
-      {/* 1. HERO SEARCH SECTION (Clean, Minimalist & Focused) */}
+      {/* 1. COMPACT HERO & SEARCH CARD */}
       <View style={styles.heroWrapper}>
-        <View style={styles.trustPill}>
-          <View style={styles.trustDot} />
-          <Text style={styles.trustPillText}>100% যাচাইকৃত ও বিশ্বস্ত কারিগর সেবা — সমগ্র বাংলাদেশ</Text>
+        <View style={styles.heroTextRow}>
+          <View>
+            <Text style={styles.heroTitle}>আপনার এলাকায় বিশ্বস্ত কারিগর</Text>
+            <Text style={styles.heroSubtitle}>যাচাইকৃত মিস্ত্রি • সরাসরি কল ও নিশ্চিত সেবা</Text>
+          </View>
         </View>
 
-        <Text style={styles.heroTitle}>
-          আপনার এলাকায় বিশ্বস্ত <Text style={styles.heroHighlight}>কারিগর ও মিস্ত্রি</Text> খুঁজুন
-        </Text>
-
-        <Text style={styles.heroSubtitle}>
-          রাজ মিস্ত্রি, কাঠ মিস্ত্রি, প্লাম্বার বা ইলেকট্রিশিয়ান — রেটিং, অভিজ্ঞতা ও দূরত্ব অনুযায়ী সরাসরি ফোন করে হায়ার করুন।
-        </Text>
-
-        {/* Clean Unified Search Card */}
+        {/* Clean, Modern Floating Search Card */}
         <View style={styles.searchCard}>
-          {/* Dropdown Menu Trigger for Category */}
-          <View style={styles.fieldBlock}>
-            <Text style={styles.fieldHeaderLabel}>পেশা / ক্যাটাগরি</Text>
-            <TouchableOpacity
-              style={styles.dropdownBtn}
-              onPress={() => setShowCategoryModal(true)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.dropdownLeft}>
-                <AppIcon name="layers" size={17} color={THEME.primary} />
-                <Text style={styles.dropdownText} numberOfLines={1}>
-                  {selectedCategoryObj.symbol} {selectedCategoryObj.label}
-                </Text>
-              </View>
-              <AppIcon name="chevron-down" size={15} color={THEME.textMuted} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Location Input with GPS button */}
-          <View style={styles.fieldBlock}>
-            <View style={styles.labelRow}>
-              <Text style={styles.fieldHeaderLabel}>সার্ভিসের অবস্থান / জেলা</Text>
-              <TouchableOpacity
-                style={[styles.gpsBadge, userCoords && styles.gpsBadgeActive]}
-                onPress={onUseGPS}
-                disabled={isDetectingGPS}
-                activeOpacity={0.7}
-              >
-                <AppIcon
-                  name="navigate"
-                  size={12}
-                  color={userCoords ? '#ffffff' : THEME.primary}
-                />
-                <Text style={[styles.gpsBadgeText, userCoords && styles.gpsBadgeTextActive]}>
-                  {userCoords ? 'GPS সেট' : isDetectingGPS ? 'লোড হচ্ছে...' : 'আমার লোকেশন'}
-                </Text>
-              </TouchableOpacity>
+          {/* Category Trigger */}
+          <TouchableOpacity
+            style={styles.inputRow}
+            onPress={() => setShowCategoryModal(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.iconBox}>
+              <Text style={{ fontSize: 16 }}>{selectedCategoryObj.symbol || '🛠️'}</Text>
             </View>
-            <View style={styles.inputContainer}>
-              <AppIcon name="location" size={16} color={THEME.primary} />
+            <View style={styles.inputInner}>
+              <Text style={styles.microLabel}>পেশা / ক্যাটাগরি</Text>
+              <Text style={styles.inputValue} numberOfLines={1}>
+                {selectedCategoryObj.label}
+              </Text>
+            </View>
+            <AppIcon name="chevron-down" size={16} color="#94a3b8" />
+          </TouchableOpacity>
+
+          <View style={styles.cardDivider} />
+
+          {/* Location & GPS */}
+          <View style={styles.inputRow}>
+            <View style={styles.iconBox}>
+              <AppIcon name="location-outline" size={18} color={THEME.primary} />
+            </View>
+            <View style={styles.inputInner}>
+              <Text style={styles.microLabel}>সার্ভিসের অবস্থান বা জেলা</Text>
               <TextInput
                 style={styles.textInput}
-                placeholder="জেলা, শহর বা থানা (যেমন: মিরপুর, ঢাকা)"
+                placeholder="যেমন: মিরপুর, ঢাকা বা জেলা..."
                 placeholderTextColor="#94a3b8"
                 value={locationInput}
                 onChangeText={setLocationInput}
               />
             </View>
-          </View>
-
-          {/* Work Date (Calendar Picker Trigger) */}
-          <View style={styles.fieldBlock}>
-            <Text style={styles.fieldHeaderLabel}>কাজের তারিখ (ঐচ্ছিক)</Text>
             <TouchableOpacity
-              style={styles.dropdownBtn}
-              onPress={() => setShowDatePicker(true)}
-              activeOpacity={0.8}
+              style={[styles.gpsPill, userCoords && styles.gpsPillActive]}
+              onPress={onUseGPS}
+              disabled={isDetectingGPS}
+              activeOpacity={0.75}
             >
-              <View style={styles.dropdownLeft}>
-                <AppIcon name="calendar" size={17} color={THEME.primary} />
-                <Text
-                  style={[
-                    styles.dropdownText,
-                    !scheduledDate && { color: '#94a3b8', fontWeight: '500' },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {scheduledDate ? `📅 ${scheduledDate}` : 'ক্যালেন্ডার থেকে দিন নির্বাচন করুন'}
-                </Text>
-              </View>
-              {scheduledDate ? (
-                <TouchableOpacity
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    setScheduledDate('');
-                  }}
-                  style={{ padding: 4 }}
-                >
-                  <AppIcon name="close" size={15} color="#94a3b8" />
-                </TouchableOpacity>
-              ) : (
-                <AppIcon name="chevron-down" size={15} color={THEME.textMuted} />
-              )}
+              <AppIcon
+                name="navigate"
+                size={12}
+                color={userCoords ? '#ffffff' : THEME.primary}
+              />
+              <Text style={[styles.gpsPillText, userCoords && styles.gpsPillTextActive]}>
+                {userCoords ? 'GPS সেট' : isDetectingGPS ? '...' : 'জিপিএস'}
+              </Text>
             </TouchableOpacity>
           </View>
+
+          <View style={styles.cardDivider} />
+
+          {/* Date Picker Trigger */}
+          <TouchableOpacity
+            style={styles.inputRow}
+            onPress={() => setShowDatePicker(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.iconBox}>
+              <AppIcon name="calendar-outline" size={17} color={THEME.primary} />
+            </View>
+            <View style={styles.inputInner}>
+              <Text style={styles.microLabel}>কাজের তারিখ (ঐচ্ছিক)</Text>
+              <Text
+                style={[
+                  styles.inputValue,
+                  !scheduledDate && { color: '#94a3b8', fontWeight: '500' },
+                ]}
+                numberOfLines={1}
+              >
+                {scheduledDate ? scheduledDate : 'ক্যালেন্ডার থেকে নির্বাচন করুন'}
+              </Text>
+            </View>
+            {scheduledDate ? (
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  setScheduledDate('');
+                }}
+                style={{ padding: 4 }}
+              >
+                <AppIcon name="close-circle" size={16} color="#94a3b8" />
+              </TouchableOpacity>
+            ) : (
+              <AppIcon name="chevron-down" size={16} color="#94a3b8" />
+            )}
+          </TouchableOpacity>
 
           {/* Search Button */}
           <TouchableOpacity
@@ -251,28 +274,26 @@ export default function HomeScreen({
             onPress={() => executeSearch()}
             activeOpacity={0.85}
           >
-            <AppIcon name="search" size={17} color="#ffffff" />
+            <AppIcon name="search" size={18} color="#ffffff" />
             <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
           </TouchableOpacity>
-
-          <Text style={styles.footerNote}>
-            • সমগ্র বাংলাদেশে ৬৪টি জেলার যে-কোনো স্থান থেকে সরাসরি কল দিয়ে মিস্ত্রি বুকিং করুন। কোনো মধ্যস্বত্বভোগী বা লুকানো ফি নেই।
-          </Text>
         </View>
       </View>
 
-      {/* 2. SEARCH RESULTS (Appears ONLY after searching) */}
+      {/* 2. SEARCH RESULTS (Shown when search is active) */}
       {hasSearched ? (
         <View style={styles.resultsSection}>
           <View style={styles.resultsHeader}>
             <View>
               <Text style={styles.resultsTitle}>অনুসন্ধান ফলাফল</Text>
               <Text style={styles.resultsSubtitle}>
-                {mistris.length > 0 ? `${mistris.length} জন কারিগর পাওয়া গেছে` : 'কোনো কারিগর মেলেনি'}
+                {mistris.length > 0
+                  ? `${mistris.length} জন দক্ষ কারিগর উপলব্ধ`
+                  : 'কোনো কারিগর মেলেনি'}
               </Text>
             </View>
             <TouchableOpacity style={styles.clearSearchBtn} onPress={handleResetSearch}>
-              <AppIcon name="close-circle" size={15} color={THEME.textMuted} />
+              <AppIcon name="close-circle" size={14} color="#64748b" />
               <Text style={styles.clearSearchText}>সার্চ মুছুন</Text>
             </TouchableOpacity>
           </View>
@@ -286,16 +307,19 @@ export default function HomeScreen({
                   <TouchableOpacity
                     key={opt.key}
                     style={[styles.sortPill, isSelected && styles.selectedSortPill]}
-                    onPress={() => {
-                      executeSearch(null, false, opt.key);
-                    }}
+                    onPress={() => executeSearch(null, false, opt.key)}
                   >
                     <AppIcon
                       name={opt.icon}
                       size={12}
-                      color={isSelected ? '#ffffff' : THEME.textSecondary}
+                      color={isSelected ? '#ffffff' : '#64748b'}
                     />
-                    <Text style={[styles.sortPillText, isSelected && styles.selectedSortPillText]}>
+                    <Text
+                      style={[
+                        styles.sortPillText,
+                        isSelected && styles.selectedSortPillText,
+                      ]}
+                    >
                       {opt.label}
                     </Text>
                   </TouchableOpacity>
@@ -320,133 +344,112 @@ export default function HomeScreen({
             ))
           ) : (
             <View style={styles.noResultsBox}>
-              <AppIcon name="search" size={40} color="#94a3b8" />
-              <Text style={styles.noResultsTitle}>এই ক্যাটাগরি বা এলাকায় কোনো মিস্ত্রি পাওয়া যায়নি</Text>
-              <Text style={styles.noResultsSubtitle}>অন্য এলাকা বা "সকল পেশা" নির্বাচন করে পুনরায় সার্চ করুন।</Text>
+              <AppIcon name="search" size={38} color="#94a3b8" />
+              <Text style={styles.noResultsTitle}>
+                এই ক্যাটাগরি বা এলাকায় কোনো কারিগর পাওয়া যায়নি
+              </Text>
+              <Text style={styles.noResultsSubtitle}>
+                অন্য এলাকা বা "সকল পেশা" নির্বাচন করে পুনরায় সার্চ করুন।
+              </Text>
             </View>
           )}
         </View>
       ) : (
-        /* 3. SHOWCASE (Default Clean Page - No Giant Card Clutter!) */
+        /* 3. SHOWCASE SECTION (Compact, Professional & Elegant) */
         <View style={styles.showcaseSection}>
-          {/* Quick Categories Bar (Horizontal Pills instead of giant cards) */}
-          <View style={styles.quickCatHeader}>
-            <Text style={styles.quickCatTitle}>জনপ্রিয় পেশাসমূহ:</Text>
+          {/* Section: জনপ্রিয় সেবা সমূহ (Interactive 4x2 Grid) */}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionHeading}>জনপ্রিয় ক্যাটাগরি</Text>
+            <TouchableOpacity onPress={() => setShowCategoryModal(true)}>
+              <Text style={styles.seeAllText}>সকল পেশা →</Text>
+            </TouchableOpacity>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickPillsList}>
-            {CATEGORIES.filter((c) => c.name !== 'All').map((cat) => (
+
+          <View style={styles.quickServicesGrid}>
+            {QUICK_SERVICES.map((srv) => (
               <TouchableOpacity
-                key={cat.name}
-                style={styles.quickPill}
+                key={srv.name}
+                style={[styles.serviceTile, { width: gridItemWidth }]}
                 onPress={() => {
-                  setSelectedCategory(cat.name);
-                  executeSearch(cat.name);
+                  setSelectedCategory(srv.name);
+                  executeSearch(srv.name);
                 }}
                 activeOpacity={0.75}
               >
-                <Text style={styles.quickPillSymbol}>{cat.symbol}</Text>
-                <Text style={styles.quickPillLabel}>{cat.label}</Text>
+                <View style={[styles.serviceIconCircle, { backgroundColor: srv.bg }]}>
+                  <Text style={styles.serviceEmoji}>{srv.symbol}</Text>
+                </View>
+                <Text style={styles.serviceLabel} numberOfLines={1}>
+                  {srv.label}
+                </Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
 
-          {/* Section: কেন Mistri_Q বেছে নেবেন? (Exact Replica of Image 2) */}
-          <View style={styles.whySection}>
-            <View style={styles.whyHeader}>
-              <View style={styles.whyTag}>
-                <Text style={styles.whyTagText}>✨ কোয়ালিটির অঙ্গীকার</Text>
-              </View>
-              <Text style={styles.whyHeading}>
-                কেন <Text style={{ color: THEME.primary }}>Mistri_Q</Text> বেছে নেবেন?
-              </Text>
-              <Text style={styles.whySub}>
-                আমাদের প্ল্যাটফর্মের মূল ভিত্তি হলো কাজের সর্বোচ্চ কোয়ালিটি, স্বচ্ছ পারিশ্রমিক ও বিশ্বস্ত কারিগর নিশ্চিত করা।
-              </Text>
-            </View>
+          {/* Section: কেন Mistri_Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
+          <View style={styles.whySectionWrap}>
+            <Text style={styles.sectionHeading}>কেন Mistri_Q বেছে নেবেন?</Text>
 
-            {/* 4 Clean Feature Cards */}
-            <View style={styles.featuresCol}>
+            <View style={styles.featureGrid}>
               {/* Feature 1 */}
-              <View style={styles.compactFeatureCard}>
-                <View style={[styles.fIconBox, { backgroundColor: '#10B981' }]}>
-                  <AppIcon name="checkmark" size={16} color="#ffffff" />
+              <View style={[styles.featureCard, { width: featureCardWidth }]}>
+                <View style={[styles.fIconBox, { backgroundColor: '#ecfdf5' }]}>
+                  <AppIcon name="shield-checkmark" size={17} color="#059669" />
                 </View>
-                <View style={styles.fContent}>
-                  <View style={styles.fTitleRow}>
-                    <Text style={styles.fTitle}>১০০% যাচাইকৃত কারিগর</Text>
-                    <View style={[styles.fBadge, { backgroundColor: '#ecfdf5' }]}>
-                      <Text style={[styles.fBadgeText, { color: '#059669' }]}>যাচাইকৃত দক্ষতা</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.fDesc}>
-                    প্রতিটি রাজ মিস্ত্রি, কাঠ মিস্ত্রি ও টেকনিশিয়ানের কাজের বাস্তব দক্ষতা, পূর্ব অভিজ্ঞতা ও সততা নিখুঁতভাবে যাচাইকৃত।
-                  </Text>
-                  <Text style={styles.fBullet}>✓ সরাসরি কাজের অতীত রেকর্ড ও রেটিং</Text>
-                </View>
+                <Text style={styles.fTitle}>১০০% যাচাইকৃত</Text>
+                <Text style={styles.fDesc}>দক্ষ ও অভিজ্ঞ কারিগর</Text>
               </View>
 
               {/* Feature 2 */}
-              <View style={styles.compactFeatureCard}>
-                <View style={[styles.fIconBox, { backgroundColor: '#0284c7' }]}>
-                  <AppIcon name="call" size={15} color="#ffffff" />
+              <View style={[styles.featureCard, { width: featureCardWidth }]}>
+                <View style={[styles.fIconBox, { backgroundColor: '#eff6ff' }]}>
+                  <AppIcon name="call" size={16} color="#0284c7" />
                 </View>
-                <View style={styles.fContent}>
-                  <View style={styles.fTitleRow}>
-                    <Text style={styles.fTitle}>অ্যাডমিন মধ্যস্থতায় নিশ্চিত হায়ার</Text>
-                    <View style={[styles.fBadge, { backgroundColor: '#f0f9ff' }]}>
-                      <Text style={[styles.fBadgeText, { color: '#0284c7' }]}>নিরাপদ বুকিং</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.fDesc}>
-                    হায়ার বাটনে চাপলে আবেদন অপেক্ষমাণ তালিকায় জমা হয়। অ্যাডমিন টিম উভয় পক্ষের সুবিধা মিলিয়ে কাজ নিশ্চিত করে।
-                  </Text>
-                  <Text style={styles.fBullet}>✓ গ্রাহক ও কারিগরের সর্বোচ্চ নিরাপত্তা</Text>
-                </View>
+                <Text style={styles.fTitle}>সরাসরি বুকিং</Text>
+                <Text style={styles.fDesc}>কোনো মধ্যস্বত্বভোগী নেই</Text>
               </View>
 
               {/* Feature 3 */}
-              <View style={styles.compactFeatureCard}>
-                <View style={[styles.fIconBox, { backgroundColor: '#8b5cf6' }]}>
-                  <AppIcon name="paper-plane" size={14} color="#ffffff" />
+              <View style={[styles.featureCard, { width: featureCardWidth }]}>
+                <View style={[styles.fIconBox, { backgroundColor: '#f5f3ff' }]}>
+                  <AppIcon name="flash" size={16} color="#7c3aed" />
                 </View>
-                <View style={styles.fContent}>
-                  <View style={styles.fTitleRow}>
-                    <Text style={styles.fTitle}>সারাদেশে দ্রুত সেবা</Text>
-                    <View style={[styles.fBadge, { backgroundColor: '#f5f3ff' }]}>
-                      <Text style={[styles.fBadgeText, { color: '#7c3aed' }]}>৬৪ জেলায় সেবা</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.fDesc}>
-                    ঢাকা, চট্টগ্রামসহ সমগ্র বাংলাদেশের যেকোনো জেলা বা উপজেলা থেকে আপনার নিকটবর্তী উপলব্ধ দক্ষ কারিগর বুক করতে পারেন।
-                  </Text>
-                  <Text style={styles.fBullet}>✓ তাৎক্ষণিক কল ও শিডিউলিং সুবিধা</Text>
-                </View>
+                <Text style={styles.fTitle}>দ্রুত সেবা</Text>
+                <Text style={styles.fDesc}>৬৪ জেলায় সার্বক্ষণিক</Text>
               </View>
 
               {/* Feature 4 */}
-              <View style={styles.compactFeatureCard}>
-                <View style={[styles.fIconBox, { backgroundColor: '#f59e0b' }]}>
-                  <AppIcon name="shield-checkmark" size={16} color="#ffffff" />
+              <View style={[styles.featureCard, { width: featureCardWidth }]}>
+                <View style={[styles.fIconBox, { backgroundColor: '#fffbeb' }]}>
+                  <AppIcon name="people" size={16} color="#d97706" />
                 </View>
-                <View style={styles.fContent}>
-                  <View style={styles.fTitleRow}>
-                    <Text style={styles.fTitle}>কন্ট্রাক্টর ও সর্দার নেটওয়ার্ক</Text>
-                    <View style={[styles.fBadge, { backgroundColor: '#fffbeb' }]}>
-                      <Text style={[styles.fBadgeText, { color: '#d97706' }]}>সর্দার ও দলগত কাজ</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.fDesc}>
-                    বড় কনস্ট্রাকশন বা দলগত কাজের জন্য এরিয়া সর্দার ও টিম লিডারদের মাধ্যমে একাধিক মিস্ত্রি সহজে হায়ার করা যায়।
-                  </Text>
-                  <Text style={styles.fBullet}>✓ বড় প্রজেক্ট ও কন্সট্রাকশন সাপোর্ট</Text>
-                </View>
+                <Text style={styles.fTitle}>সর্দার নেটওয়ার্ক</Text>
+                <Text style={styles.fDesc}>বড় কাজে দলগত সাপোর্ট</Text>
               </View>
+            </View>
+          </View>
+
+          {/* Trust Footer Strip */}
+          <View style={styles.trustStrip}>
+            <View style={styles.trustItem}>
+              <AppIcon name="checkmark-circle" size={14} color="#059669" />
+              <Text style={styles.trustItemText}>অ্যাডমিন ভেরিফাইড</Text>
+            </View>
+            <View style={styles.trustDot} />
+            <View style={styles.trustItem}>
+              <AppIcon name="cash-outline" size={14} color="#059669" />
+              <Text style={styles.trustItemText}>স্বচ্ছ পারিশ্রমিক</Text>
+            </View>
+            <View style={styles.trustDot} />
+            <View style={styles.trustItem}>
+              <AppIcon name="shield-outline" size={14} color="#059669" />
+              <Text style={styles.trustItemText}>নিরাপদ সেবা</Text>
             </View>
           </View>
         </View>
       )}
 
-      {/* Category Dropdown Modal (Clean Bottom Sheet) */}
+      {/* Category Dropdown Modal */}
       <Modal
         visible={showCategoryModal}
         transparent
@@ -461,7 +464,10 @@ export default function HomeScreen({
           <View style={styles.catModalCard}>
             <View style={styles.catModalHeader}>
               <Text style={styles.catModalTitle}>পেশা বা ক্যাটাগরি নির্বাচন করুন</Text>
-              <TouchableOpacity onPress={() => setShowCategoryModal(false)} style={styles.catModalClose}>
+              <TouchableOpacity
+                onPress={() => setShowCategoryModal(false)}
+                style={styles.catModalClose}
+              >
                 <AppIcon name="close" size={18} color="#64748b" />
               </TouchableOpacity>
             </View>
@@ -481,12 +487,14 @@ export default function HomeScreen({
                   >
                     <Text style={styles.catOptionSymbol}>{cat.symbol}</Text>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.catOptionLabel, isSelected && styles.selectedCatOptionLabel]}>
+                      <Text
+                        style={[
+                          styles.catOptionLabel,
+                          isSelected && styles.selectedCatOptionLabel,
+                        ]}
+                      >
                         {cat.label}
                       </Text>
-                      {cat.desc ? (
-                        <Text style={styles.catOptionDesc}>{cat.desc}</Text>
-                      ) : null}
                     </View>
                     {isSelected && (
                       <AppIcon name="checkmark-circle" size={18} color={THEME.primary} />
@@ -507,7 +515,7 @@ export default function HomeScreen({
         onSelectDate={(d) => setScheduledDate(d)}
       />
 
-      <View style={{ height: 40 }} />
+      <View style={{ height: 30 }} />
     </ScrollView>
   );
 }
@@ -520,59 +528,30 @@ const styles = StyleSheet.create({
   heroWrapper: {
     backgroundColor: '#F0FDF4',
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 20,
+    paddingTop: 14,
+    paddingBottom: 18,
     borderBottomWidth: 1,
     borderBottomColor: '#dcfce7',
   },
-  trustPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 16,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-    marginBottom: 10,
-  },
-  trustDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: THEME.accent,
-  },
-  trustPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: THEME.primary,
+  heroTextRow: {
+    marginBottom: 12,
   },
   heroTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     color: '#0F172A',
-    textAlign: 'center',
-    lineHeight: 27,
-    marginBottom: 6,
-  },
-  heroHighlight: {
-    color: THEME.primary,
+    letterSpacing: -0.3,
   },
   heroSubtitle: {
     fontSize: 12,
-    color: '#475569',
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 14,
-    paddingHorizontal: 6,
+    color: '#64748B',
+    marginTop: 2,
+    fontWeight: '500',
   },
   searchCard: {
     backgroundColor: '#ffffff',
     borderRadius: 18,
-    padding: 14,
-    gap: 10,
+    padding: 12,
     elevation: 3,
     shadowColor: '#0A5C36',
     shadowOffset: { width: 0, height: 2 },
@@ -581,80 +560,68 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  fieldBlock: {
-    gap: 4,
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    gap: 10,
   },
-  fieldHeaderLabel: {
-    fontSize: 12,
+  iconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#f8fafc',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inputInner: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  microLabel: {
+    fontSize: 10.5,
     fontWeight: '700',
-    color: THEME.textSecondary,
+    color: '#94a3b8',
+    marginBottom: 1,
   },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  dropdownBtn: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  dropdownLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  dropdownText: {
+  inputValue: {
     fontSize: 13.5,
-    fontWeight: '600',
-    color: '#0F172A',
-    flex: 1,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    gap: 8,
+    fontWeight: '700',
+    color: '#0f172a',
   },
   textInput: {
-    flex: 1,
     fontSize: 13,
-    color: '#0F172A',
-    paddingVertical: 8,
+    fontWeight: '600',
+    color: '#0f172a',
+    padding: 0,
+    margin: 0,
   },
-  gpsBadge: {
+  cardDivider: {
+    height: 1,
+    backgroundColor: '#f1f5f9',
+    marginVertical: 4,
+  },
+  gpsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EBF7EE',
+    backgroundColor: '#ecfdf5',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 5,
     borderRadius: 10,
     gap: 4,
     borderWidth: 1,
     borderColor: '#bbf7d0',
   },
-  gpsBadgeActive: {
+  gpsPillActive: {
     backgroundColor: THEME.primary,
     borderColor: THEME.primary,
   },
-  gpsBadgeText: {
-    fontSize: 10.5,
+  gpsPillText: {
+    fontSize: 11,
     fontWeight: '700',
-    color: THEME.primary,
+    color: THEME.primaryDark,
   },
-  gpsBadgeTextActive: {
+  gpsPillTextActive: {
     color: '#ffffff',
   },
   searchSubmitBtn: {
@@ -662,159 +629,133 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: THEME.primary,
-    paddingVertical: 13,
-    borderRadius: 12,
+    paddingVertical: 12,
+    borderRadius: 14,
     gap: 6,
-    marginTop: 4,
+    marginTop: 8,
     elevation: 2,
     shadowColor: THEME.primaryDark,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
   },
   searchSubmitText: {
     fontSize: 15,
     fontWeight: '800',
     color: '#ffffff',
   },
-  footerNote: {
-    fontSize: 10.5,
-    color: '#64748B',
-    lineHeight: 15,
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  quickCatHeader: {
-    marginBottom: 8,
-  },
-  quickCatTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  quickPillsList: {
-    gap: 8,
-    paddingBottom: 6,
-  },
-  quickPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    gap: 5,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-  },
-  quickPillSymbol: {
-    fontSize: 14,
-  },
-  quickPillLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-  },
   showcaseSection: {
     padding: 16,
   },
-  whySection: {
-    marginTop: 18,
-  },
-  whyHeader: {
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  whyTag: {
-    backgroundColor: '#EBF7EE',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+  sectionHeading: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: THEME.primaryDark,
+  },
+  quickServicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 20,
+  },
+  serviceTile: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  serviceIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 6,
   },
-  whyTagText: {
+  serviceEmoji: {
+    fontSize: 22,
+  },
+  serviceLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: THEME.primary,
-  },
-  whyHeading: {
-    fontSize: 19,
-    fontWeight: '900',
-    color: '#0F172A',
+    color: '#334155',
     textAlign: 'center',
   },
-  whySub: {
-    fontSize: 12,
-    color: '#64748B',
-    textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 10,
-    lineHeight: 18,
+  whySectionWrap: {
+    marginBottom: 18,
   },
-  featuresCol: {
-    gap: 10,
-  },
-  compactFeatureCard: {
+  featureGrid: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 10,
+  },
+  featureCard: {
     backgroundColor: '#ffffff',
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    gap: 12,
     elevation: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.03,
     shadowRadius: 3,
   },
   fIconBox: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 2,
-  },
-  fContent: {
-    flex: 1,
-  },
-  fTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    marginBottom: 8,
   },
   fTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
-  },
-  fBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  fBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+    color: '#0f172a',
   },
   fDesc: {
-    fontSize: 11.5,
-    color: '#475569',
-    lineHeight: 16,
-    marginTop: 3,
-  },
-  fBullet: {
     fontSize: 11,
-    fontWeight: '600',
-    color: THEME.primary,
-    marginTop: 5,
+    color: '#64748b',
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  trustStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: '#ecfdf5',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: '#d1fae5',
+  },
+  trustItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  trustItemText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  trustDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#10b981',
   },
   resultsSection: {
     paddingTop: 14,
@@ -827,13 +768,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   resultsTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#0f172a',
   },
   resultsSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#64748b',
   },
   clearSearchBtn: {
     flexDirection: 'row',
@@ -885,7 +826,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 8,
     fontSize: 12,
-    color: '#64748B',
+    color: '#64748b',
   },
   noResultsBox: {
     alignItems: 'center',
@@ -901,7 +842,7 @@ const styles = StyleSheet.create({
   },
   noResultsSubtitle: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: '#64748b',
     textAlign: 'center',
     marginTop: 3,
   },
@@ -935,7 +876,7 @@ const styles = StyleSheet.create({
   catModalTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#0f172a',
   },
   catOptionItem: {
     flexDirection: 'row',
@@ -956,12 +897,7 @@ const styles = StyleSheet.create({
   catOptionLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0F172A',
-  },
-  catOptionDesc: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 2,
+    color: '#0f172a',
   },
   selectedCatOptionLabel: {
     color: THEME.primary,
