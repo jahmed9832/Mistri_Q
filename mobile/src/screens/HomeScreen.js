@@ -40,10 +40,8 @@ export default function HomeScreen({
 }) {
   const { width } = useWindowDimensions();
 
-  // Responsive calculations: tightly fit screen with minimal side gap (8px margins)
-  // 2 columns of landscape-oriented cards (width ~48% each, height ~46px)
-  const landscapeCardWidth = Math.floor((width - 16 - 20 - 8) / 2);
-  const featureCardWidth = Math.floor((width - 16 - 10) / 2); // 2 columns with 10px gap
+  // Responsive calculations: feature cards take 2 columns with 10px gap
+  const featureCardWidth = Math.floor((width - 32 - 10) / 2);
 
   // Subtle breathing emerald glow animation for category showcase
   const glowAnim = useRef(new Animated.Value(0.3)).current;
@@ -416,32 +414,49 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            {/* 2 Columns of Landscape Cards (Horizontal orientation: icon on left, title on right) */}
-            <View style={styles.landscapeGrid}>
-              {QUICK_SERVICES.map((srv) => (
-                <TouchableOpacity
-                  key={srv.name}
-                  style={[styles.landscapeCard, { width: landscapeCardWidth }]}
-                  onPress={() => {
-                    setSelectedCategory(srv.name);
-                    executeSearch(srv.name);
-                  }}
-                  activeOpacity={0.82}
-                >
-                  <View style={styles.cardIconBox}>
-                    <Text style={styles.cardEmoji}>{srv.symbol}</Text>
-                  </View>
-                  <View style={styles.cardTextWrap}>
-                    <Text style={styles.cardTitle} numberOfLines={1}>
+            {/* 2 Rows of 4 Compact Square Cards (Takes very little vertical space & perfectly responsive) */}
+            <View style={styles.squareCardsGrid}>
+              <View style={styles.cardRow}>
+                {QUICK_SERVICES.slice(0, 4).map((srv) => (
+                  <TouchableOpacity
+                    key={srv.name}
+                    style={styles.compactSquareCard}
+                    onPress={() => {
+                      setSelectedCategory(srv.name);
+                      executeSearch(srv.name);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.cardIconBox}>
+                      <Text style={styles.cardEmoji}>{srv.symbol}</Text>
+                    </View>
+                    <Text style={styles.cardLabel} numberOfLines={1}>
                       {srv.label}
                     </Text>
-                    <Text style={styles.cardSub} numberOfLines={1}>
-                      বুকিং করুন
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={[styles.cardRow, { marginTop: 6 }]}>
+                {QUICK_SERVICES.slice(4, 8).map((srv) => (
+                  <TouchableOpacity
+                    key={srv.name}
+                    style={styles.compactSquareCard}
+                    onPress={() => {
+                      setSelectedCategory(srv.name);
+                      executeSearch(srv.name);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.cardIconBox}>
+                      <Text style={styles.cardEmoji}>{srv.symbol}</Text>
+                    </View>
+                    <Text style={styles.cardLabel} numberOfLines={1}>
+                      {srv.label}
                     </Text>
-                  </View>
-                  <AppIcon name="chevron-forward" size={12} color="#94a3b8" />
-                </TouchableOpacity>
-              ))}
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
           </Animated.View>
 
@@ -704,7 +719,10 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   showcaseSection: {
-    padding: 16,
+    paddingTop: 8,
+    paddingBottom: 20,
+    paddingHorizontal: 0,
+    width: '100%',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -723,16 +741,19 @@ const styles = StyleSheet.create({
     color: THEME.primaryDark,
   },
   greenCategorySection: {
+    width: '100%',
     backgroundColor: '#0A5C36',
-    borderRadius: 20,
-    padding: 10,
-    marginHorizontal: 8,
+    borderRadius: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    marginHorizontal: 0,
     marginBottom: 16,
-    elevation: 6,
+    elevation: 4,
     shadowColor: '#10b981',
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    borderWidth: 1.5,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 8,
+    borderTopWidth: 1.5,
+    borderBottomWidth: 1.5,
   },
   greenCategoryHeader: {
     flexDirection: 'row',
@@ -792,54 +813,48 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#ffffff',
   },
-  landscapeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+  squareCardsGrid: {
+    width: '100%',
   },
-  landscapeCard: {
+  cardRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 6,
+    width: '100%',
+  },
+  compactSquareCard: {
+    flex: 1,
     backgroundColor: '#ffffff',
-    borderRadius: 13,
-    paddingVertical: 7,
-    paddingHorizontal: 8,
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
-    gap: 6,
   },
   cardIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     backgroundColor: '#f8fafc',
     justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 4,
   },
   cardEmoji: {
-    fontSize: 17,
+    fontSize: 16,
   },
-  cardTextWrap: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    fontSize: 12,
+  cardLabel: {
+    fontSize: 10,
     fontWeight: '800',
     color: '#0f172a',
-  },
-  cardSub: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    color: '#059669',
-    marginTop: 1,
+    textAlign: 'center',
   },
   whySectionWrap: {
+    paddingHorizontal: 16,
     marginBottom: 18,
   },
   featureGrid: {
@@ -889,6 +904,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: '#d1fae5',
+    marginHorizontal: 16,
   },
   trustItem: {
     flexDirection: 'row',
