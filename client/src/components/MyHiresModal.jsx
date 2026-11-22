@@ -48,6 +48,22 @@ export default function MyHiresModal({ onClose, onTryNewMistri }) {
     }
   };
 
+  const handleHideBooking = async (hireId) => {
+    if (!window.confirm('আপনি কি এই বুকিংটি আপনার স্ক্রিন থেকে সরাতে চান? (অ্যাডমিন ও সার্ভার হিস্ট্রিতে এটি সুরক্ষিত থাকবে)')) return;
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/hires/${hireId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setHires((prev) => prev.filter((h) => h._id !== hireId));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content my-hires-modal" onClick={(e) => e.stopPropagation()}>
@@ -167,6 +183,26 @@ export default function MyHiresModal({ onClose, onTryNewMistri }) {
                       </div>
                     </div>
                   )}
+
+                  <div style={{ marginTop: '0.65rem', display: 'flex', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      style={{
+                        background: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#ef4444',
+                        fontSize: '0.75rem',
+                        fontWeight: '600',
+                        padding: '0.3rem 0.65rem',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => handleHideBooking(h._id)}
+                      title="স্ক্রিন থেকে সরান (সার্ভার ও অ্যাডমিন পোর্টালে সুরক্ষিত থাকবে)"
+                    >
+                      তালিকা থেকে সরান
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

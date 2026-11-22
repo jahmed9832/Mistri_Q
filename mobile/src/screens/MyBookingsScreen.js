@@ -68,20 +68,20 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
 
   const handleDeleteBooking = (hireId) => {
     Alert.alert(
-      'বুকিং রেকর্ড মুছুন',
-      'আপনি কি নিশ্চিত যে এই বুকিং রেকর্ডটি তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান? এতে আপনার ফোনের মেমোরি খালি হবে।',
+      'বুকিং তালিকা থেকে সরান',
+      'আপনি কি এই বুকিংটি আপনার স্ক্রিন থেকে সরাতে চান? এতে ফোনের মেমোরি খালি হবে। (অ্যাডমিন ও সার্ভার হিস্ট্রিতে এটি সুরক্ষিত থাকবে)',
       [
         { text: 'বাতিল', style: 'cancel' },
         {
-          text: 'হ্যাঁ, মুছে ফেলুন',
+          text: 'হ্যাঁ, সরান',
           style: 'destructive',
           onPress: async () => {
             try {
               await apiRequest(`/api/hires/${hireId}`, { method: 'DELETE' });
               setHires((prev) => prev.filter((h) => h._id !== hireId));
-              Alert.alert('মুছে ফেলা হয়েছে', 'বুকিং রেকর্ডটি তালিকা থেকে মুছে দেওয়া হয়েছে।');
+              Alert.alert('সরানো হয়েছে', 'বুকিংটি আপনার তালিকা থেকে সরানো হয়েছে।');
             } catch (err) {
-              Alert.alert('ব্যর্থ', err.message || 'বুকিং রেকর্ড মোছা যায়নি।');
+              Alert.alert('ব্যর্থ', err.message || 'বুকিং সরানো যায়নি।');
             }
           },
         },
@@ -205,7 +205,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                     activeOpacity={0.8}
                   >
                     <AppIcon name="trash-outline" size={13} color="#ef4444" />
-                    <Text style={styles.deleteRecordText}>মুছে ফেলুন</Text>
+                    <Text style={styles.deleteRecordText}>সরিয়ে দিন</Text>
                   </TouchableOpacity>
                 </View>
               </View>

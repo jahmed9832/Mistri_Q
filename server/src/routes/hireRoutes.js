@@ -8,15 +8,21 @@ const router = express.Router();
 // GET /api/hires/my-hires (Retrieves hires where user is customer or mistri/agent)
 router.get('/my-hires', requireAuth, async (req, res) => {
   try {
-    let query = {};
+    let query = { hiddenByUsers: { $ne: req.user._id } };
     if (req.user.role === 'customer') {
       query.customer = req.user._id;
     } else if (req.user.role === 'mistri' || req.user.role === 'agent') {
       const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
-      query.$or = [
-        { mistri: mistriProfile ? mistriProfile._id : null },
-        { 'applicants.user': req.user._id },
+      query.$and = [
+        { hiddenByUsers: { $ne: req.user._id } },
+        {
+          $or: [
+            { mistri: mistriProfile ? mistriProfile._id : null },
+            { 'applicants.user': req.user._id },
+          ],
+        },
       ];
+      delete query.hiddenByUsers;
     } else if (req.user.role === 'admin') {
       query = {};
     }
@@ -59,7 +65,7 @@ router.patch('/:id/cancel', requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/hires/:id (Customer or Mistri removes a booking record from their list)
+// DELETE /api/hires/:id (User removes/hides booking from their own screen - Database & Admin Portal stay 100% intact)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
@@ -75,10 +81,21 @@ router.delete('/:id', requireAuth, async (req, res) => {
       return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
     }
 
-    await Hire.findByIdAndDelete(req.params.id);
-    res.json({ message: 'বুকিং রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।' });
+    // Do NOT delete from database. Only hide from this user's view.
+    // Database record and Admin portal will preserve the full history permanently.
+    if (!hire.hiddenByUsers) {
+      hire.hiddenByUsers = [];
+    }
+    const userIdStr = req.user._id.toString();
+    const alreadyHidden = hire.hiddenByUsers.some((u) => u.toString() === userIdStr);
+    if (!alreadyHidden) {
+      hire.hiddenByUsers.push(req.user._id);
+      await hire.save();
+    }
+
+    res.json({ message: 'বুকিংটি আপনার অ্যাপ স্ক্রিন থেকে সরানো হয়েছে।' });
   } catch (error) {
-    res.status(500).json({ message: 'বুকিং মুছতে সমস্যা হয়েছে।' });
+    res.status(500).json({ message: 'বুকিং সরাতে সমস্যা হয়েছে।' });
   }
 });
 

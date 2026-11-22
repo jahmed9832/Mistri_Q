@@ -90,6 +90,12 @@ const hireSchema = new mongoose.Schema(
         appliedAt: { type: Date, default: Date.now },
       },
     ],
+    hiddenByUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
   },
   { timestamps: true }
 );
