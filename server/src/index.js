@@ -10,6 +10,7 @@ import authRoutes from './routes/authRoutes.js';
 import mistriRoutes from './routes/mistriRoutes.js';
 import hireRoutes from './routes/hireRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import { SystemConfig } from './models/SystemConfig.js';
 
 dotenv.config();
 
@@ -48,6 +49,27 @@ app.use('/api/auth', authRoutes);
 app.use('/api/mistris', mistriRoutes);
 app.use('/api/hires', hireRoutes);
 app.use('/api/admin', adminRoutes);
+
+// Public system config (Used by mobile app and website)
+app.get('/api/config', async (req, res) => {
+  try {
+    let config = await SystemConfig.findOne({ key: 'main_config' }).lean();
+    if (!config) {
+      config = {
+        apiUrl: 'https://mistriq.vercel.app',
+        websiteUrl: 'https://mistriq.vercel.app',
+        helpline: '01406791944',
+      };
+    }
+    res.json(config);
+  } catch (err) {
+    res.json({
+      apiUrl: 'https://mistriq.vercel.app',
+      websiteUrl: 'https://mistriq.vercel.app',
+      helpline: '01406791944',
+    });
+  }
+});
 
 // Health check
 app.get('/api/health', (req, res) => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Platform, Image } from 'react-native';
 import MistriLogo from './MistriLogo';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
@@ -22,9 +22,13 @@ export default function Header({ user, onOpenLogin, onOpenProfile }) {
               activeOpacity={0.8}
             >
               <View style={styles.avatarCircle}>
-                <Text style={styles.avatarLetter}>
-                  {(user.name || 'U').charAt(0).toUpperCase()}
-                </Text>
+                {user.avatar ? (
+                  <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarLetter}>
+                    {(user.name || 'U').charAt(0).toUpperCase()}
+                  </Text>
+                )}
               </View>
               <Text style={styles.userNameText} numberOfLines={1}>
                 {user.name?.split(' ')[0] || 'প্রোফাইল'}
@@ -107,6 +111,11 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarLetter: {
     fontSize: 12,

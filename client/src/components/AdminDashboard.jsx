@@ -48,6 +48,14 @@ export default function AdminDashboard({ onClose, user }) {
   const [editingMistri, setEditingMistri] = useState(null);
   const [editFormData, setEditFormData] = useState({});
 
+  // System & API Configuration state (Editable by Super Admin)
+  const [configForm, setConfigForm] = useState({
+    apiUrl: 'https://mistriq.vercel.app',
+    websiteUrl: 'https://mistriq.vercel.app',
+    helpline: '01406791944',
+  });
+  const [savingConfig, setSavingConfig] = useState(false);
+
   const [updateMsg, setUpdateMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -64,11 +72,12 @@ export default function AdminDashboard({ onClose, user }) {
 
       const headers = { Authorization: `Bearer ${token}` };
 
-      const [statsRes, hiresRes, mistrisRes, usersRes] = await Promise.all([
+      const [statsRes, hiresRes, mistrisRes, usersRes, configRes] = await Promise.all([
         fetch('/api/admin/stats', { headers }),
         fetch('/api/admin/hires', { headers }),
         fetch('/api/admin/mistris', { headers }),
         fetch('/api/admin/users', { headers }),
+        fetch('/api/admin/config', { headers }),
       ]);
 
       if (statsRes.status === 401 || statsRes.status === 403 || usersRes.status === 401 || usersRes.status === 403) {
@@ -81,11 +90,46 @@ export default function AdminDashboard({ onClose, user }) {
       if (hiresRes.ok) setHires(await hiresRes.json());
       if (mistrisRes.ok) setMistris(await mistrisRes.json());
       if (usersRes.ok) setUsers(await usersRes.json());
+      if (configRes.ok) {
+        const cfg = await configRes.json();
+        setConfigForm({
+          apiUrl: cfg.apiUrl || 'https://mistriq.vercel.app',
+          websiteUrl: cfg.websiteUrl || 'https://mistriq.vercel.app',
+          helpline: cfg.helpline || '01406791944',
+        });
+      }
     } catch (err) {
       console.error('Failed to load admin data:', err);
       setErrorMsg('ডাটা লোড করতে সমস্যা হয়েছে। দয়া করে ইন্টারনেট কানেকশন বা লগইন চেক করুন।');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveConfig = async (e) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch('/api/admin/config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(configForm),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUpdateMsg('সিস্টেম ও API কনফিগারেশন সফলভাবে আপডেট হয়েছে!');
+        setTimeout(() => setUpdateMsg(''), 3000);
+      } else {
+        alert(data.message || 'কনফিগ আপডেট ব্যর্থ হয়েছে।');
+      }
+    } catch (err) {
+      alert('সার্ভার এরর: কনফিগ আপডেট করা যায়নি।');
+    } finally {
+      setSavingConfig(false);
     }
   };
 
@@ -1009,27 +1053,87 @@ export default function AdminDashboard({ onClose, user }) {
                 <div>
                   <h3 className="settings-hero-title">সেন্ট্রাল সিস্টেম ও লাইভ API কনফিগারেশন</h3>
                   <p className="settings-hero-sub">
-                    মোবাইল অ্যাপ ও ওয়েবসাইটের ডাটাবেস সংযোগ, API এন্ডপয়েন্ট ও প্রোডাকশন স্ট্যাটাস
+                    ভবিষ্যতে ওয়েবসাইট ডোমেইন, API বা ল্যান্ডিং পেজ পরিবর্তন হলে এখান থেকে সরাসরি আপডেট করুন।
                   </p>
                 </div>
               </div>
 
-              <div className="settings-items-grid">
-                <div className="setting-card">
-                  <div className="setting-card-header">
-                    <Globe size={18} className="text-emerald" />
-                    <h4>লাইভ প্রোডাকশন ব্যাকএন্ড (Vercel)</h4>
+              {/* Editable Configuration Form */}
+              <form onSubmit={handleSaveConfig} className="settings-form-wrapper">
+                <div className="settings-edit-grid">
+                  <div className="form-group">
+                    <label className="settings-form-label">
+                      <Globe size={15} className="text-emerald" />
+                      <span>লাইভ ব্যাকএন্ড API URL *</span>
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      value={configForm.apiUrl}
+                      onChange={(e) => setConfigForm({ ...configForm, apiUrl: e.target.value })}
+                      placeholder="https://mistriq.vercel.app"
+                      className="form-control"
+                    />
+                    <span className="field-hint">
+                      মোবাইল অ্যাপ ও ওয়েবসাইট এই ডোমেইনের ব্যাকএন্ড API-এর সাথে কানেক্ট করে।
+                    </span>
                   </div>
-                  <div className="setting-code-badge">https://mistriq.vercel.app</div>
-                  <p className="setting-card-desc">
-                    মোবাইল অ্যাপ্লিকেশন এবং ওয়েবসাইট উভয়েই সরাসরি এই ব্যাকএন্ড ক্লাউড সার্ভারের সাথে সিঙ্ক করে ডেটা আদান-প্রদান করে।
-                  </p>
-                  <div className="status-indicator-tag active">
-                    <CheckCircle size={13} />
-                    <span>সিঙ্কিং অ্যাক্টিভ (Live Cloud)</span>
+
+                  <div className="form-group">
+                    <label className="settings-form-label">
+                      <Globe size={15} className="text-emerald" />
+                      <span>অফিসিয়াল ওয়েবসাইট / ল্যান্ডিং পেজ URL *</span>
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      value={configForm.websiteUrl}
+                      onChange={(e) => setConfigForm({ ...configForm, websiteUrl: e.target.value })}
+                      placeholder="https://mistriq.vercel.app"
+                      className="form-control"
+                    />
+                    <span className="field-hint">
+                      গ্রাহকদের জন্য নির্ধারিত মূল ওয়েবসাইট লিঙ্ক।
+                    </span>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="settings-form-label">
+                      <PhoneCall size={15} className="text-emerald" />
+                      <span>সেন্ট্রাল অ্যাডমিন হেল্পলাইন / হটলাইন নম্বর *</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={configForm.helpline}
+                      onChange={(e) => setConfigForm({ ...configForm, helpline: e.target.value })}
+                      placeholder="01406791944"
+                      className="form-control"
+                    />
+                    <span className="field-hint">
+                      বুকিং ও কাস্টমার সহায়তার জন্য অ্যাপ ও ওয়েবসাইটে প্রদর্শিত নম্বর।
+                    </span>
                   </div>
                 </div>
 
+                <div className="settings-action-row">
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-save-config"
+                    disabled={savingConfig}
+                  >
+                    {savingConfig ? (
+                      <RefreshCw size={16} className="spinning" />
+                    ) : (
+                      <Check size={16} />
+                    )}
+                    <span>{savingConfig ? 'সংরক্ষণ হচ্ছে...' : 'API ও সিস্টেম কনফিগারেশন আপডেট করুন'}</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Status Overview Cards */}
+              <div className="settings-items-grid" style={{ marginTop: '1.5rem' }}>
                 <div className="setting-card">
                   <div className="setting-card-header">
                     <CheckCircle size={18} className="text-emerald" />
@@ -1047,31 +1151,16 @@ export default function AdminDashboard({ onClose, user }) {
 
                 <div className="setting-card">
                   <div className="setting-card-header">
-                    <PhoneCall size={18} className="text-emerald" />
-                    <h4>অ্যাডমিন সাপোর্ট ও হেল্পলাইন</h4>
-                  </div>
-                  <div className="setting-code-badge">০১৪০৬৭৯১৯৪৪</div>
-                  <p className="setting-card-desc">
-                    জরুরি গ্রাহক সহায়তা, বুকিং ফলো-আপ এবং হটলাইন কলের জন্য অ্যাপ ও ওয়েবসাইটে সক্রিয়।
-                  </p>
-                  <div className="status-indicator-tag active">
-                    <CheckCircle size={13} />
-                    <span>২৪/৭ সক্রিয় নম্বর</span>
-                  </div>
-                </div>
-
-                <div className="setting-card">
-                  <div className="setting-card-header">
                     <ShieldCheck size={18} className="text-emerald" />
-                    <h4>মোবাইল অ্যাপ ম্যানেজমেন্ট</h4>
+                    <h4>মোবাইল অ্যাপ সিঙ্কিং</h4>
                   </div>
                   <div className="setting-code-badge">Mistri_Q App v1.0.0</div>
                   <p className="setting-card-desc">
-                    অ্যাপ ব্যবহারকারীদের আর কোনো ম্যানুয়াল কনফিগ বা সার্ভার সেট করতে হবে না; অ্যাপ সম্পূর্ণ অটো-সিঙ্কড।
+                    অ্যাপ ব্যবহারকারীদের আর কোনো ম্যানুয়াল কনফিগ বা সার্ভার সেট করতে হবে না; সেন্ট্রাল ডাটাবেস থেকে পরিচালিত।
                   </p>
                   <div className="status-indicator-tag active">
                     <CheckCircle size={13} />
-                    <span>ক্লিন প্রোডাকশন মোড</span>
+                    <span>অটো-সিঙ্কড মোড</span>
                   </div>
                 </div>
               </div>
@@ -1757,6 +1846,48 @@ export default function AdminDashboard({ onClose, user }) {
         .settings-hero-sub {
           font-size: 0.85rem;
           color: var(--text-muted);
+        }
+        .settings-form-wrapper {
+          background: #FFFFFF;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          padding: 1.5rem;
+          margin-bottom: 1.5rem;
+          box-shadow: var(--shadow-sm);
+        }
+        .settings-edit-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 1.25rem;
+        }
+        .settings-form-label {
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+          font-size: 0.875rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin-bottom: 0.4rem;
+        }
+        .field-hint {
+          display: block;
+          font-size: 0.775rem;
+          color: var(--text-muted);
+          margin-top: 0.35rem;
+        }
+        .settings-action-row {
+          margin-top: 1.5rem;
+          display: flex;
+          justify-content: flex-start;
+        }
+        .btn-save-config {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.75rem 1.5rem;
+          font-size: 0.95rem;
+          font-weight: 700;
+          border-radius: var(--radius-md);
         }
         .settings-items-grid {
           display: grid;

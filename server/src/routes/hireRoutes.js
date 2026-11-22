@@ -23,13 +23,14 @@ router.get('/my-hires', requireAuth, async (req, res) => {
 
     const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
 
-    // Privacy filter: if customer viewing and status is waiting or rejected, hide mistriPhone
+    // Strict Privacy filter: Phone numbers are strictly admin-only!
+    // Neither mistri nor client can view each other's direct phone number in booking lists.
+    const isAdmin = req.user.role === 'admin';
     const sanitized = hires.map((h) => {
-      const isConfirmed = h.status === 'confirmed';
       return {
         ...h,
-        mistriPhone: (req.user.role === 'admin' || isConfirmed) ? h.mistriPhone : null,
-        customerPhone: (req.user.role === 'admin' || isConfirmed) ? h.customerPhone : null,
+        mistriPhone: isAdmin ? h.mistriPhone : null,
+        customerPhone: isAdmin ? h.customerPhone : null,
       };
     });
 

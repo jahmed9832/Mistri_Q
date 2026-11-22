@@ -165,12 +165,10 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   <Text style={styles.locationText}>{item.location}</Text>
                 </View>
 
-                {item.mistriPhone && (
-                  <View style={styles.contactRow}>
-                    <AppIcon name="call" size={14} color="#10b981" />
-                    <Text style={styles.contactText}>মিস্ত্রির নম্বর: {item.mistriPhone}</Text>
-                  </View>
-                )}
+                <View style={styles.privacyRow}>
+                  <AppIcon name="shield-checkmark" size={13} color="#059669" />
+                  <Text style={styles.privacyText}>ফোন নম্বর গোপনীয় ও অ্যাডমিন মধ্যস্থতায় সুরক্ষিত</Text>
+                </View>
 
                 {item.status === 'waiting' && currentUser.role === 'customer' && (
                   <TouchableOpacity
@@ -312,19 +310,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#64748b',
   },
-  contactRow: {
+  privacyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#ecfdf5',
-    padding: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
     marginTop: 10,
   },
-  contactText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#065f46',
+  privacyText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#047857',
   },
   cancelBtn: {
     marginTop: 12,

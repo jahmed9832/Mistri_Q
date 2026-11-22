@@ -9,7 +9,9 @@ import {
   Alert,
   ActivityIndicator,
   Switch,
+  Image,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import AppIcon from '../components/AppIcon';
 import { THEME, CATEGORIES } from '../config';
 import { formatTaka, getCategoryLabel } from '../utils/formatters';
@@ -30,6 +32,10 @@ export default function ProfileScreen({ onRequireLogin }) {
   // State for Editing
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [avatarUri, setAvatarUri] = useState(user?.avatar || mistriProfile?.avatar || '');
+
+  // Mistri-specific fields
   const [category, setCategory] = useState(mistriProfile?.category || 'Raj Mistri');
   const [dailyRate, setDailyRate] = useState(String(mistriProfile?.dailyRate || 600));
   const [hourlyRate, setHourlyRate] = useState(String(mistriProfile?.hourlyRate || 100));
@@ -45,6 +51,8 @@ export default function ProfileScreen({ onRequireLogin }) {
     if (user) {
       setName(user.name || '');
       setPhone(user.phone || '');
+      setEmail(user.email || '');
+      if (user.avatar) setAvatarUri(user.avatar);
     }
     if (mistriProfile) {
       setCategory(mistriProfile.category || 'Raj Mistri');
@@ -55,6 +63,7 @@ export default function ProfileScreen({ onRequireLogin }) {
       setBio(mistriProfile.bio || '');
       setSkills((mistriProfile.skills || []).join(', '));
       setIsAvailable(mistriProfile.isAvailable !== false);
+      if (mistriProfile.avatar && !user?.avatar) setAvatarUri(mistriProfile.avatar);
     }
   }, [user, mistriProfile]);
 
@@ -77,40 +86,64 @@ export default function ProfileScreen({ onRequireLogin }) {
     );
   }
 
-  const handleSaveMistriData = async () => {
+  // Handle Photo Picker
+  const handlePickAvatar = async () => {
     try {
-      setSaving(true);
-      await updateMistriProfile({
-        name: name.trim(),
-        phone: phone.trim(),
-        category,
-        dailyRate: Number(dailyRate) || 600,
-        hourlyRate: Number(hourlyRate) || 100,
-        experienceYears: Number(experienceYears) || 1,
-        area: area.trim() || 'ঢাকা',
-        bio: bio.trim(),
-        skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
-        isAvailable,
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('অনুমতি প্রয়োজন', 'প্রোফাইল ছবি পরিবর্তন করতে গ্যালারির পারমিশন দিন।');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.6,
+        base64: true,
       });
 
-      Alert.alert('সফল!', 'আপনার কারিগর প্রোফাইল সফলভাবে আপডেট হয়েছে।');
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        const base64Uri = `data:image/jpeg;base64,${asset.base64}`;
+        setAvatarUri(base64Uri);
+      }
     } catch (err) {
-      Alert.alert('ব্যর্থ', err.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');
-    } finally {
-      setSaving(false);
+      console.error('Image picker error:', err);
+      Alert.alert('ত্রুটি', 'ছবি নির্বাচন করতে সমস্যা হয়েছে।');
     }
   };
 
-  const handleSaveCustomerData = async () => {
+  const handleSaveData = async () => {
     try {
       setSaving(true);
-      await updateUserProfile({
-        name: name.trim(),
-        phone: phone.trim(),
-      });
-      Alert.alert('সফল!', 'আপনার তথ্য সফলভাবে সংরক্ষিত হয়েছে।');
+      if (isMistri) {
+        await updateMistriProfile({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          avatarUrl: avatarUri || undefined,
+          category,
+          dailyRate: Number(dailyRate) || 600,
+          hourlyRate: Number(hourlyRate) || 100,
+          experienceYears: Number(experienceYears) || 1,
+          area: area.trim() || 'ঢাকা',
+          bio: bio.trim(),
+          skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
+          isAvailable,
+        });
+      } else {
+        await updateUserProfile({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          avatarUrl: avatarUri || undefined,
+        });
+      }
+
+      Alert.alert('সফল!', 'আপনার প্রোফাইল তথ্য ও ছবি সফলভাবে সংরক্ষিত হয়েছে।');
     } catch (err) {
-      Alert.alert('ব্যর্থ', err.message || 'তথ্য সংরক্ষণ করা যায়নি।');
+      Alert.alert('ব্যর্থ', err.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');
     } finally {
       setSaving(false);
     }
@@ -140,18 +173,31 @@ export default function ProfileScreen({ onRequireLogin }) {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* 1. Sleek Profile Header Card */}
+      {/* 1. Sleek Profile Header Card with Avatar Editor */}
       <View style={styles.profileHero}>
-        <View style={styles.avatarCircle}>
-          <Text style={styles.avatarLetter}>
-            {(user.name || 'U').charAt(0).toUpperCase()}
-          </Text>
-        </View>
+        <TouchableOpacity
+          style={styles.avatarWrapper}
+          onPress={handlePickAvatar}
+          activeOpacity={0.8}
+        >
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarLetter}>
+                {(name || user.name || 'U').charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View style={styles.avatarEditBadge}>
+            <AppIcon name="camera" size={13} color="#ffffff" />
+          </View>
+        </TouchableOpacity>
 
         <View style={styles.heroInfo}>
           <View style={styles.nameBadgeRow}>
             <Text style={styles.heroName} numberOfLines={1}>
-              {user.name || 'ব্যবহারকারী'}
+              {name || user.name || 'ব্যবহারকারী'}
             </Text>
             <View style={styles.verifiedBadge}>
               <AppIcon name="checkmark-circle" size={13} color={THEME.primary} />
@@ -159,7 +205,8 @@ export default function ProfileScreen({ onRequireLogin }) {
             </View>
           </View>
 
-          <Text style={styles.heroPhone}>{user.phone || 'মোবাইল নম্বর যুক্ত নেই'}</Text>
+          <Text style={styles.heroPhone}>{phone || user.phone || 'মোবাইল নম্বর যুক্ত নেই'}</Text>
+          {email ? <Text style={styles.heroEmail} numberOfLines={1}>{email}</Text> : null}
 
           <View style={styles.rolePill}>
             <AppIcon
@@ -169,7 +216,7 @@ export default function ProfileScreen({ onRequireLogin }) {
             />
             <Text style={styles.rolePillText}>
               {isMistri
-                ? `কারিগর • ${getCategoryLabel(mistriProfile?.category || 'মিস্ত্রি')}`
+                ? `কারিগর • ${getCategoryLabel(category || mistriProfile?.category || 'মিস্ত্রি')}`
                 : 'গ্রাহক অ্যাকাউন্ট'}
             </Text>
           </View>
@@ -198,10 +245,22 @@ export default function ProfileScreen({ onRequireLogin }) {
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
           <AppIcon name="create-outline" size={17} color={THEME.primary} />
-          <Text style={styles.sectionTitle}>ব্যক্তিগত তথ্য সম্পাদন</Text>
+          <Text style={styles.sectionTitle}>ব্যক্তিগত তথ্য সম্পাদন ও আপডেট</Text>
         </View>
 
-        <Text style={styles.fieldLabel}>আপনার পুরো নাম</Text>
+        {/* Change Photo Button */}
+        <TouchableOpacity
+          style={styles.changePhotoBtn}
+          onPress={handlePickAvatar}
+          activeOpacity={0.8}
+        >
+          <AppIcon name="image-outline" size={16} color={THEME.primary} />
+          <Text style={styles.changePhotoText}>
+            {avatarUri ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'প্রোফাইল ছবি যুক্ত করুন'}
+          </Text>
+        </TouchableOpacity>
+
+        <Text style={styles.fieldLabel}>আপনার পুরো নাম *</Text>
         <TextInput
           style={styles.input}
           value={name}
@@ -210,13 +269,24 @@ export default function ProfileScreen({ onRequireLogin }) {
           placeholderTextColor="#94a3b8"
         />
 
-        <Text style={styles.fieldLabel}>মোবাইল নম্বর</Text>
+        <Text style={styles.fieldLabel}>মোবাইল নম্বর *</Text>
         <TextInput
           style={styles.input}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
           placeholder="০১XXXXXXXXX"
+          placeholderTextColor="#94a3b8"
+        />
+
+        <Text style={styles.fieldLabel}>ইমেইল ঠিকানা (ঐচ্ছিক)</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholder="name@example.com"
           placeholderTextColor="#94a3b8"
         />
 
@@ -312,7 +382,7 @@ export default function ProfileScreen({ onRequireLogin }) {
 
         <TouchableOpacity
           style={styles.saveBtn}
-          onPress={isMistri ? handleSaveMistriData : handleSaveCustomerData}
+          onPress={handleSaveData}
           disabled={saving}
           activeOpacity={0.85}
         >
@@ -435,18 +505,42 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     gap: 14,
   },
+  avatarWrapper: {
+    position: 'relative',
+  },
   avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: THEME.primary,
   },
   avatarLetter: {
     fontSize: 24,
     fontWeight: '900',
     color: '#ffffff',
+  },
+  avatarEditBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    backgroundColor: THEME.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#ffffff',
   },
   heroInfo: {
     flex: 1,
@@ -480,6 +574,11 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: '#64748b',
     marginTop: 2,
+  },
+  heroEmail: {
+    fontSize: 11.5,
+    color: '#94a3b8',
+    marginTop: 1,
   },
   rolePill: {
     flexDirection: 'row',
@@ -548,6 +647,24 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: '#0f172a',
+  },
+  changePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    marginBottom: 10,
+    alignSelf: 'flex-start',
+  },
+  changePhotoText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: THEME.primary,
   },
   fieldLabel: {
     fontSize: 12,

@@ -2,6 +2,7 @@ import express from 'express';
 import { Hire } from '../models/Hire.js';
 import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
+import { SystemConfig } from '../models/SystemConfig.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -272,6 +273,46 @@ router.patch('/mistris/:id/toggle-verify', async (req, res) => {
     res.json({ message: 'Verification status updated.', mistri });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update verification.' });
+  }
+});
+
+// GET /api/admin/config (Fetch system & API config)
+router.get('/config', async (req, res) => {
+  try {
+    let config = await SystemConfig.findOne({ key: 'main_config' });
+    if (!config) {
+      config = await SystemConfig.create({
+        key: 'main_config',
+        apiUrl: 'https://mistriq.vercel.app',
+        websiteUrl: 'https://mistriq.vercel.app',
+        helpline: '01406791944',
+      });
+    }
+    res.json(config);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch system config.' });
+  }
+});
+
+// PUT /api/admin/config (Admin updates API URL, website URL, helpline)
+router.put('/config', async (req, res) => {
+  try {
+    const { apiUrl, websiteUrl, helpline, announcement } = req.body;
+    let config = await SystemConfig.findOne({ key: 'main_config' });
+    if (!config) {
+      config = new SystemConfig({ key: 'main_config' });
+    }
+
+    if (apiUrl) config.apiUrl = apiUrl.trim().replace(/\/$/, '');
+    if (websiteUrl) config.websiteUrl = websiteUrl.trim().replace(/\/$/, '');
+    if (helpline) config.helpline = helpline.trim();
+    if (announcement !== undefined) config.announcement = announcement.trim();
+    config.updatedBy = req.user?.email || 'Super Admin';
+
+    await config.save();
+    res.json({ message: 'সিস্টেম ও API কনফিগারেশন সফলভাবে আপডেট হয়েছে!', config });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to update system config.' });
   }
 });
 
