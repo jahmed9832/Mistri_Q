@@ -1070,7 +1070,6 @@ const styles = StyleSheet.create({
   catModalIconWrapSelected: {
     backgroundColor: '#ecfdf5',
   },
-  },
   catOptionLabel: {
     fontSize: 14,
     fontWeight: '700',
