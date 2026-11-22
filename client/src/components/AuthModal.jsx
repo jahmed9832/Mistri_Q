@@ -15,12 +15,20 @@ import {
 } from 'lucide-react';
 
 export default function AuthModal({ initialMode = 'login', initialRole = 'customer', initialCategory = 'Raj Mistri', onClose, onAuthSuccess }) {
-  const [mode, setMode] = useState(initialMode); // 'login' | 'register'
+  const [mode, setMode] = useState(initialMode); // 'login' | 'register' | 'forgot'
   const [role, setRole] = useState(initialRole); // 'customer' | 'mistri'
   
   // Login fields
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+
+  // Forgot Password fields
+  const [forgotStep, setForgotStep] = useState(1); // 1: Send OTP, 2: Verify OTP, 3: Reset Password
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   // Register fields
   const [name, setName] = useState('');
@@ -95,6 +103,99 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
       localStorage.setItem('mistri_q_user', JSON.stringify(data.user));
       onAuthSuccess(data.user);
       onClose();
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handlers for Forgot Password & OTP Reset
+  const handleRequestOtp = async (e) => {
+    e.preventDefault();
+    if (!forgotIdentifier.trim()) {
+      setErrorMsg('মোবাইল নম্বর অথবা ইমেইল প্রদান করুন।');
+      return;
+    }
+    setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: forgotIdentifier.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'OTP পাঠাতে ব্যর্থ হয়েছে।');
+      setDemoOtp(data.otpDemo || '');
+      setSuccessMsg(data.message || '৬ ডিজিটের OTP কোড পাঠানো হয়েছে।');
+      setForgotStep(2);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (!forgotOtp.trim()) {
+      setErrorMsg('৬ ডিজিটের OTP কোড লিখুন।');
+      return;
+    }
+    setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: forgotIdentifier.trim(), otp: forgotOtp.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'ভুল বা মেয়াদোত্তীর্ণ OTP কোড।');
+      setSuccessMsg(data.message || 'OTP যাচাই সফল হয়েছে।');
+      setForgotStep(3);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!newPassword || newPassword.length < 6) {
+      setErrorMsg('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMsg('উভয় পাসওয়ার্ড একই হতে হবে।');
+      return;
+    }
+    setLoading(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: forgotIdentifier.trim(),
+          otp: forgotOtp.trim(),
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'পাসওয়ার্ড রিসেট করতে সমস্যা হয়েছে।');
+      setSuccessMsg('পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে! এবার লগইন করুন।');
+      setTimeout(() => {
+        setMode('login');
+        setLoginIdentifier(forgotIdentifier);
+        setLoginPassword('');
+        setForgotStep(1);
+      }, 1500);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -187,10 +288,20 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
             </div>
             <div>
               <h2 className="dialog-title">
-                {mode === 'login' ? 'Mistri_Q তে লগইন করুন' : role === 'mistri' ? 'সহজ মিস্ত্রি অ্যাকাউন্ট খুলুন' : 'নতুন গ্রাহক অ্যাকাউন্ট খুলুন'}
+                {mode === 'forgot' 
+                  ? 'পাসওয়ার্ড রিসেট (OTP)' 
+                  : mode === 'login' 
+                  ? 'Mistri Q তে লগইন করুন' 
+                  : role === 'mistri' 
+                  ? 'সহজ মিস্ত্রি অ্যাকাউন্ট খুলুন' 
+                  : 'নতুন গ্রাহক অ্যাকাউন্ট খুলুন'}
               </h2>
               <p className="dialog-sub">
-                {mode === 'login' ? 'আপনার মোবাইল নম্বর বা ইমেইল দিয়ে প্রবেশ করুন' : 'সহজে একাউন্ট খুলে কাজ ও অর্ডার পাওয়া শুরু করুন'}
+                {mode === 'forgot'
+                  ? 'আপনার মোবাইল নম্বর বা ইমেইলে OTP কোড নিয়ে নতুন পাসওয়ার্ড সেট করুন'
+                  : mode === 'login' 
+                  ? 'আপনার মোবাইল নম্বর বা ইমেইল দিয়ে প্রবেশ করুন' 
+                  : 'সহজে একাউন্ট খুলে কাজ ও অর্ডার পাওয়া শুরু করুন'}
               </p>
             </div>
           </div>
@@ -198,22 +309,34 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
         </div>
 
         {/* Tab Switcher */}
-        <div className="mode-tabs">
-          <button 
-            type="button" 
-            className={`mode-tab ${mode === 'login' ? 'active' : ''}`}
-            onClick={() => { setMode('login'); setErrorMsg(''); }}
-          >
-            লগইন
-          </button>
-          <button 
-            type="button" 
-            className={`mode-tab ${mode === 'register' ? 'active' : ''}`}
-            onClick={() => { setMode('register'); setErrorMsg(''); }}
-          >
-            নতুন অ্যাকাউন্ট রেজিস্ট্রেশন
-          </button>
-        </div>
+        {mode === 'forgot' ? (
+          <div className="forgot-back-bar">
+            <button 
+              type="button" 
+              className="btn-back-link" 
+              onClick={() => { setMode('login'); setErrorMsg(''); setSuccessMsg(''); }}
+            >
+              ← লগইন পেজে ফিরে যান
+            </button>
+          </div>
+        ) : (
+          <div className="mode-tabs">
+            <button 
+              type="button" 
+              className={`mode-tab ${mode === 'login' ? 'active' : ''}`}
+              onClick={() => { setMode('login'); setErrorMsg(''); }}
+            >
+              লগইন
+            </button>
+            <button 
+              type="button" 
+              className={`mode-tab ${mode === 'register' ? 'active' : ''}`}
+              onClick={() => { setMode('register'); setErrorMsg(''); }}
+            >
+              নতুন অ্যাকাউন্ট রেজিস্ট্রেশন
+            </button>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="notice-box error">
@@ -229,8 +352,117 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           </div>
         )}
 
-        {/* LOGIN FORM */}
-        {mode === 'login' ? (
+        {/* 1. FORGOT PASSWORD MODE */}
+        {mode === 'forgot' ? (
+          <div className="auth-form-layout">
+            {forgotStep === 1 && (
+              <form onSubmit={handleRequestOtp}>
+                <div className="field-group">
+                  <label className="field-title">
+                    <Phone size={14} />
+                    <span>অ্যাকাউন্টের মোবাইল নম্বর অথবা ইমেইল *</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    required 
+                    placeholder="যেমন: 01712345678 বা user@example.com"
+                    value={forgotIdentifier}
+                    onChange={(e) => setForgotIdentifier(e.target.value)}
+                    className="input-control"
+                  />
+                  <span className="field-tip">এই নম্বরে ৬ ডিজিটের একটি ভেরিফিকেশন কোড (OTP) পাঠানো হবে।</span>
+                </div>
+
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg submit-auth-btn">
+                  {loading ? 'OTP পাঠানো হচ্ছে...' : 'OTP কোড পাঠান'}
+                </button>
+              </form>
+            )}
+
+            {forgotStep === 2 && (
+              <form onSubmit={handleVerifyOtp}>
+                <div className="otp-sent-info">
+                  <span className="info-badge">কোড পাঠানো হয়েছে</span>
+                  <p className="sent-to-text"><strong>{forgotIdentifier}</strong> ঠিকানায় ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।</p>
+                  {demoOtp && (
+                    <div className="demo-otp-box">
+                      <span>টেস্টিং কোড:</span> <strong>{demoOtp}</strong>
+                    </div>
+                  )}
+                </div>
+
+                <div className="field-group">
+                  <label className="field-title">
+                    <ShieldCheck size={14} />
+                    <span>৬ ডিজিটের OTP কোড লিখুন *</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    required 
+                    maxLength={6}
+                    placeholder="যেমন: 123456"
+                    value={forgotOtp}
+                    onChange={(e) => setForgotOtp(e.target.value)}
+                    className="input-control text-center otp-input"
+                  />
+                </div>
+
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg submit-auth-btn">
+                  {loading ? 'যাচাই করা হচ্ছে...' : 'কোড যাচাই করুন'}
+                </button>
+
+                <button 
+                  type="button" 
+                  className="btn-resend-link" 
+                  onClick={handleRequestOtp} 
+                  disabled={loading}
+                >
+                  কোড পাননি? আবার পাঠান
+                </button>
+              </form>
+            )}
+
+            {forgotStep === 3 && (
+              <form onSubmit={handleResetPassword}>
+                <div className="field-group">
+                  <label className="field-title">
+                    <Lock size={14} />
+                    <span>নতুন পাসওয়ার্ড দিন *</span>
+                  </label>
+                  <input 
+                    type="password" 
+                    required 
+                    minLength={6}
+                    placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="input-control"
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-title">
+                    <Lock size={14} />
+                    <span>নতুন পাসওয়ার্ড পুনরায় লিখুন *</span>
+                  </label>
+                  <input 
+                    type="password" 
+                    required 
+                    minLength={6}
+                    placeholder="হুবহু একই পাসওয়ার্ড লিখুন"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="input-control"
+                  />
+                </div>
+
+                <button type="submit" disabled={loading} className="btn btn-primary btn-lg submit-auth-btn">
+                  {loading ? 'পাসওয়ার্ড আপডেট হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}
+                </button>
+              </form>
+            )}
+          </div>
+        ) : mode === 'login' ? (
           <div>
             <form onSubmit={(e) => { e.preventDefault(); handleLoginSubmit(); }} className="auth-form-layout">
               <div className="field-group">
@@ -261,6 +493,22 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="input-control"
                 />
+              </div>
+
+              <div className="forgot-password-link-wrap">
+                <button
+                  type="button"
+                  className="forgot-btn-link"
+                  onClick={() => {
+                    setMode('forgot');
+                    setForgotStep(1);
+                    setForgotIdentifier(loginIdentifier);
+                    setErrorMsg('');
+                    setSuccessMsg('');
+                  }}
+                >
+                  পাসওয়ার্ড ভুলে গেছেন? (OTP দিয়ে রিসেট)
+                </button>
               </div>
 
               <button type="submit" disabled={loading} className="btn btn-primary btn-lg submit-auth-btn">
@@ -793,6 +1041,101 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
           font-size: 0.7rem;
           color: var(--text-muted);
           margin-top: 0.25rem;
+        }
+        .forgot-password-link-wrap {
+          text-align: right;
+          margin-top: -0.25rem;
+          margin-bottom: 0.5rem;
+        }
+        .forgot-btn-link {
+          background: none;
+          border: none;
+          color: var(--brand-primary);
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          text-decoration: underline;
+          padding: 0;
+        }
+        .forgot-btn-link:hover {
+          color: #047857;
+        }
+        .forgot-back-bar {
+          margin-bottom: 1.25rem;
+        }
+        .btn-back-link {
+          background: none;
+          border: none;
+          color: #64748b;
+          font-size: 0.85rem;
+          font-weight: 700;
+          cursor: pointer;
+          padding: 0;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+        .btn-back-link:hover {
+          color: var(--brand-primary);
+        }
+        .field-tip {
+          font-size: 0.725rem;
+          color: #64748b;
+          margin-top: 0.25rem;
+          display: block;
+        }
+        .otp-sent-info {
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          border-radius: var(--radius-md);
+          padding: 0.85rem;
+          margin-bottom: 1rem;
+          text-align: center;
+        }
+        .info-badge {
+          display: inline-block;
+          background: #059669;
+          color: #ffffff;
+          font-size: 0.7rem;
+          font-weight: 800;
+          padding: 0.15rem 0.5rem;
+          border-radius: var(--radius-full);
+          margin-bottom: 0.35rem;
+        }
+        .sent-to-text {
+          font-size: 0.825rem;
+          color: #065f46;
+          margin: 0;
+        }
+        .demo-otp-box {
+          margin-top: 0.5rem;
+          font-size: 0.8rem;
+          color: #047857;
+          background: #ffffff;
+          padding: 0.35rem;
+          border-radius: var(--radius-sm);
+          border: 1px dashed #059669;
+        }
+        .otp-input {
+          font-size: 1.4rem;
+          letter-spacing: 0.3em;
+          font-weight: 800;
+          color: #059669;
+        }
+        .btn-resend-link {
+          background: none;
+          border: none;
+          color: #64748b;
+          font-size: 0.8rem;
+          font-weight: 600;
+          margin-top: 0.75rem;
+          cursor: pointer;
+          display: block;
+          width: 100%;
+          text-align: center;
+        }
+        .btn-resend-link:hover {
+          color: var(--brand-primary);
         }
         .submit-auth-btn {
           width: 100%;
