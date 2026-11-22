@@ -3,6 +3,7 @@ import { Hire } from '../models/Hire.js';
 import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
 import { SystemConfig } from '../models/SystemConfig.js';
+import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { sendPushNotification } from '../services/pushNotificationService.js';
 
@@ -122,8 +123,22 @@ router.patch('/hires/:id/status', async (req, res) => {
         }
       }
 
-      // 2. Notify Mistri (when confirmed)
+      // 2. Notify Mistri (when confirmed) & Auto-dismiss availability post for same date
       if (status === 'confirmed' && hire.mistri) {
+        // Auto-dismiss any availability post for this mistri on this same scheduled date to prevent scheduling conflicts!
+        try {
+          await AvailabilityPost.updateMany(
+            {
+              mistri: hire.mistri,
+              date: hire.scheduledDate,
+              status: 'active',
+            },
+            { status: 'booked' }
+          );
+        } catch (postErr) {
+          console.error('[Availability Post Auto-dismiss Error]:', postErr.message);
+        }
+
         const mistriProfile = await MistriProfile.findById(hire.mistri);
         if (mistriProfile && mistriProfile.user) {
           const mistriUser = await User.findById(mistriProfile.user);
@@ -366,6 +381,31 @@ router.put('/config', async (req, res) => {
     res.json({ message: 'সিস্টেম ও API কনফিগারেশন সফলভাবে আপডেট হয়েছে!', config });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update system config.' });
+  }
+});
+
+// GET /api/admin/availability-posts (Admin views all mistri availability posts)
+router.get('/availability-posts', async (req, res) => {
+  try {
+    const posts = await AvailabilityPost.find()
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(posts);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch availability posts.' });
+  }
+});
+
+// DELETE /api/admin/availability-posts/:id (Admin deletes any mistri availability post)
+router.delete('/availability-posts/:id', async (req, res) => {
+  try {
+    const post = await AvailabilityPost.findByIdAndDelete(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: 'পোস্টটি পাওয়া যায়নি।' });
+    }
+    res.json({ success: true, message: 'কারিগরদের পোস্টটি সফলভাবে ডিলিট করা হয়েছে।' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to delete availability post.' });
   }
 });
 

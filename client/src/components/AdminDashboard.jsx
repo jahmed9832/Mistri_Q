@@ -35,6 +35,7 @@ export default function AdminDashboard({ onClose, user }) {
   const [hires, setHires] = useState([]);
   const [mistris, setMistris] = useState([]);
   const [users, setUsers] = useState([]);
+  const [availabilityPosts, setAvailabilityPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filters & Search
@@ -72,12 +73,13 @@ export default function AdminDashboard({ onClose, user }) {
 
       const headers = { Authorization: `Bearer ${token}` };
 
-      const [statsRes, hiresRes, mistrisRes, usersRes, configRes] = await Promise.all([
+      const [statsRes, hiresRes, mistrisRes, usersRes, configRes, availRes] = await Promise.all([
         fetch('/api/admin/stats', { headers }),
         fetch('/api/admin/hires', { headers }),
         fetch('/api/admin/mistris', { headers }),
         fetch('/api/admin/users', { headers }),
         fetch('/api/admin/config', { headers }),
+        fetch('/api/admin/availability-posts', { headers }),
       ]);
 
       if (statsRes.status === 401 || statsRes.status === 403 || usersRes.status === 401 || usersRes.status === 403) {
@@ -90,6 +92,7 @@ export default function AdminDashboard({ onClose, user }) {
       if (hiresRes.ok) setHires(await hiresRes.json());
       if (mistrisRes.ok) setMistris(await mistrisRes.json());
       if (usersRes.ok) setUsers(await usersRes.json());
+      if (availRes && availRes.ok) setAvailabilityPosts(await availRes.json());
       if (configRes.ok) {
         const cfg = await configRes.json();
         setConfigForm({
@@ -294,6 +297,28 @@ export default function AdminDashboard({ onClose, user }) {
         setMistris((prev) => prev.filter((m) => m._id !== mistriId));
         setUpdateMsg('মিস্ত্রি প্রোফাইল সফলভাবে মুছে ফেলা হয়েছে।');
         setTimeout(() => setUpdateMsg(''), 2500);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Delete Mistri Availability Post
+  const handleDeleteAvailabilityPost = async (postId) => {
+    if (!window.confirm('আপনি কি এই কারিগরের ফ্রি কাজের পোস্টটি মুছে ফেলতে চান?')) return;
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/availability-posts/${postId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setAvailabilityPosts((prev) => prev.filter((p) => p._id !== postId));
+        setUpdateMsg('কাজের পোস্টটি সফলভাবে ডিলিট করা হয়েছে।');
+        setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        const data = await res.json();
+        alert(data.message || 'ডিলিট করতে সমস্যা হয়েছে।');
       }
     } catch (err) {
       console.error(err);
@@ -515,6 +540,14 @@ export default function AdminDashboard({ onClose, user }) {
           >
             <Users size={16} />
             <span>ইউজার একাউন্ট ({users.length})</span>
+          </button>
+
+          <button
+            className={`admin-tab-btn ${activeTab === 'availability' ? 'active' : ''}`}
+            onClick={() => setActiveTab('availability')}
+          >
+            <TrendingUp size={16} />
+            <span>কারিগর কাজের পোস্ট ({availabilityPosts.length})</span>
           </button>
 
           <button
@@ -1032,6 +1065,93 @@ export default function AdminDashboard({ onClose, user }) {
                               </>
                             )}
                           </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: MISTRI AVAILABILITY POSTS */}
+        {activeTab === 'availability' && (
+          <div className="tab-pane">
+            <div className="waiting-list-banner">
+              <div className="banner-text">
+                <h3>📢 কারিগর ও সর্দারদের কাজের পোস্ট তালিকা</h3>
+                <p>মিস্ত্রিরা যে তারিখে ফ্রি আছেন বা কাজের সন্ধান দিচ্ছেন তা সরাসরি দেখা ও অপ্রয়োজনীয় পোস্ট মুছে ফেলার ক্ষমতা</p>
+              </div>
+            </div>
+
+            <div className="table-responsive">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>কারিগর / সর্দার</th>
+                    <th>পেশা / ক্যাটাগরি</th>
+                    <th>এলাকা</th>
+                    <th>তারিখ ও শিফট</th>
+                    <th>দৈনিক রেট</th>
+                    <th>রেটিং</th>
+                    <th>নোট / বার্তা</th>
+                    <th>স্ট্যাটাস</th>
+                    <th>অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {availabilityPosts.length === 0 ? (
+                    <tr>
+                      <td colSpan="9" className="text-center py-5">
+                        <div className="empty-state">
+                          <CheckCircle size={36} className="text-emerald" />
+                          <p>বর্তমানে কোনো কারিগরের সক্রিয় কাজের পোস্ট নেই।</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    availabilityPosts.map((post) => (
+                      <tr key={post._id}>
+                        <td>
+                          <div className="user-cell">
+                            <strong>{post.mistriName || post.mistri?.name || 'অজ্ঞাত'}</strong>
+                            <span className="user-role-tag">
+                              {post.isSordar ? `টিম সর্দার (${post.teamSize || 1} জন)` : 'একক মিস্ত্রি'}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="badge-category">{post.category}</span>
+                        </td>
+                        <td>{post.area}</td>
+                        <td>
+                          <strong>{post.date}</strong>
+                          <div className="text-muted text-xs">{post.shift}</div>
+                        </td>
+                        <td>
+                          {post.dailyRate ? `৳${post.dailyRate}` : 'আলোচনা সাপেক্ষে'}
+                        </td>
+                        <td>
+                          ⭐ {post.rating?.toFixed(1) || '5.0'} ({post.reviewsCount || 0})
+                        </td>
+                        <td>
+                          <div style={{ maxWidth: 200, fontSize: '0.8rem' }}>{post.note || '—'}</div>
+                        </td>
+                        <td>
+                          <span className={`status-pill status-${post.status || 'active'}`}>
+                            {post.status === 'active' ? 'সক্রিয়' : post.status === 'booked' ? 'বুকড' : 'বাতিল'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn-action-delete"
+                            onClick={() => handleDeleteAvailabilityPost(post._id)}
+                            title="পোস্টটি স্থায়ীভাবে ডিলিট করুন"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </td>
                       </tr>
                     ))

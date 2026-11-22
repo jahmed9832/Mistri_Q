@@ -2,6 +2,7 @@ import express from 'express';
 import { MistriProfile } from '../models/MistriProfile.js';
 import { Hire } from '../models/Hire.js';
 import { User } from '../models/User.js';
+import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -596,6 +597,158 @@ router.post('/jobs/:hireId/apply', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Apply for job error:', error);
     res.status(500).json({ message: 'কাজের আবেদনে সমস্যা হয়েছে।' });
+  }
+});
+
+// -------------------------------------------------------------
+// MISTRI AVAILABILITY POSTS ("কালকে ফ্রি আছি" / "কাজের জন্য প্রস্তুত" পোস্ট)
+// -------------------------------------------------------------
+
+// POST /api/mistris/availability-posts (Mistri/Sordar posts availability for a date)
+router.post('/availability-posts', requireAuth, async (req, res) => {
+  try {
+    if (req.user.role !== 'mistri' && req.user.role !== 'agent') {
+      return res.status(403).json({ message: 'শুধুমাত্র কারিগর ও এরিয়া সর্দাররা পোস্ট করতে পারবেন।' });
+    }
+
+    const mistri = await MistriProfile.findOne({ user: req.user._id });
+    if (!mistri) {
+      return res.status(404).json({ message: 'আপনার কারিগর প্রোফাইল পাওয়া যায়নি।' });
+    }
+
+    const { date, area, shift, note } = req.body;
+    if (!date) {
+      return res.status(400).json({ message: 'কাজের তারিখ নির্ধারণ করুন।' });
+    }
+
+    // Conflict check: Check if worker already has a confirmed booking on that date
+    const conflictingHire = await Hire.findOne({
+      mistri: mistri._id,
+      scheduledDate: date.trim(),
+      status: { $in: ['confirmed', 'in_progress'] },
+    });
+
+    if (conflictingHire) {
+      return res.status(400).json({
+        message: `আপনি ইতিমধ্যে ${date} তারিখে একটি নিশ্চিত কাজের বুকিং পেয়েছেন, তাই এই তারিখে নতুন পোস্ট করা যাবে না।`,
+      });
+    }
+
+    const targetArea = (area || mistri.location?.area || 'ঢাকা').trim();
+
+    // Check if an existing post already exists for this date; if so, update it
+    let post = await AvailabilityPost.findOne({
+      mistri: mistri._id,
+      date: date.trim(),
+      status: 'active',
+    });
+
+    if (post) {
+      post.area = targetArea;
+      post.shift = shift || post.shift;
+      post.note = note ? note.trim() : post.note;
+      post.rating = mistri.rating || 5;
+      post.reviewsCount = mistri.reviewsCount || 0;
+      await post.save();
+    } else {
+      post = await AvailabilityPost.create({
+        mistri: mistri._id,
+        user: req.user._id,
+        mistriName: mistri.name || req.user.name,
+        category: mistri.category,
+        area: targetArea,
+        date: date.trim(),
+        shift: shift || 'Full Day (8 AM - 5 PM)',
+        note: note ? note.trim() : `${date} তারিখে কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছি।`,
+        dailyRate: mistri.dailyRate || 800,
+        rating: mistri.rating || 5,
+        reviewsCount: mistri.reviewsCount || 0,
+        isSordar: mistri.isSordar || req.user.role === 'agent',
+        teamSize: mistri.teamSize || 0,
+        status: 'active',
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'আপনার কাজের পোস্ট সফলভাবে লাইভ হয়েছে! গ্রাহকদের ফিডে রেটিং অনুযায়ী এটি প্রদর্শিত হবে।',
+      post,
+    });
+  } catch (error) {
+    console.error('Create availability post error:', error);
+    res.status(500).json({ message: 'পোস্ট করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// GET /api/mistris/availability-posts (Clients and workers see available mistri posts sorted by rating & reviews)
+router.get('/availability-posts', optionalAuth, async (req, res) => {
+  try {
+    const { area, date, category } = req.query;
+    const query = { status: 'active' };
+
+    if (area && area !== 'All') {
+      query.area = new RegExp(area.trim(), 'i');
+    }
+    if (date) {
+      query.date = date.trim();
+    }
+    if (category && category !== 'All') {
+      query.category = category.trim();
+    }
+
+    // Top-rated and highest-reviewed mistris appear first in clients' feed!
+    const posts = await AvailabilityPost.find(query)
+      .sort({ rating: -1, reviewsCount: -1, createdAt: -1 })
+      .lean();
+
+    res.json(posts);
+  } catch (error) {
+    console.error('Fetch availability posts error:', error);
+    res.status(500).json({ message: 'পোস্ট তালিকা লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// GET /api/mistris/availability-posts/my (Current mistri's own posts)
+router.get('/availability-posts/my', requireAuth, async (req, res) => {
+  try {
+    const mistri = await MistriProfile.findOne({ user: req.user._id });
+    if (!mistri) {
+      return res.json([]);
+    }
+
+    const posts = await AvailabilityPost.find({
+      mistri: mistri._id,
+      status: 'active',
+    }).sort({ date: 1 }).lean();
+
+    res.json(posts);
+  } catch (error) {
+    res.status(500).json({ message: 'আপনার পোস্টগুলো লোড করা যায়নি।' });
+  }
+});
+
+// DELETE /api/mistris/availability-posts/:id (Mistri owner or Admin can delete)
+router.delete('/availability-posts/:id', requireAuth, async (req, res) => {
+  try {
+    const post = await AvailabilityPost.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: 'পোস্টটি পাওয়া যায়নি।' });
+    }
+
+    // Check permission: Must be owner or admin
+    const isAdmin = req.user.role === 'admin';
+    const isOwner = post.user.toString() === req.user._id.toString();
+
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ message: 'শুধুমাত্র অ্যাডমিন বা পোস্টকারী এই পোস্ট মুছে ফেলতে পারবেন।' });
+    }
+
+    await AvailabilityPost.findByIdAndDelete(req.params.id);
+
+    res.json({ success: true, message: 'পোস্টটি সফলভাবে মুছে ফেলা হয়েছে।' });
+  } catch (error) {
+    console.error('Delete availability post error:', error);
+    res.status(500).json({ message: 'পোস্ট মুছতে ব্যর্থ হয়েছে।' });
   }
 });
 

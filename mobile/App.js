@@ -53,10 +53,14 @@ function MainAppContent() {
         useNativeDriver: true,
       }).start(() => {
         setIsSplashScreen(false);
+        // Prompt login if user is not logged in after splash
+        if (!user) {
+          setShowLogin(true);
+        }
       });
     }, 1800);
     return () => clearTimeout(timer);
-  }, []);
+  }, [user]);
 
   // Auto request location silently on launch
   useEffect(() => {
@@ -133,6 +137,7 @@ function MainAppContent() {
       <View style={styles.screenContainer}>
         {activeTab === 'home' && (
           <HomeScreen
+            user={user}
             currentArea={currentArea}
             userCoords={userCoords}
             onOpenMistriDetail={(mistri) => setSelectedMistri(mistri)}

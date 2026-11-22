@@ -26,13 +26,18 @@ export default function Navbar({
 }) {
   const isSuperAdmin = user?.email?.toLowerCase() === 'jahmed9832@gmail.com' || user?.role === 'admin' || (user?.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const profileDropdownRef = useRef(null);
 
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsCatDropdownOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
+        setIsProfileDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -96,7 +101,7 @@ export default function Navbar({
             </div>
             <div className="logo-text-group">
               <div className="logo-title">
-                Mistri<span className="logo-dot">_Q</span>
+                Mistri<span className="logo-dot"> Q</span>
               </div>
               <div className="logo-tagline">সারাদেশে কোয়ালিটি কারিগর</div>
             </div>
@@ -112,8 +117,7 @@ export default function Navbar({
                 onClick={() => setIsCatDropdownOpen(!isCatDropdownOpen)}
               >
                 <Layers size={15} />
-                <span className="cat-text-full">ক্যাটাগরি সমূহ</span>
-                <span className="cat-text-short">ক্যাটাগরি</span>
+                <span className="whitespace-nowrap">ক্যাটাগরি</span>
                 <ChevronDown size={14} className={`dropdown-chevron ${isCatDropdownOpen ? 'rotate' : ''}`} />
               </button>
 
@@ -157,7 +161,7 @@ export default function Navbar({
               aria-label="মিস্ত্রি খুঁজুন"
             >
               <Search size={16} />
-              <span className="search-text">মিস্ত্রি খুঁজুন</span>
+              <span className="whitespace-nowrap">মিস্ত্রি খুঁজুন</span>
             </button>
 
             {/* Job Board: Clients waiting for workers */}
@@ -168,44 +172,37 @@ export default function Navbar({
               title="নতুন কাজের সন্ধান / জব বোর্ড"
             >
               <Briefcase size={15} />
-              <span className="job-board-text-full">কাজের সন্ধান (জব)</span>
-              <span className="job-board-text-short">জব</span>
+              <span className="whitespace-nowrap">কাজ খুঁজুন</span>
             </button>
 
             {user && (
               <button className="nav-pill-link nav-bookings-btn" onClick={onOpenMyHires} title="আমার বুকিং">
                 <Calendar size={15} />
-                <span className="bookings-text-full">আমার বুকিং</span>
-                <span className="bookings-text-short">বুকিং</span>
+                <span className="whitespace-nowrap">বুকিং</span>
               </button>
             )}
 
-            {/* SUPER ADMIN */}
-            {isSuperAdmin && (
-              <button className="nav-pill-link admin-pill-highlight nav-admin-btn" onClick={onOpenAdmin} title="সুপার অ্যাডমিন">
-                <ShieldCheck size={15} />
-                <span className="admin-text-full">সুপার অ্যাডমিন</span>
-                <span className="admin-text-short">অ্যাডমিন</span>
-              </button>
-            )}
-
-            {/* Worker / Sordar Signup */}
+            {/* Worker / Sordar Signup CTA */}
             {(!user || (user.role !== 'mistri' && user.role !== 'agent')) && (
               <button 
-                className="btn btn-secondary btn-sm nav-worker-btn"
+                className="nav-worker-cta-btn"
                 onClick={onOpenRegisterMistri}
                 title="কারিগর বা এরিয়া সর্দার হিসেবে আইডি খুলুন"
               >
                 <Briefcase size={14} />
-                <span className="worker-text-full">কারিগর / সর্দার নিবন্ধন</span>
-                <span className="worker-text-short">নিবন্ধন</span>
+                <span className="whitespace-nowrap">কারিগর / সর্দার নিবন্ধন</span>
               </button>
             )}
 
-            {/* User Profile or Login */}
+            {/* User Profile Dropdown Menu or Login */}
             {user ? (
-              <div className="user-profile-menu">
-                <div className="user-chip" onClick={onOpenEditProfile} title="প্রোফাইল সম্পাদনা করুন" style={{ cursor: 'pointer' }}>
+              <div className="user-profile-menu-container" ref={profileDropdownRef}>
+                <div 
+                  className="user-chip" 
+                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)} 
+                  title="প্রোফাইল মেনু" 
+                  style={{ cursor: 'pointer' }}
+                >
                   {user.avatar ? (
                     <img src={user.avatar} alt={user.name} className="user-avatar-img" />
                   ) : (
@@ -225,14 +222,53 @@ export default function Navbar({
                         : 'গ্রাহক'}
                     </span>
                   </div>
+                  <ChevronDown size={14} className={`dropdown-chevron ${isProfileDropdownOpen ? 'rotate' : ''}`} />
                 </div>
-                <button 
-                  className="btn-icon-logout" 
-                  onClick={onLogout} 
-                  title="লগআউট"
-                >
-                  <LogOut size={15} />
-                </button>
+
+                {isProfileDropdownOpen && (
+                  <div className="profile-dropdown-menu">
+                    <div className="profile-dropdown-header">
+                      <div className="dropdown-user-name">{user.name}</div>
+                      <div className="dropdown-user-detail">{user.phone || user.email}</div>
+                    </div>
+
+                    <button 
+                      className="profile-dropdown-item" 
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        onOpenEditProfile();
+                      }}
+                    >
+                      <span>👤 প্রোফাইল সম্পাদনা</span>
+                    </button>
+
+                    {isSuperAdmin && (
+                      <button 
+                        className="profile-dropdown-item admin-highlight-item" 
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          onOpenAdmin();
+                        }}
+                      >
+                        <ShieldCheck size={16} />
+                        <span>সুপার অ্যাডমিন প্যানেল</span>
+                      </button>
+                    )}
+
+                    <div className="profile-dropdown-divider"></div>
+
+                    <button 
+                      className="profile-dropdown-item logout-item" 
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        onLogout();
+                      }}
+                    >
+                      <LogOut size={15} />
+                      <span>লগআউট</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <button 
@@ -240,8 +276,7 @@ export default function Navbar({
                 onClick={() => onOpenAuth('login')}
               >
                 <LogIn size={15} />
-                <span className="login-text-full">লগইন / একাউন্ট</span>
-                <span className="login-text-short">লগইন</span>
+                <span className="whitespace-nowrap">লগইন</span>
               </button>
             )}
           </div>
@@ -416,27 +451,111 @@ export default function Navbar({
           background: #FDE68A;
           color: #92400E;
         }
-        .nav-worker-btn {
-          border-radius: var(--radius-full);
+        .nav-worker-cta-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.45rem;
+          background: #ecfdf5;
+          border: 1.5px solid #059669;
+          color: #047857;
           font-size: 0.825rem;
+          font-weight: 700;
+          padding: 0.45rem 0.95rem;
+          border-radius: var(--radius-full);
+          cursor: pointer;
+          transition: var(--transition);
+        }
+        .nav-worker-cta-btn:hover {
+          background: #059669;
+          color: #ffffff;
         }
         .login-action-btn {
           border-radius: var(--radius-full);
+          padding: 0.45rem 1rem;
         }
-        .user-profile-menu {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          background: #FFFFFF;
-          border: 1.5px solid var(--border-subtle);
-          padding: 0.25rem 0.45rem 0.25rem 0.75rem;
-          border-radius: var(--radius-full);
-          box-shadow: var(--shadow-subtle);
+        .user-profile-menu-container {
+          position: relative;
         }
         .user-chip {
           display: flex;
           align-items: center;
           gap: 0.55rem;
+          background: #FFFFFF;
+          border: 1.5px solid var(--border-subtle);
+          padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+          border-radius: var(--radius-full);
+          box-shadow: var(--shadow-subtle);
+          transition: var(--transition);
+        }
+        .user-chip:hover {
+          border-color: var(--brand-primary);
+        }
+        .profile-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 8px);
+          right: 0;
+          width: 240px;
+          background: #FFFFFF;
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-lg);
+          box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.16);
+          padding: 0.5rem;
+          z-index: 1000;
+          animation: slideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .profile-dropdown-header {
+          padding: 0.5rem 0.75rem 0.65rem 0.75rem;
+          border-bottom: 1px solid var(--border-subtle);
+          margin-bottom: 0.4rem;
+        }
+        .dropdown-user-name {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .dropdown-user-detail {
+          font-size: 0.75rem;
+          color: var(--text-muted);
+          margin-top: 2px;
+        }
+        .profile-dropdown-item {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+          background: transparent;
+          border: none;
+          padding: 0.55rem 0.75rem;
+          border-radius: var(--radius-md);
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: var(--text-primary);
+          cursor: pointer;
+          text-align: left;
+          transition: var(--transition);
+        }
+        .profile-dropdown-item:hover {
+          background: #F1F5F9;
+        }
+        .admin-highlight-item {
+          background: #FEF3C7;
+          color: #92400E;
+          font-weight: 700;
+        }
+        .admin-highlight-item:hover {
+          background: #FDE68A;
+        }
+        .profile-dropdown-divider {
+          height: 1px;
+          background: var(--border-subtle);
+          margin: 0.35rem 0;
+        }
+        .logout-item {
+          color: #EF4444;
+        }
+        .logout-item:hover {
+          background: #FEE2E2;
+          color: #B91C1C;
         }
         .user-avatar-img {
           width: 30px;

@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   Animated,
+  Alert,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -28,6 +29,16 @@ const QUICK_SERVICES = [
   { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', icon: 'paint-roller', bg: '#f5f3ff', color: '#7c3aed' },
   { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', icon: 'snow', bg: '#e0f2fe', color: '#0284c7' },
 ];
+
+const getTomorrowString = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().split('T')[0];
+};
+
+const getTodayString = () => {
+  return new Date().toISOString().split('T')[0];
+};
 
 // Fluid Apple-style spring press component for satisfying tactile feedback
 function AnimatedPressable({ children, onPress, style }) {
@@ -67,6 +78,7 @@ function AnimatedPressable({ children, onPress, style }) {
 }
 
 export default function HomeScreen({
+  user,
   userCoords,
   onOpenMistriDetail,
   onOpenBooking,
@@ -74,6 +86,9 @@ export default function HomeScreen({
   isDetectingGPS,
 }) {
   const { width } = useWindowDimensions();
+
+  // Role detection
+  const isWorker = user?.role === 'mistri' || user?.role === 'agent';
 
   // Responsive calculations: feature cards take 2 columns with 10px gap
   const featureCardWidth = Math.floor((width - 32 - 10) / 2);
@@ -84,6 +99,106 @@ export default function HomeScreen({
   const [scheduledDate, setScheduledDate] = useState('');
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+
+  // Worker Availability Post state
+  const [availDate, setAvailDate] = useState(getTomorrowString());
+  const [availArea, setAvailArea] = useState(user?.area || user?.address || '');
+  const [availShift, setAvailShift] = useState('Full Day');
+  const [availDailyRate, setAvailDailyRate] = useState('');
+  const [availNote, setAvailNote] = useState('');
+  const [submittingAvail, setSubmittingAvail] = useState(false);
+  const [myAvailPosts, setMyAvailPosts] = useState([]);
+  const [showAvailDatePicker, setShowAvailDatePicker] = useState(false);
+
+  // Client Feed: Live available workers
+  const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
+
+  // Load initial data
+  useEffect(() => {
+    if (isWorker) {
+      fetchMyAvailabilityPosts();
+    } else {
+      fetchAvailableWorkersFeed();
+    }
+  }, [isWorker]);
+
+  const fetchMyAvailabilityPosts = async () => {
+    try {
+      const data = await apiRequest('/api/mistris/availability-posts/my');
+      setMyAvailPosts(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.log('Error fetching my availability:', e);
+    }
+  };
+
+  const fetchAvailableWorkersFeed = async () => {
+    try {
+      const data = await apiRequest('/api/mistris/availability-posts');
+      setAvailableWorkersFeed(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.log('Error fetching available workers feed:', e);
+    }
+  };
+
+  const handleCreateAvailabilityPost = async () => {
+    if (!availArea.trim()) {
+      Alert.alert('এলাকা প্রয়োজন', 'অনুগ্রহ করে কাজের এলাকা বা জেলা উল্লেখ করুন।');
+      return;
+    }
+    if (!availDate.trim()) {
+      Alert.alert('তারিখ প্রয়োজন', 'অনুগ্রহ করে যে তারিখে কাজের জন্য ফ্রি আছেন তা নির্বাচন করুন।');
+      return;
+    }
+
+    setSubmittingAvail(true);
+    try {
+      const res = await apiRequest('/api/mistris/availability-posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: availDate.trim(),
+          area: availArea.trim(),
+          shift: availShift,
+          dailyRate: availDailyRate ? Number(availDailyRate) : undefined,
+          note: availNote.trim() || undefined,
+        }),
+      });
+
+      if (res.conflict) {
+        Alert.alert(
+          'কনফ্লিক্ট নোটিশ',
+          res.message || 'এই তারিখে আপনার ইতোমধ্যেই একটি কনফার্মড কাজ বুকিং রয়েছে।'
+        );
+      } else {
+        Alert.alert('সফল!', 'আপনার কাজের প্রস্তুতি ও ফ্রি থাকার পোস্টটি লাইভ প্রকাশ করা হয়েছে।');
+        setAvailNote('');
+        fetchMyAvailabilityPosts();
+      }
+    } catch (err) {
+      Alert.alert('ত্রুটি', err.message || 'পোস্ট প্রকাশ করা সম্ভব হয়নি।');
+    } finally {
+      setSubmittingAvail(false);
+    }
+  };
+
+  const handleDeleteAvailabilityPost = async (id) => {
+    Alert.alert('মুছে ফেলুন', 'আপনি কি এই তারিখের ফ্রি থাকার পোস্টটি মুছে ফেলতে চান?', [
+      { text: 'বাতিল', style: 'cancel' },
+      {
+        text: 'হ্যাঁ, মুছুন',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiRequest(`/api/mistris/availability-posts/${id}`, {
+              method: 'DELETE',
+            });
+            setMyAvailPosts((prev) => prev.filter((p) => p._id !== id));
+          } catch (e) {
+            Alert.alert('ত্রুটি', 'পোস্টটি মুছতে সমস্যা হয়েছে।');
+          }
+        },
+      },
+    ]);
+  };
 
   // When GPS coordinates change, set friendly indicator
   useEffect(() => {
@@ -202,105 +317,244 @@ export default function HomeScreen({
         ) : undefined
       }
     >
-      {/* 1. COMPACT HERO & SEARCH CARD */}
+      {/* 1. COMPACT HERO & SEARCH / WORKER AVAILABILITY CARD */}
       <View style={styles.heroWrapper}>
-        <View style={styles.heroTextRow}>
-          <Text style={styles.heroTitle}>আপনার এলাকায় বিশ্বস্ত কারিগর</Text>
-          <Text style={styles.heroSubtitle}>যাচাইকৃত মিস্ত্রি • সরাসরি কল ও নিশ্চিত সেবা</Text>
-        </View>
-
-        {/* Clean, Modern Floating Search Card */}
-        <View style={styles.searchCard}>
-          {/* Row 1: Unified Category Selector with Vector Icon */}
-          <TouchableOpacity
-            style={styles.categoryPickerRow}
-            onPress={() => setShowCategoryModal(true)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.catEmojiWrap}>
-              <AppIcon name={selectedCategoryObj.icon || 'apps'} size={17} color={THEME.primary} />
-            </View>
-            <View style={styles.catTextWrap}>
-              <Text style={styles.catSmallLabel}>পেশা / ক্যাটাগরি</Text>
-              <Text style={styles.catSelectedText} numberOfLines={1}>
-                {selectedCategoryObj.label}
+        {isWorker ? (
+          /* WORKER VIEW: Post Availability & Readiness */
+          <View style={styles.workerHeroCard}>
+            <View style={styles.workerHeroHeader}>
+              <View style={styles.workerBadge}>
+                <AppIcon name="flash" size={13} color="#059669" />
+                <Text style={styles.workerBadgeText}>কারিগর ও সর্দার ড্যাশবোর্ড</Text>
+              </View>
+              <Text style={styles.workerHeroTitle}>আমি কাজের জন্য প্রস্তুত / ফ্রি আছি</Text>
+              <Text style={styles.workerHeroSubtitle}>
+                আপনার ফ্রি থাকার তারিখ ও এলাকা সিলেক্ট করে পোস্ট দিন। ক্লায়েন্টরা সরাসরি আপনার প্রোফাইল দেখে বুক করবে।
               </Text>
             </View>
-            <View style={styles.changeCategoryBadge}>
-              <Text style={styles.changeCategoryText}>বাছাই</Text>
-              <AppIcon name="chevron-down" size={11} color={THEME.primary} />
-            </View>
-          </TouchableOpacity>
 
-          {/* Row 2: Location Input with Full Width & Dedicated GPS Action Pill */}
-          <View style={styles.searchLocationRow}>
-            <View style={styles.locationIconWrap}>
-              <AppIcon name="location" size={16} color={THEME.primary} />
+            {/* Quick Date Chips */}
+            <Text style={styles.inputMiniLabel}>তারিখ নির্বাচন করুন</Text>
+            <View style={styles.timingChipsRow}>
+              <TouchableOpacity
+                style={[styles.timingChip, availDate === getTomorrowString() && styles.timingChipActive]}
+                onPress={() => setAvailDate(getTomorrowString())}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="calendar-outline" size={12} color={availDate === getTomorrowString() ? '#ffffff' : THEME.primary} />
+                <Text style={[styles.timingChipText, availDate === getTomorrowString() && styles.timingChipTextActive]}>
+                  কালকে ফ্রি ({getTomorrowString()})
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.timingChip, availDate === getTodayString() && styles.timingChipActive]}
+                onPress={() => setAvailDate(getTodayString())}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="flash" size={12} color={availDate === getTodayString() ? '#ffffff' : THEME.primary} />
+                <Text style={[styles.timingChipText, availDate === getTodayString() && styles.timingChipTextActive]}>
+                  আজকেই ফ্রি
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.timingChip, availDate !== getTomorrowString() && availDate !== getTodayString() && styles.timingChipActive]}
+                onPress={() => setShowAvailDatePicker(true)}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="calendar" size={12} color={availDate !== getTomorrowString() && availDate !== getTodayString() ? '#ffffff' : '#64748b'} />
+                <Text style={[styles.timingChipText, availDate !== getTomorrowString() && availDate !== getTodayString() && styles.timingChipTextActive]}>
+                  {availDate !== getTomorrowString() && availDate !== getTodayString() ? `তারিখ: ${availDate}` : 'অন্য তারিখ'}
+                </Text>
+              </TouchableOpacity>
             </View>
-            <TextInput
-              style={styles.searchLocationInput}
-              placeholder="সার্ভিসের এলাকা বা জেলা (যেমন: মিরপুর, ঢাকা)..."
-              placeholderTextColor="#94a3b8"
-              value={locationInput}
-              onChangeText={setLocationInput}
-            />
-            <TouchableOpacity
-              onPress={onUseGPS}
-              style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
-              disabled={isDetectingGPS}
-              activeOpacity={0.75}
-            >
-              <AppIcon
-                name="navigate"
-                size={12}
-                color={userCoords ? '#ffffff' : THEME.primary}
+
+            {/* Area Input with GPS */}
+            <Text style={[styles.inputMiniLabel, { marginTop: 10 }]}>কাজের এলাকা বা জেলা</Text>
+            <View style={styles.searchLocationRow}>
+              <View style={styles.locationIconWrap}>
+                <AppIcon name="location" size={16} color={THEME.primary} />
+              </View>
+              <TextInput
+                style={styles.searchLocationInput}
+                placeholder="যেমন: মিরপুর, ঢাকা বা আপনার এলাকা..."
+                placeholderTextColor="#94a3b8"
+                value={availArea}
+                onChangeText={setAvailArea}
               />
-              <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
-                {isDetectingGPS ? '...' : userCoords ? 'GPS সক্রিয়' : 'জিপিএস'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity
+                onPress={onUseGPS}
+                style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
+                disabled={isDetectingGPS}
+                activeOpacity={0.75}
+              >
+                <AppIcon
+                  name="navigate"
+                  size={12}
+                  color={userCoords ? '#ffffff' : THEME.primary}
+                />
+                <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
+                  {isDetectingGPS ? '...' : userCoords ? 'GPS সেট' : 'জিপিএস'}
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
-          <View style={styles.timingChipsRow}>
-            <TouchableOpacity
-              style={[styles.timingChip, !scheduledDate && styles.timingChipActive]}
-              onPress={() => setScheduledDate('')}
-              activeOpacity={0.8}
-            >
-              <AppIcon name="flash" size={12} color={!scheduledDate ? '#ffffff' : THEME.primary} />
-              <Text style={[styles.timingChipText, !scheduledDate && styles.timingChipTextActive]}>
-                জরুরি / আজই সেবা
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.timingChip, !!scheduledDate && styles.timingChipActive]}
-              onPress={() => setShowDatePicker(true)}
-              activeOpacity={0.8}
-            >
-              <AppIcon name="calendar-outline" size={13} color={!!scheduledDate ? '#ffffff' : '#64748b'} />
-              <Text style={[styles.timingChipText, !!scheduledDate && styles.timingChipTextActive]} numberOfLines={1}>
-                {scheduledDate ? `তারিখ: ${scheduledDate}` : 'নির্দিষ্ট তারিখ (ঐচ্ছিক)'}
-              </Text>
-              {scheduledDate ? (
-                <TouchableOpacity onPress={() => setScheduledDate('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <AppIcon name="close-circle" size={13} color="#ffffff" />
+            {/* Shift Chips */}
+            <Text style={[styles.inputMiniLabel, { marginTop: 10 }]}>শিফট নির্বাচন</Text>
+            <View style={styles.shiftChipsRow}>
+              {['Full Day', 'সকাল শিফট', 'বিকাল শিফট', 'জরুরি সেবা'].map((s) => (
+                <TouchableOpacity
+                  key={s}
+                  style={[styles.shiftChip, availShift === s && styles.shiftChipActive]}
+                  onPress={() => setAvailShift(s)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.shiftChipText, availShift === s && styles.shiftChipTextActive]}>
+                    {s}
+                  </Text>
                 </TouchableOpacity>
-              ) : null}
+              ))}
+            </View>
+
+            {/* Optional Daily Rate & Note */}
+            <View style={styles.optionalInputsRow}>
+              <TextInput
+                style={styles.optionalRateInput}
+                placeholder="মজুরি (৳ ঐচ্ছিক)"
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                value={availDailyRate}
+                onChangeText={setAvailDailyRate}
+              />
+              <TextInput
+                style={styles.optionalNoteInput}
+                placeholder="নোট: যেমন রাজ বা টাইলস কাজের সহকারী..."
+                placeholderTextColor="#94a3b8"
+                value={availNote}
+                onChangeText={setAvailNote}
+              />
+            </View>
+
+            {/* Post CTA */}
+            <TouchableOpacity
+              style={styles.workerSubmitBtn}
+              onPress={handleCreateAvailabilityPost}
+              disabled={submittingAvail}
+              activeOpacity={0.85}
+            >
+              {submittingAvail ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <>
+                  <AppIcon name="paper-plane" size={16} color="#ffffff" />
+                  <Text style={styles.workerSubmitBtnText}>পোস্ট প্রকাশ করুন (লাইভ দেখাবে)</Text>
+                </>
+              )}
             </TouchableOpacity>
           </View>
+        ) : (
+          /* CLIENT VIEW: Search Card */
+          <>
+            <View style={styles.heroTextRow}>
+              <Text style={styles.heroTitle}>আপনার এলাকায় বিশ্বস্ত কারিগর</Text>
+              <Text style={styles.heroSubtitle}>যাচাইকৃত মিস্ত্রি • সরাসরি কল ও নিশ্চিত সেবা</Text>
+            </View>
 
-          {/* Row 4: Primary CTA Action Button */}
-          <TouchableOpacity
-            style={styles.searchSubmitBtn}
-            onPress={() => executeSearch()}
-            activeOpacity={0.85}
-          >
-            <AppIcon name="search" size={17} color="#ffffff" />
-            <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
-          </TouchableOpacity>
-        </View>
+            {/* Clean, Modern Floating Search Card */}
+            <View style={styles.searchCard}>
+              {/* Row 1: Unified Category Selector with Vector Icon */}
+              <TouchableOpacity
+                style={styles.categoryPickerRow}
+                onPress={() => setShowCategoryModal(true)}
+                activeOpacity={0.75}
+              >
+                <View style={styles.catEmojiWrap}>
+                  <AppIcon name={selectedCategoryObj.icon || 'apps'} size={17} color={THEME.primary} />
+                </View>
+                <View style={styles.catTextWrap}>
+                  <Text style={styles.catSmallLabel}>পেশা / ক্যাটাগরি</Text>
+                  <Text style={styles.catSelectedText} numberOfLines={1}>
+                    {selectedCategoryObj.label}
+                  </Text>
+                </View>
+                <View style={styles.changeCategoryBadge}>
+                  <Text style={styles.changeCategoryText}>বাছাই</Text>
+                  <AppIcon name="chevron-down" size={11} color={THEME.primary} />
+                </View>
+              </TouchableOpacity>
+
+              {/* Row 2: Location Input with Full Width & Dedicated GPS Action Pill */}
+              <View style={styles.searchLocationRow}>
+                <View style={styles.locationIconWrap}>
+                  <AppIcon name="location" size={16} color={THEME.primary} />
+                </View>
+                <TextInput
+                  style={styles.searchLocationInput}
+                  placeholder="সার্ভিসের এলাকা বা জেলা (যেমন: মিরপুর, ঢাকা)..."
+                  placeholderTextColor="#94a3b8"
+                  value={locationInput}
+                  onChangeText={setLocationInput}
+                />
+                <TouchableOpacity
+                  onPress={onUseGPS}
+                  style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
+                  disabled={isDetectingGPS}
+                  activeOpacity={0.75}
+                >
+                  <AppIcon
+                    name="navigate"
+                    size={12}
+                    color={userCoords ? '#ffffff' : THEME.primary}
+                  />
+                  <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
+                    {isDetectingGPS ? '...' : userCoords ? 'GPS সক্রিয়' : 'জিপিএস'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
+              <View style={styles.timingChipsRow}>
+                <TouchableOpacity
+                  style={[styles.timingChip, !scheduledDate && styles.timingChipActive]}
+                  onPress={() => setScheduledDate('')}
+                  activeOpacity={0.8}
+                >
+                  <AppIcon name="flash" size={12} color={!scheduledDate ? '#ffffff' : THEME.primary} />
+                  <Text style={[styles.timingChipText, !scheduledDate && styles.timingChipTextActive]}>
+                    জরুরি / আজই সেবা
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.timingChip, !!scheduledDate && styles.timingChipActive]}
+                  onPress={() => setShowDatePicker(true)}
+                  activeOpacity={0.8}
+                >
+                  <AppIcon name="calendar-outline" size={13} color={!!scheduledDate ? '#ffffff' : '#64748b'} />
+                  <Text style={[styles.timingChipText, !!scheduledDate && styles.timingChipTextActive]} numberOfLines={1}>
+                    {scheduledDate ? `তারিখ: ${scheduledDate}` : 'নির্দিষ্ট তারিখ (ঐচ্ছিক)'}
+                  </Text>
+                  {scheduledDate ? (
+                    <TouchableOpacity onPress={() => setScheduledDate('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <AppIcon name="close-circle" size={13} color="#ffffff" />
+                    </TouchableOpacity>
+                  ) : null}
+                </TouchableOpacity>
+              </View>
+
+              {/* Row 4: Primary CTA Action Button */}
+              <TouchableOpacity
+                style={styles.searchSubmitBtn}
+                onPress={() => executeSearch()}
+                activeOpacity={0.85}
+              >
+                <AppIcon name="search" size={17} color="#ffffff" />
+                <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
       </View>
 
       {/* 2. SEARCH RESULTS (Shown when search is active) */}
@@ -378,66 +632,201 @@ export default function HomeScreen({
           )}
         </View>
       ) : (
-        /* 3. SHOWCASE SECTION (Compact, Professional & Elegant) */
+        /* 3. SHOWCASE SECTION (Role-specific: Workers see their posts; Clients see categories + available workers feed) */
         <View style={styles.showcaseSection}>
-          {/* Section: জনপ্রিয় সেবা সমূহ (Clean, Light-Themed 3-Column Grid with Vector Icons) */}
-          <View style={styles.popularCategoryCard}>
-            <View style={styles.popularCategoryHeader}>
-              <View style={styles.popularHeaderTitleWrap}>
-                <View style={styles.popularHeaderDot} />
-                <Text style={styles.popularCategoryTitle}>জনপ্রিয় ক্যাটাগরি</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.seeAllCategoriesBtn}
-                onPress={() => setShowCategoryModal(true)}
-                activeOpacity={0.75}
-              >
-                <Text style={styles.seeAllCategoriesText}>সকল পেশা</Text>
-                <AppIcon name="arrow-forward" size={12} color={THEME.primary} />
-              </TouchableOpacity>
-            </View>
-
-            {/* 2 Rows of 3 Spacious Cards with Vector Icons */}
-            <View style={styles.threeColGrid}>
-              <View style={styles.threeColRow}>
-                {QUICK_SERVICES.slice(0, 3).map((srv) => (
-                  <AnimatedPressable
-                    key={srv.name}
-                    onPress={() => {
-                      setSelectedCategory(srv.name);
-                      executeSearch(srv.name);
-                    }}
-                  >
-                    <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
-                      <AppIcon name={srv.icon} size={22} color={srv.color} />
-                    </View>
-                    <Text style={styles.threeColLabel} numberOfLines={1}>
-                      {srv.label}
-                    </Text>
-                  </AnimatedPressable>
-                ))}
+          {isWorker ? (
+            /* WORKER POSTS SECTION */
+            <View style={styles.myPostsSection}>
+              <View style={styles.popularCategoryHeader}>
+                <View style={styles.popularHeaderTitleWrap}>
+                  <View style={styles.popularHeaderDot} />
+                  <Text style={styles.popularCategoryTitle}>আমার অ্যাক্টিভ কাজের পোস্টসমূহ ({myAvailPosts.length})</Text>
+                </View>
+                <TouchableOpacity onPress={fetchMyAvailabilityPosts} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <AppIcon name="refresh" size={14} color={THEME.primary} />
+                </TouchableOpacity>
               </View>
 
-              <View style={[styles.threeColRow, { marginTop: 10 }]}>
-                {QUICK_SERVICES.slice(3, 6).map((srv) => (
-                  <AnimatedPressable
-                    key={srv.name}
-                    onPress={() => {
-                      setSelectedCategory(srv.name);
-                      executeSearch(srv.name);
-                    }}
-                  >
-                    <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
-                      <AppIcon name={srv.icon} size={22} color={srv.color} />
+              {myAvailPosts.length === 0 ? (
+                <View style={styles.emptyWorkerPostsCard}>
+                  <AppIcon name="calendar-outline" size={32} color="#94a3b8" />
+                  <Text style={styles.emptyWorkerPostsTitle}>কোনো সক্রিয় পোস্ট নেই</Text>
+                  <Text style={styles.emptyWorkerPostsSub}>
+                    আপনি যে তারিখে ফ্রি আছেন ওপরের ফর্ম পূরণ করে পোস্ট দিন। ক্লায়েন্টরা সরাসরি আপনার কাজের জন্য যোগাযোগ করবে।
+                  </Text>
+                </View>
+              ) : (
+                myAvailPosts.map((post) => (
+                  <View key={post._id} style={styles.workerPostItemCard}>
+                    <View style={styles.workerPostTopRow}>
+                      <View style={styles.workerPostDateBadge}>
+                        <AppIcon name="calendar" size={13} color="#059669" />
+                        <Text style={styles.workerPostDateText}>{post.date}</Text>
+                      </View>
+                      <View style={styles.workerPostShiftBadge}>
+                        <Text style={styles.workerPostShiftText}>{post.shift || 'Full Day'}</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.workerPostDeleteBtn}
+                        onPress={() => handleDeleteAvailabilityPost(post._id)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <AppIcon name="trash" size={14} color="#ef4444" />
+                      </TouchableOpacity>
                     </View>
-                    <Text style={styles.threeColLabel} numberOfLines={1}>
-                      {srv.label}
-                    </Text>
-                  </AnimatedPressable>
-                ))}
-              </View>
+
+                    <View style={styles.workerPostMetaRow}>
+                      <View style={styles.workerPostMetaItem}>
+                        <AppIcon name="location-outline" size={13} color="#64748b" />
+                        <Text style={styles.workerPostMetaText}>{post.area}</Text>
+                      </View>
+                      {post.dailyRate ? (
+                        <View style={styles.workerPostMetaItem}>
+                          <AppIcon name="cash-outline" size={13} color="#64748b" />
+                          <Text style={styles.workerPostMetaText}>৳{post.dailyRate} / দিন</Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    {post.note ? (
+                      <Text style={styles.workerPostNoteText}>নোট: {post.note}</Text>
+                    ) : null}
+                  </View>
+                ))
+              )}
             </View>
-          </View>
+          ) : (
+            /* CLIENT VIEW: Categories + Available Workers Live Feed */
+            <>
+              {/* Section: জনপ্রিয় সেবা সমূহ (Clean, Light-Themed 3-Column Grid with Vector Icons) */}
+              <View style={styles.popularCategoryCard}>
+                <View style={styles.popularCategoryHeader}>
+                  <View style={styles.popularHeaderTitleWrap}>
+                    <View style={styles.popularHeaderDot} />
+                    <Text style={styles.popularCategoryTitle}>জনপ্রিয় ক্যাটাগরি</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.seeAllCategoriesBtn}
+                    onPress={() => setShowCategoryModal(true)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.seeAllCategoriesText}>সকল পেশা</Text>
+                    <AppIcon name="arrow-forward" size={12} color={THEME.primary} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* 2 Rows of 3 Spacious Cards with Vector Icons */}
+                <View style={styles.threeColGrid}>
+                  <View style={styles.threeColRow}>
+                    {QUICK_SERVICES.slice(0, 3).map((srv) => (
+                      <AnimatedPressable
+                        key={srv.name}
+                        onPress={() => {
+                          setSelectedCategory(srv.name);
+                          executeSearch(srv.name);
+                        }}
+                      >
+                        <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
+                          <AppIcon name={srv.icon} size={22} color={srv.color} />
+                        </View>
+                        <Text style={styles.threeColLabel} numberOfLines={1}>
+                          {srv.label}
+                        </Text>
+                      </AnimatedPressable>
+                    ))}
+                  </View>
+
+                  <View style={[styles.threeColRow, { marginTop: 10 }]}>
+                    {QUICK_SERVICES.slice(3, 6).map((srv) => (
+                      <AnimatedPressable
+                        key={srv.name}
+                        onPress={() => {
+                          setSelectedCategory(srv.name);
+                          executeSearch(srv.name);
+                        }}
+                      >
+                        <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
+                          <AppIcon name={srv.icon} size={22} color={srv.color} />
+                        </View>
+                        <Text style={styles.threeColLabel} numberOfLines={1}>
+                          {srv.label}
+                        </Text>
+                      </AnimatedPressable>
+                    ))}
+                  </View>
+                </View>
+              </View>
+
+              {/* Section: Live Available Workers Feed (Sorted by Rating) */}
+              {availableWorkersFeed.length > 0 && (
+                <View style={styles.availableFeedSection}>
+                  <View style={styles.popularCategoryHeader}>
+                    <View style={styles.popularHeaderTitleWrap}>
+                      <View style={[styles.popularHeaderDot, { backgroundColor: '#10b981' }]} />
+                      <Text style={styles.popularCategoryTitle}>⚡ কাজের জন্য প্রস্তুত কারিগরগণ</Text>
+                    </View>
+                    <TouchableOpacity onPress={fetchAvailableWorkersFeed} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <AppIcon name="refresh" size={14} color={THEME.primary} />
+                    </TouchableOpacity>
+                  </View>
+
+                  {availableWorkersFeed.slice(0, 5).map((w) => (
+                    <View key={w._id} style={styles.availWorkerFeedCard}>
+                      <View style={styles.availWorkerHeaderRow}>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Text style={styles.availWorkerName}>{w.mistriName || 'দক্ষ কারিগর'}</Text>
+                            {w.isSordar ? (
+                              <View style={styles.sordarMiniBadge}>
+                                <Text style={styles.sordarMiniBadgeText}>সর্দার ({w.teamSize || 1})</Text>
+                              </View>
+                            ) : null}
+                          </View>
+                          <Text style={styles.availWorkerTrade}>{w.category}</Text>
+                        </View>
+                        <View style={styles.availWorkerRatingBadge}>
+                          <AppIcon name="star" size={11} color="#f59e0b" />
+                          <Text style={styles.availWorkerRatingText}>
+                            {w.rating?.toFixed(1) || '5.0'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.availWorkerDetailsRow}>
+                        <View style={styles.availWorkerDetailItem}>
+                          <AppIcon name="calendar-outline" size={12} color="#059669" />
+                          <Text style={styles.availWorkerDetailText}>{w.date} ({w.shift})</Text>
+                        </View>
+                        <View style={styles.availWorkerDetailItem}>
+                          <AppIcon name="location-outline" size={12} color="#64748b" />
+                          <Text style={styles.availWorkerDetailText}>{w.area}</Text>
+                        </View>
+                        {w.dailyRate ? (
+                          <View style={styles.availWorkerDetailItem}>
+                            <AppIcon name="cash-outline" size={12} color="#64748b" />
+                            <Text style={styles.availWorkerDetailText}>৳{w.dailyRate}/দিন</Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {w.note ? (
+                        <Text style={styles.availWorkerNote}>"{w.note}"</Text>
+                      ) : null}
+
+                      <TouchableOpacity
+                        style={styles.availWorkerBookBtn}
+                        onPress={() => onOpenBooking(w.mistri || w)}
+                        activeOpacity={0.8}
+                      >
+                        <AppIcon name="call" size={13} color="#ffffff" />
+                        <Text style={styles.availWorkerBookBtnText}>সরাসরি বুক বা কল দিন</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
 
           {/* Section: কেন Mistri Q বেছে নেবেন? (Compact 2x2 Micro-Grid) */}
           <View style={styles.whySectionWrap}>
@@ -568,6 +957,17 @@ export default function HomeScreen({
         onClose={() => setShowDatePicker(false)}
         selectedDate={scheduledDate}
         onSelectDate={(d) => setScheduledDate(d)}
+      />
+
+      {/* Worker Availability Date Picker Modal */}
+      <DatePickerModal
+        visible={showAvailDatePicker}
+        onClose={() => setShowAvailDatePicker(false)}
+        selectedDate={availDate}
+        onSelectDate={(d) => {
+          setAvailDate(d);
+          setShowAvailDatePicker(false);
+        }}
       />
 
       <View style={{ height: 30 }} />
@@ -1077,5 +1477,314 @@ const styles = StyleSheet.create({
   },
   selectedCatOptionLabel: {
     color: THEME.primary,
+  },
+  /* WORKER HERO & AVAILABILITY STYLES */
+  workerHeroCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#a7f3d0',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  workerHeroHeader: {
+    marginBottom: 12,
+  },
+  workerBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginBottom: 6,
+  },
+  workerBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  workerHeroTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+    lineHeight: 22,
+  },
+  workerHeroSubtitle: {
+    fontSize: 11.5,
+    color: '#64748b',
+    marginTop: 3,
+    lineHeight: 16,
+  },
+  inputMiniLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+    marginBottom: 5,
+    textTransform: 'uppercase',
+  },
+  shiftChipsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  shiftChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  shiftChipActive: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#059669',
+  },
+  shiftChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  shiftChipTextActive: {
+    color: '#047857',
+    fontWeight: '800',
+  },
+  optionalInputsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  optionalRateInput: {
+    flex: 1.1,
+    height: 42,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    fontSize: 12,
+    color: '#0f172a',
+  },
+  optionalNoteInput: {
+    flex: 2,
+    height: 42,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    fontSize: 12,
+    color: '#0f172a',
+  },
+  workerSubmitBtn: {
+    marginTop: 14,
+    backgroundColor: '#059669',
+    borderRadius: 12,
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  workerSubmitBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  /* WORKER POSTS LIST */
+  myPostsSection: {
+    marginBottom: 16,
+  },
+  emptyWorkerPostsCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+  },
+  emptyWorkerPostsTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 8,
+  },
+  emptyWorkerPostsSub: {
+    fontSize: 11.5,
+    color: '#64748b',
+    textAlign: 'center',
+    marginTop: 4,
+    lineHeight: 16,
+    paddingHorizontal: 10,
+  },
+  workerPostItemCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  workerPostTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  workerPostDateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  workerPostDateText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#059669',
+  },
+  workerPostShiftBadge: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  workerPostShiftText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  workerPostDeleteBtn: {
+    padding: 5,
+  },
+  workerPostMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  workerPostMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  workerPostMetaText: {
+    fontSize: 12,
+    color: '#475569',
+    fontWeight: '500',
+  },
+  workerPostNoteText: {
+    fontSize: 11.5,
+    color: '#64748b',
+    marginTop: 6,
+    fontStyle: 'italic',
+  },
+  /* CLIENT AVAILABLE WORKERS FEED */
+  availableFeedSection: {
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  availWorkerFeedCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 1,
+  },
+  availWorkerHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  availWorkerName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  availWorkerTrade: {
+    fontSize: 12,
+    color: THEME.primary,
+    fontWeight: '600',
+    marginTop: 1,
+  },
+  availWorkerRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#fffbeb',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  availWorkerRatingText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#b45309',
+  },
+  sordarMiniBadge: {
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  sordarMiniBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#1d4ed8',
+  },
+  availWorkerDetailsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 8,
+    flexWrap: 'wrap',
+  },
+  availWorkerDetailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  availWorkerDetailText: {
+    fontSize: 11.5,
+    color: '#475569',
+  },
+  availWorkerNote: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 5,
+    fontStyle: 'italic',
+  },
+  availWorkerBookBtn: {
+    marginTop: 10,
+    backgroundColor: THEME.primary,
+    borderRadius: 10,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  availWorkerBookBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
