@@ -426,6 +426,13 @@ router.put('/me', requireAuth, async (req, res) => {
     if (bio !== undefined) profile.bio = bio;
     if (isAvailable !== undefined) profile.isAvailable = Boolean(isAvailable);
     if (avatar) profile.avatar = avatar;
+    if (req.body.teamSize !== undefined) {
+      profile.teamSize = Number(req.body.teamSize);
+      if (profile.teamSize > 0) profile.isSordar = true;
+    }
+    if (req.body.isSordar !== undefined) {
+      profile.isSordar = Boolean(req.body.isSordar);
+    }
 
     if (!profile.location) {
       profile.location = {
@@ -469,12 +476,16 @@ router.put('/me', requireAuth, async (req, res) => {
 
     await profile.save();
 
-    // Also sync user name & phone
-    await User.findByIdAndUpdate(req.user._id, {
+    // Also sync user name & phone & agentDetails
+    const userUpdate = {
       name: profile.name,
       phone: profile.phone,
       avatar: profile.avatar || req.user.avatar,
-    });
+    };
+    if (profile.teamSize > 0 || profile.isSordar) {
+      userUpdate['agentDetails.teamSize'] = profile.teamSize;
+    }
+    await User.findByIdAndUpdate(req.user._id, userUpdate);
 
     res.json({ message: 'আপনার প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে!', profile });
   } catch (error) {

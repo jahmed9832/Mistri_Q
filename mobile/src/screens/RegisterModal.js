@@ -28,12 +28,13 @@ export default function RegisterModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Mistri fields
+  // Mistri & Sordar fields
   const [category, setCategory] = useState('Raj Mistri');
   const [dailyRate, setDailyRate] = useState('600');
   const [experienceYears, setExperienceYears] = useState('2');
   const [area, setArea] = useState('Mirpur');
   const [skills, setSkills] = useState('');
+  const [teamSize, setTeamSize] = useState('15');
 
   const [loading, setLoading] = useState(false);
 
@@ -61,6 +62,8 @@ export default function RegisterModal({
         experienceYears: role !== 'customer' ? Number(experienceYears) : undefined,
         area: role !== 'customer' ? area : undefined,
         skills: role !== 'customer' && skills ? skills.split(',').map((s) => s.trim()) : undefined,
+        teamSize: role === 'agent' ? (Number(teamSize) || 15) : 0,
+        isSordar: role === 'agent',
       });
 
       Alert.alert('অভিনন্দন!', 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
@@ -117,7 +120,7 @@ export default function RegisterModal({
                 color={role === 'mistri' ? '#ffffff' : '#64748b'}
               />
               <Text style={[styles.roleTabText, role === 'mistri' && styles.activeRoleTabText]}>
-                কারিগর / মিস্ত্রি
+                সাধারণ কারিগর
               </Text>
             </TouchableOpacity>
 
@@ -233,6 +236,23 @@ export default function RegisterModal({
                   onChangeText={setSkills}
                   placeholder="যেমন: রাজ কাজ, প্লাস্টার, টাইলস ফিটিং"
                 />
+
+                {role === 'agent' && (
+                  <View style={{ marginTop: 10 }}>
+                    <Text style={styles.label}>আপনার আন্ডারে কারিগর সংখ্যা (টিম সাইজ) *</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={teamSize}
+                      onChangeText={setTeamSize}
+                      keyboardType="numeric"
+                      placeholder="যেমন: ১৫ বা ২০"
+                      placeholderTextColor="#94a3b8"
+                    />
+                    <Text style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+                      সার্চে আপনার নামের পাশে "👑 এরিয়া সর্দার • {teamSize || 15} জন কারিগর" ব্যাজ থাকবে।
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
 

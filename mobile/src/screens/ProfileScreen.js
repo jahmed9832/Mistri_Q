@@ -44,6 +44,7 @@ export default function ProfileScreen({ onRequireLogin }) {
   const [bio, setBio] = useState(mistriProfile?.bio || '');
   const [skills, setSkills] = useState((mistriProfile?.skills || []).join(', '));
   const [isAvailable, setIsAvailable] = useState(mistriProfile?.isAvailable !== false);
+  const [teamSize, setTeamSize] = useState(String(mistriProfile?.teamSize || user?.agentDetails?.teamSize || ''));
   const [saving, setSaving] = useState(false);
 
   // Synchronize state when user or profile loads/changes
@@ -53,6 +54,7 @@ export default function ProfileScreen({ onRequireLogin }) {
       setPhone(user.phone || '');
       setEmail(user.email || '');
       if (user.avatar) setAvatarUri(user.avatar);
+      if (user.agentDetails?.teamSize) setTeamSize(String(user.agentDetails.teamSize));
     }
     if (mistriProfile) {
       setCategory(mistriProfile.category || 'Raj Mistri');
@@ -63,6 +65,7 @@ export default function ProfileScreen({ onRequireLogin }) {
       setBio(mistriProfile.bio || '');
       setSkills((mistriProfile.skills || []).join(', '));
       setIsAvailable(mistriProfile.isAvailable !== false);
+      if (mistriProfile.teamSize) setTeamSize(String(mistriProfile.teamSize));
       if (mistriProfile.avatar && !user?.avatar) setAvatarUri(mistriProfile.avatar);
     }
   }, [user, mistriProfile]);
@@ -118,6 +121,8 @@ export default function ProfileScreen({ onRequireLogin }) {
     try {
       setSaving(true);
       if (isMistri) {
+        const parsedTeamSize = Number(teamSize) || 0;
+        const isSordarAccount = user?.role === 'agent' || mistriProfile?.isSordar || parsedTeamSize > 0;
         await updateMistriProfile({
           name: name.trim(),
           phone: phone.trim(),
@@ -131,7 +136,17 @@ export default function ProfileScreen({ onRequireLogin }) {
           bio: bio.trim(),
           skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
           isAvailable,
+          teamSize: parsedTeamSize,
+          isSordar: isSordarAccount,
         });
+        if (isSordarAccount) {
+          await updateUserProfile({
+            name: name.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            teamSize: parsedTeamSize,
+          });
+        }
       } else {
         await updateUserProfile({
           name: name.trim(),
@@ -210,12 +225,14 @@ export default function ProfileScreen({ onRequireLogin }) {
 
           <View style={styles.rolePill}>
             <AppIcon
-              name={isMistri ? 'hammer' : 'person'}
+              name={isMistri ? (user?.role === 'agent' || mistriProfile?.isSordar || Number(teamSize) > 0 ? 'people' : 'hammer') : 'person'}
               size={12}
               color={THEME.primaryDark}
             />
             <Text style={styles.rolePillText}>
-              {isMistri
+              {user?.role === 'agent' || mistriProfile?.isSordar || Number(teamSize) > 0
+                ? `এরিয়া সর্দার • ${mistriProfile?.teamSize || teamSize || 15} জন কারিগর`
+                : isMistri
                 ? `কারিগর • ${getCategoryLabel(category || mistriProfile?.category || 'মিস্ত্রি')}`
                 : 'গ্রাহক অ্যাকাউন্ট'}
             </Text>
@@ -377,6 +394,23 @@ export default function ProfileScreen({ onRequireLogin }) {
               placeholder="আপনার অভিজ্ঞতা ও কাজের ধরণ নিয়ে সংক্ষেপে লিখুন..."
               placeholderTextColor="#94a3b8"
             />
+
+            {(user?.role === 'agent' || mistriProfile?.isSordar || Number(teamSize) > 0) && (
+              <View style={{ marginTop: 12 }}>
+                <Text style={styles.fieldLabel}>আপনার আন্ডারে কারিগর সংখ্যা (টিম সাইজ)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={teamSize}
+                  onChangeText={setTeamSize}
+                  keyboardType="numeric"
+                  placeholder="যেমন: ১৫ বা ২০"
+                  placeholderTextColor="#94a3b8"
+                />
+                <Text style={{ fontSize: 11, color: '#64748b', marginTop: 3 }}>
+                  সার্চ রেজাল্টে আপনার নামের পাশে "👑 এরিয়া সর্দার • {teamSize || 0} জন কারিগর" ব্যাজ প্রদর্শিত হবে।
+                </Text>
+              </View>
+            )}
           </>
         )}
 

@@ -172,14 +172,19 @@ router.post('/register', uploadMiddleware, async (req, res) => {
         }
       }
 
+      const isSordarAccount = validRole === 'agent' || Boolean(req.body.isSordar);
+      const finalTeamSize = isSordarAccount ? (Number(teamSize) || 12) : 0;
+
       profile = await MistriProfile.create({
         user: user._id,
         name: user.name,
         phone: user.phone,
-        category: category || 'Raj Mistri',
+        category: category || (isSordarAccount ? 'Raj Mistri' : 'Raj Mistri'),
         dailyRate: Number(dailyRate) || 600,
         hourlyRate: Number(hourlyRate) || 100,
         experienceYears: Number(experienceYears) || 2,
+        isSordar: isSordarAccount,
+        teamSize: finalTeamSize,
         location: {
           city: city || 'Dhaka',
           area: area || 'ঢাকা',
@@ -325,9 +330,14 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
 
     // Also sync with MistriProfile if mistri/agent
     if (user.role === 'mistri' || user.role === 'agent') {
+      const mistriUpdate = { name: user.name, phone: user.phone, avatar: user.avatar };
+      if (teamSize !== undefined) {
+        mistriUpdate.teamSize = Number(teamSize);
+        if (Number(teamSize) > 0) mistriUpdate.isSordar = true;
+      }
       await MistriProfile.findOneAndUpdate(
         { user: user._id },
-        { name: user.name, phone: user.phone, avatar: user.avatar }
+        mistriUpdate
       );
     }
 

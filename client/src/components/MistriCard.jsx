@@ -73,7 +73,11 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
 
         <div className="worker-info-meta">
           <div className="category-tags-line">
-            <span className="badge badge-primary">{categoryBnMap[category] || category}</span>
+            {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' ? (
+              <span className="badge badge-sordar">👑 এরিয়া সর্দার • {mistri.teamSize || 15} জন কারিগর</span>
+            ) : (
+              <span className="badge badge-primary">{categoryBnMap[category] || category}</span>
+            )}
             {distanceKm !== null && distanceKm !== undefined && (
               <span className="badge badge-distance">
                 <Navigation size={10} />
@@ -210,6 +214,12 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
           gap: 0.35rem;
           margin-bottom: 0.3rem;
           flex-wrap: wrap;
+        }
+        .badge-sordar {
+          background: #FEF3C7;
+          color: #92400E;
+          border: 1px solid #FDE68A;
+          font-weight: 700;
         }
         .worker-title-name {
           font-size: 1.05rem;

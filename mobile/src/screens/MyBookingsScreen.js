@@ -165,11 +165,6 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   <Text style={styles.locationText}>{item.location}</Text>
                 </View>
 
-                <View style={styles.privacyRow}>
-                  <AppIcon name="shield-checkmark" size={13} color="#059669" />
-                  <Text style={styles.privacyText}>ফোন নম্বর গোপনীয় ও অ্যাডমিন মধ্যস্থতায় সুরক্ষিত</Text>
-                </View>
-
                 {item.status === 'waiting' && currentUser.role === 'customer' && (
                   <TouchableOpacity
                     style={styles.cancelBtn}

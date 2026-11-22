@@ -103,6 +103,14 @@ const mistriProfileSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    isSordar: {
+      type: Boolean,
+      default: false,
+    },
+    teamSize: {
+      type: Number,
+      default: 0,
+    },
     isAvailable: {
       type: Boolean,
       default: true,

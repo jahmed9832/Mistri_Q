@@ -44,7 +44,17 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
             )}
           </View>
 
-          <Text style={styles.categoryBadge}>{getCategoryLabel(mistri.category)}</Text>
+          {/* Badge: Sordar (with team size) vs Normal Mistri (trade name) */}
+          {mistri.isSordar || mistri.teamSize > 0 || mistri.category === 'Sordar' ? (
+            <View style={styles.sordarBadge}>
+              <AppIcon name="people" size={12} color="#92400e" />
+              <Text style={styles.sordarBadgeText}>
+                এরিয়া সর্দার • {toBengaliNumber(mistri.teamSize || 15)} জন কারিগর
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.categoryBadge}>{getCategoryLabel(mistri.category)}</Text>
+          )}
 
           <View style={styles.statsRow}>
             <View style={styles.ratingBox}>
@@ -205,6 +215,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: THEME.primaryDark,
     marginTop: 2,
+  },
+  sordarBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  sordarBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#92400E',
   },
   statsRow: {
     flexDirection: 'row',

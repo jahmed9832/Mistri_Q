@@ -83,6 +83,8 @@ export default function EditProfileModal({ user, mistriProfile, onClose, onProfi
             skills,
             bio,
             isAvailable,
+            teamSize: Number(teamSize) || 0,
+            isSordar: user?.role === 'agent' || mistriProfile?.isSordar || Number(teamSize) > 0,
           }),
         });
 
