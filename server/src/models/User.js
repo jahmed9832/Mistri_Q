@@ -75,6 +75,14 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    firebaseSessionInfo: {
+      type: String,
+      default: null,
+    },
+    resetPasswordVerified: {
+      type: Boolean,
+      default: false,
+    },
     pushToken: {
       type: String,
       default: null,
