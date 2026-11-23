@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,20 @@ import {
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
 import { useAuth } from '../context/AuthContext';
+import { FIREBASE_CONFIG } from '../config/firebase';
+
+const toBengaliNumber = (num) => {
+  const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(num).replace(/\d/g, (d) => bnDigits[d]);
+};
+
+const formatCountdown = (seconds) => {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  const mStr = m < 10 ? `0${m}` : `${m}`;
+  const sStr = s < 10 ? `0${s}` : `${s}`;
+  return `${toBengaliNumber(mStr)}:${toBengaliNumber(sStr)}`;
+};
 
 export default function ForgotPasswordModal({
   visible,
@@ -32,24 +46,54 @@ export default function ForgotPasswordModal({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // 120s Countdown timer state
+  const [countdown, setCountdown] = useState(120);
+  const [canResend, setCanResend] = useState(false);
+  const timerRef = useRef(null);
+
+  // Manage 120s countdown when on Step 2
+  useEffect(() => {
+    if (step === 2) {
+      setCountdown(120);
+      setCanResend(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(timerRef.current);
+            setCanResend(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else {
+      if (timerRef.current) clearInterval(timerRef.current);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [step]);
+
   // Step 1: Send OTP
   const handleSendOtp = async () => {
-    if (!identifier.trim()) {
-      Alert.alert('ভুল তথ্য', 'অনুগ্রহ করে মোবাইল নম্বর বা ইমেইল লিখুন।');
+    const cleanId = identifier.trim();
+    if (!cleanId) {
+      Alert.alert('ভুল তথ্য', 'অনুগ্রহ করে আপনার রেজিস্টার্ড মোবাইল নম্বরটি লিখুন।');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await requestPasswordOtp(identifier.trim());
+      const res = await requestPasswordOtp(cleanId);
       setDemoOtp(res.otpDemo || null);
       Alert.alert(
         'OTP পাঠানো হয়েছে!',
-        `${res.message || 'আপনার মোবাইল/ইমেইলে ৬ ডিজিটের কোড পাঠানো হয়েছে।'}\n(টেস্টিং OTP কোড: ${res.otpDemo})`
+        `${res.message || 'আপনার মোবাইল নম্বরে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠানো হয়েছে।'}\n(কোডটি ১২০ সেকেন্ড কার্যকর থাকবে)`
       );
       setStep(2);
     } catch (err) {
-      Alert.alert('ব্যর্থ', err.message || 'OTP পাঠাতে সমস্যা হয়েছে। নম্বর/ইমেইল সঠিক কিনা পরীক্ষা করুন।');
+      Alert.alert('ব্যর্থ', err.message || 'OTP পাঠাতে সমস্যা হয়েছে। নম্বর সঠিক কিনা পরীক্ষা করুন।');
     } finally {
       setLoading(false);
     }
@@ -58,14 +102,14 @@ export default function ForgotPasswordModal({
   // Step 2: Verify OTP
   const handleVerifyOtp = async () => {
     if (!otp.trim() || otp.trim().length !== 6) {
-      Alert.alert('ভুল OTP', 'দয়া করে ৬ ডিজিটের সম্পূর্ণ OTP কোড দিন।');
+      Alert.alert('ভুল OTP', 'দয়া করে মোবাইলে প্রাপ্ত ৬ ডিজিটের সম্পূর্ণ OTP কোড দিন।');
       return;
     }
 
     try {
       setLoading(true);
       await verifyPasswordOtp(identifier.trim(), otp.trim());
-      Alert.alert('OTP সঠিক!', 'এবার আপনার নতুন পাসওয়ার্ড লিখুন।');
+      Alert.alert('OTP যাচাই সফল!', 'আপনার মোবাইল নম্বর সফলভাবে নিশ্চিত হয়েছে। এবার নতুন পাসওয়ার্ড সেট করুন।');
       setStep(3);
     } catch (err) {
       Alert.alert('যাচাই ব্যর্থ', err.message || 'ভুল বা মেয়াদোত্তীর্ণ OTP কোড।');
@@ -74,7 +118,7 @@ export default function ForgotPasswordModal({
     }
   };
 
-  // Step 3: Reset Password
+  // Step 3: Reset Password & Prompt Login
   const handleResetPassword = async () => {
     if (!newPassword || newPassword.length < 6) {
       Alert.alert('দুর্বল পাসওয়ার্ড', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
@@ -91,10 +135,17 @@ export default function ForgotPasswordModal({
       const res = await resetPassword(identifier.trim(), otp.trim(), newPassword);
       Alert.alert(
         'পাসওয়ার্ড পরিবর্তিত হয়েছে!',
-        res.message || 'সফলভাবে পাসওয়ার্ড পরিবর্তন করা হয়েছে। নতুন পাসওয়ার্ড দিয়ে লগইন করুন।'
+        'আপনার অ্যাকাউন্টের পাসওয়ার্ড সফলভাবে আপডেট করা হয়েছে। অনুগ্রহ করে নতুন পাসওয়ার্ড দিয়ে লগইন করুন।',
+        [
+          {
+            text: 'লগইন করুন',
+            onPress: () => {
+              handleResetModal();
+              if (onOpenLogin) onOpenLogin();
+            },
+          },
+        ]
       );
-      onClose();
-      if (onOpenLogin) onOpenLogin();
     } catch (err) {
       Alert.alert('ব্যর্থ', err.message || 'পাসওয়ার্ড পরিবর্তন করা যায়নি।');
     } finally {
@@ -103,12 +154,17 @@ export default function ForgotPasswordModal({
   };
 
   const handleResetModal = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
     setStep(1);
     setIdentifier('');
     setOtp('');
     setDemoOtp(null);
+    setCountdown(120);
+    setCanResend(false);
     setNewPassword('');
     setConfirmPassword('');
+    onClose();
+  };
     onClose();
   };
 
@@ -192,6 +248,25 @@ export default function ForgotPasswordModal({
                 maxLength={6}
               />
 
+              {/* 120s Live Countdown Timer */}
+              <View style={[styles.timerBadge, countdown === 0 && styles.timerBadgeExpired]}>
+                <AppIcon
+                  name="time-outline"
+                  size={15}
+                  color={countdown > 0 ? '#059669' : '#dc2626'}
+                />
+                <Text style={[styles.timerText, countdown === 0 && styles.timerTextExpired]}>
+                  {countdown > 0 ? (
+                    <>
+                      কোড আসার সময় বাকি:{' '}
+                      <Text style={styles.timerBold}>{formatCountdown(countdown)} মিনিট</Text>
+                    </>
+                  ) : (
+                    'OTP কোডের মেয়াদ শেষ হয়েছে। পুনরায় কোড পাঠান।'
+                  )}
+                </Text>
+              </View>
+
               {demoOtp && (
                 <View style={styles.demoOtpBox}>
                   <AppIcon name="information-circle" size={16} color={THEME.primaryDark} />
@@ -218,6 +293,21 @@ export default function ForgotPasswordModal({
                     <Text style={styles.actionBtnText}>OTP যাচাই করুন</Text>
                   </>
                 )}
+              </TouchableOpacity>
+
+              {/* Resend OTP Button */}
+              <TouchableOpacity
+                style={[styles.resendBtn, (!canResend || loading) && styles.resendBtnDisabled]}
+                onPress={handleSendOtp}
+                disabled={!canResend || loading}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="refresh" size={14} color={canResend ? THEME.primary : '#94a3b8'} />
+                <Text style={[styles.resendBtnText, !canResend && { color: '#94a3b8' }]}>
+                  {canResend
+                    ? 'কোড পাননি? পুনরায় OTP কোড পাঠান'
+                    : `পুনরায় পাঠাতে অপেক্ষা করুন (${formatCountdown(countdown)})`}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -412,6 +502,51 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  timerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginTop: 10,
+    gap: 6,
+  },
+  timerBadgeExpired: {
+    backgroundColor: '#fef2f2',
+    borderColor: '#fecaca',
+  },
+  timerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#065f46',
+  },
+  timerTextExpired: {
+    color: '#dc2626',
+  },
+  timerBold: {
+    fontWeight: '800',
+    color: '#047857',
+  },
+  resendBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: 12,
+    gap: 6,
+  },
+  resendBtnDisabled: {
+    opacity: 0.6,
+  },
+  resendBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: THEME.primary,
   },
   backToLoginBtn: {
     alignSelf: 'center',

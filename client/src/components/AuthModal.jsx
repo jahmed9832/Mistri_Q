@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   User, 
@@ -11,7 +11,8 @@ import {
   AlertCircle, 
   CheckCircle,
   ShieldCheck,
-  Check
+  Check,
+  Clock
 } from 'lucide-react';
 
 export default function AuthModal({ initialMode = 'login', initialRole = 'customer', initialCategory = 'Raj Mistri', onClose, onAuthSuccess }) {
@@ -29,6 +30,38 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
   const [demoOtp, setDemoOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [countdown, setCountdown] = useState(120);
+  const [canResend, setCanResend] = useState(false);
+
+  // Manage 120s timer for Forgot Password Step 2
+  useEffect(() => {
+    let timer;
+    if (mode === 'forgot' && forgotStep === 2) {
+      setCountdown(120);
+      setCanResend(false);
+      timer = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            setCanResend(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [mode, forgotStep]);
+
+  const formatCountdown = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`).replace(/\d/g, (d) => bn[d]);
+    return `${pad(m)}:${pad(s)}`;
+  };
 
   // Register fields
   const [name, setName] = useState('');
@@ -402,6 +435,29 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                   )}
                 </div>
 
+                <div className="otp-countdown-banner" style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  backgroundColor: countdown > 0 ? '#ecfdf5' : '#fef2f2',
+                  border: `1px solid ${countdown > 0 ? '#a7f3d0' : '#fecaca'}`,
+                  color: countdown > 0 ? '#065f46' : '#dc2626',
+                  borderRadius: '10px',
+                  padding: '8px 12px',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  marginTop: '10px',
+                  marginBottom: '10px',
+                }}>
+                  <Clock size={15} color={countdown > 0 ? '#059669' : '#dc2626'} />
+                  <span>
+                    {countdown > 0
+                      ? `OTP কোড প্রবেশের সময় বাকি: ${formatCountdown(countdown)} মিনিট`
+                      : 'OTP কোডের মেয়াদ শেষ হয়েছে। পুনরায় কোড পাঠান।'}
+                  </span>
+                </div>
+
                 <div className="field-group">
                   <label className="field-title">
                     <ShieldCheck size={14} />
@@ -426,9 +482,25 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                   type="button" 
                   className="btn-resend-link" 
                   onClick={handleRequestOtp} 
-                  disabled={loading}
+                  disabled={loading || !canResend}
+                  style={{
+                    opacity: canResend ? 1 : 0.6,
+                    cursor: canResend ? 'pointer' : 'not-allowed',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    margin: '12px auto 0',
+                    fontSize: '13px',
+                    color: canResend ? '#0A5C36' : '#94a3b8',
+                    background: 'none',
+                    border: 'none',
+                    fontWeight: '600'
+                  }}
                 >
-                  কোড পাননি? আবার পাঠান
+                  {canResend
+                    ? 'কোড পাননি? পুনরায় OTP পাঠান'
+                    : `পুনরায় পাঠাতে অপেক্ষা করুন (${formatCountdown(countdown)})`}
                 </button>
               </form>
             )}
