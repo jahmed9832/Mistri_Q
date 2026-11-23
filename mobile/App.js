@@ -15,6 +15,7 @@ import MistriDetailModal from './src/screens/MistriDetailModal';
 import LoginModal from './src/screens/LoginModal';
 import RegisterModal from './src/screens/RegisterModal';
 import ForgotPasswordModal from './src/screens/ForgotPasswordModal';
+import AuthGateScreen from './src/screens/AuthGateScreen';
 
 import { getCurrentCoordinates } from './src/services/locationService';
 import { registerForPushNotificationsAsync } from './src/services/notificationService';
@@ -28,6 +29,9 @@ function MainAppContent() {
 
   // Navigation tab state
   const [activeTab, setActiveTab] = useState('home');
+
+  // Gated Auth Landing state (allows guest exploration or requires login)
+  const [isGuestMode, setIsGuestMode] = useState(false);
 
   // Location & Area state
   const [currentArea, setCurrentArea] = useState('ঢাকা');
@@ -75,14 +79,10 @@ function MainAppContent() {
         useNativeDriver: true,
       }).start(() => {
         setIsSplashScreen(false);
-        // Prompt login if user is not logged in after splash
-        if (!user) {
-          setShowLogin(true);
-        }
       });
     }, 1800);
     return () => clearTimeout(timer);
-  }, [user]);
+  }, []);
 
   // Auto request location silently on launch
   useEffect(() => {
@@ -137,6 +137,54 @@ function MainAppContent() {
           <Text style={styles.splashVersion}>v1.0.0 (Official)</Text>
         </View>
       </Animated.View>
+    );
+  }
+
+  // 2. Auth Gate Landing Screen: Shown on launch / logout when user is not logged in
+  if (!user && !isGuestMode) {
+    return (
+      <SafeAreaView style={styles.safeContainer} edges={['top', 'left', 'right', 'bottom']}>
+        <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+        <AuthGateScreen
+          onOpenLogin={() => setShowLogin(true)}
+          onOpenRegister={() => setShowRegister(true)}
+          onExploreGuest={() => setIsGuestMode(true)}
+        />
+
+        {/* Login Modal */}
+        <LoginModal
+          visible={showLogin}
+          onClose={() => setShowLogin(false)}
+          onOpenRegister={() => {
+            setShowLogin(false);
+            setShowRegister(true);
+          }}
+          onOpenForgotPassword={() => {
+            setShowLogin(false);
+            setShowForgotPassword(true);
+          }}
+        />
+
+        {/* Register Modal */}
+        <RegisterModal
+          visible={showRegister}
+          onClose={() => setShowRegister(false)}
+          onOpenLogin={() => {
+            setShowRegister(false);
+            setShowLogin(true);
+          }}
+        />
+
+        {/* Forgot Password OTP Modal */}
+        <ForgotPasswordModal
+          visible={showForgotPassword}
+          onClose={() => setShowForgotPassword(false)}
+          onOpenLogin={() => {
+            setShowForgotPassword(false);
+            setShowLogin(true);
+          }}
+        />
+      </SafeAreaView>
     );
   }
 
@@ -200,6 +248,10 @@ function MainAppContent() {
         {activeTab === 'profile' && (
           <ProfileScreen
             onRequireLogin={() => setShowLogin(true)}
+            onLogoutSuccess={() => {
+              setIsGuestMode(false);
+              setActiveTab('home');
+            }}
           />
         )}
       </View>
@@ -242,22 +294,34 @@ function MainAppContent() {
       <LoginModal
         visible={showLogin}
         onClose={() => setShowLogin(false)}
-        onOpenRegister={() => setShowRegister(true)}
-        onOpenForgotPassword={() => setShowForgotPassword(true)}
+        onOpenRegister={() => {
+          setShowLogin(false);
+          setShowRegister(true);
+        }}
+        onOpenForgotPassword={() => {
+          setShowLogin(false);
+          setShowForgotPassword(true);
+        }}
       />
 
       {/* Register Modal */}
       <RegisterModal
         visible={showRegister}
         onClose={() => setShowRegister(false)}
-        onOpenLogin={() => setShowLogin(true)}
+        onOpenLogin={() => {
+          setShowRegister(false);
+          setShowLogin(true);
+        }}
       />
 
       {/* Forgot Password OTP Modal */}
       <ForgotPasswordModal
         visible={showForgotPassword}
         onClose={() => setShowForgotPassword(false)}
-        onOpenLogin={() => setShowLogin(true)}
+        onOpenLogin={() => {
+          setShowForgotPassword(false);
+          setShowLogin(true);
+        }}
       />
 
       {/* In-App APK Force Update Dialog Modal */}

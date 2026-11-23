@@ -7,6 +7,7 @@ import fs from 'fs';
 import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
 import { requireAuth } from '../middleware/auth.js';
+import { authRateLimiter, otpRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
@@ -142,7 +143,7 @@ const AREA_COORDINATES = {
 
 // POST /api/auth/register
 // Worker friendly: email optional for workers (auto-generated from phone), phone login supported
-router.post('/register', uploadMiddleware, async (req, res) => {
+router.post('/register', authRateLimiter, uploadMiddleware, async (req, res) => {
   try {
     let {
       name,
@@ -303,7 +304,7 @@ router.post('/register', uploadMiddleware, async (req, res) => {
 
 // POST /api/auth/login
 // Supports login with either Email OR Phone number (flexible matching)!
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimiter, async (req, res) => {
   try {
     const { identifier, email, phone, password } = req.body;
     const loginKey = (identifier || email || phone || '').trim();
@@ -489,7 +490,7 @@ router.post('/push-token', requireAuth, async (req, res) => {
 
 // POST /api/auth/forgot-password
 // Send OTP to phone number or email
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', otpRateLimiter, async (req, res) => {
   try {
     const { identifier } = req.body;
     const cleanId = (identifier || '').trim();
@@ -527,7 +528,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // POST /api/auth/verify-otp
-router.post('/verify-otp', async (req, res) => {
+router.post('/verify-otp', otpRateLimiter, async (req, res) => {
   try {
     const { identifier, otp } = req.body;
     const cleanId = (identifier || '').trim();
@@ -562,7 +563,7 @@ router.post('/verify-otp', async (req, res) => {
 });
 
 // POST /api/auth/reset-password
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', otpRateLimiter, async (req, res) => {
   try {
     const { identifier, otp, newPassword } = req.body;
     const cleanId = (identifier || '').trim();

@@ -16,6 +16,12 @@ export const requireAuth = async (req, res, next) => {
       return res.status(401).json({ message: 'User account not found.' });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({ 
+        message: 'আপনার অ্যাকাউন্টটি স্থগিত বা ব্লক করা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।' 
+      });
+    }
+
     req.user = user;
     next();
   } catch (err) {
@@ -65,7 +71,7 @@ export const optionalAuth = async (req, res, next) => {
       const token = authHeader.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mistri_q_super_secret_jwt_key_2026_secure');
       const user = await User.findById(decoded.id).select('-password');
-      if (user) req.user = user;
+      if (user && !user.isBlocked) req.user = user;
     }
   } catch (e) {
     // ignore optional token failure

@@ -23,7 +23,7 @@ const sanitizeEmail = (em) => {
   return lower.endsWith('@mistriq.worker') || lower.endsWith('@mistriq.com') ? '' : em;
 };
 
-export default function ProfileScreen({ onRequireLogin }) {
+export default function ProfileScreen({ onRequireLogin, onLogoutSuccess }) {
   const {
     user,
     mistriProfile,
@@ -236,6 +236,28 @@ export default function ProfileScreen({ onRequireLogin }) {
     }
   };
 
+  const handleLogoutPress = () => {
+    Alert.alert(
+      'লগআউট নিশ্চিতকরণ',
+      'আপনি কি নিশ্চিতভাবে আপনার অ্যাকাউন্ট থেকে লগআউট করতে চান?',
+      [
+        { text: 'বাতিল', style: 'cancel' },
+        {
+          text: 'হ্যাঁ, লগআউট',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await logout();
+              if (onLogoutSuccess) onLogoutSuccess();
+            } catch (err) {
+              console.error('Logout error:', err);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const handleDeleteAccountPress = () => {
     Alert.alert(
       'অ্যাকাউন্ট মুছে ফেলা',
@@ -248,6 +270,7 @@ export default function ProfileScreen({ onRequireLogin }) {
           onPress: async () => {
             try {
               await deleteAccount();
+              if (onLogoutSuccess) onLogoutSuccess();
               Alert.alert('মুছে ফেলা হয়েছে', 'আপনার অ্যাকাউন্ট সফলভাবে মুছে ফেলা হয়েছে।');
             } catch (err) {
               Alert.alert('ব্যর্থ', err.message || 'অ্যাকাউন্ট মোছা যায়নি।');
@@ -613,7 +636,7 @@ export default function ProfileScreen({ onRequireLogin }) {
 
       {/* 5. Account Actions */}
       <View style={styles.actionsCard}>
-        <TouchableOpacity style={styles.logoutBtn} onPress={logout} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogoutPress} activeOpacity={0.8}>
           <AppIcon name="log-out-outline" size={18} color="#475569" />
           <Text style={styles.logoutBtnText}>লগআউট করুন</Text>
         </TouchableOpacity>
