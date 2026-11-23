@@ -17,6 +17,12 @@ import { THEME, CATEGORIES } from '../config';
 import { formatTaka, getCategoryLabel } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
 
+const sanitizeEmail = (em) => {
+  if (!em) return '';
+  const lower = em.toLowerCase().trim();
+  return lower.endsWith('@mistriq.worker') || lower.endsWith('@mistriq.com') ? '' : em;
+};
+
 export default function ProfileScreen({ onRequireLogin }) {
   const {
     user,
@@ -32,7 +38,7 @@ export default function ProfileScreen({ onRequireLogin }) {
   // State for Editing
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [email, setEmail] = useState(user?.email || '');
+  const [email, setEmail] = useState(sanitizeEmail(user?.email));
   const [avatarUri, setAvatarUri] = useState(user?.avatar || mistriProfile?.avatar || '');
 
   // NID Verification fields
@@ -57,7 +63,9 @@ export default function ProfileScreen({ onRequireLogin }) {
     if (user) {
       setName(user.name || '');
       setPhone(user.phone || '');
-      setEmail(user.email || '');
+      const rawEm = user.email || '';
+      const isDemo = rawEm.toLowerCase().endsWith('@mistriq.worker') || rawEm.toLowerCase().endsWith('@mistriq.com');
+      setEmail(isDemo ? '' : rawEm);
       if (user.avatar) setAvatarUri(user.avatar);
       if (user.nidNumber) setNidNumber(user.nidNumber);
       if (user.nidFrontImage) setNidFrontImage(user.nidFrontImage);
@@ -278,7 +286,7 @@ export default function ProfileScreen({ onRequireLogin }) {
             <Text style={styles.heroName} numberOfLines={1}>
               {name || user.name || 'ব্যবহারকারী'}
             </Text>
-            {(user?.isVerified || mistriProfile?.isVerified) ? (
+            {((user?.isVerified || mistriProfile?.isVerified) && Boolean(nidNumber && nidNumber.trim())) ? (
               <View style={styles.verifiedBadge}>
                 <AppIcon name="checkmark-circle" size={13} color={THEME.primary} />
                 <Text style={styles.verifiedText}>ভেরিফাইড ✅</Text>
@@ -287,14 +295,16 @@ export default function ProfileScreen({ onRequireLogin }) {
               <View style={[styles.verifiedBadge, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
                 <AppIcon name="time-outline" size={12} color="#b45309" />
                 <Text style={[styles.verifiedText, { color: '#b45309' }]}>
-                  {user?.nidNumber || user?.nidFrontImage ? 'যাচাই প্রক্রিয়াধীন' : 'অযাচাইকৃত'}
+                  {nidNumber && nidNumber.trim() ? 'যাচাই প্রক্রিয়াধীন' : 'অযাচাইকৃত (NID নেই)'}
                 </Text>
               </View>
             )}
           </View>
 
           <Text style={styles.heroPhone}>{phone || user.phone || 'মোবাইল নম্বর যুক্ত নেই'}</Text>
-          {email ? <Text style={styles.heroEmail} numberOfLines={1}>{email}</Text> : null}
+          {email && !email.toLowerCase().endsWith('@mistriq.worker') && !email.toLowerCase().endsWith('@mistriq.com') ? (
+            <Text style={styles.heroEmail} numberOfLines={1}>{email}</Text>
+          ) : null}
 
           <View style={styles.rolePill}>
             <AppIcon
@@ -494,14 +504,14 @@ export default function ProfileScreen({ onRequireLogin }) {
             <Text style={styles.nidSectionTitle}>জাতীয় পরিচয়পত্র (NID) ভেরিফিকেশন (ঐচ্ছিক)</Text>
           </View>
 
-          {user?.isVerified || mistriProfile?.isVerified ? (
+          {((user?.isVerified || mistriProfile?.isVerified) && Boolean(nidNumber && nidNumber.trim())) ? (
             <View style={styles.verifiedBanner}>
               <AppIcon name="checkmark-circle" size={16} color="#059669" />
               <Text style={styles.verifiedBannerText}>
                 আপনার NID সফলভাবে যাচাই ও অনুমোদিত হয়েছে। ভেরিফাইড ব্যাজ সক্রিয়!
               </Text>
             </View>
-          ) : user?.nidNumber || user?.nidFrontImage ? (
+          ) : nidNumber && nidNumber.trim() ? (
             <View style={styles.pendingBanner}>
               <AppIcon name="time" size={16} color="#d97706" />
               <Text style={styles.pendingBannerText}>

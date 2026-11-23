@@ -64,7 +64,7 @@ export default function MistriCard({ mistri, onHireClick, onViewDetails }) {
             className="avatar-img" 
             onError={(e) => { e.target.src = defaultAvatar; }}
           />
-          {isVerified && (
+          {isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
             <div className="verified-badge-mini" title="যাচাইকৃত কারিগর">
               <CheckCircle size={13} />
             </div>

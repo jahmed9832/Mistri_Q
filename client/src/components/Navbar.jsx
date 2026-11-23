@@ -229,7 +229,9 @@ export default function Navbar({
                   <div className="profile-dropdown-menu">
                     <div className="profile-dropdown-header">
                       <div className="dropdown-user-name">{user.name}</div>
-                      <div className="dropdown-user-detail">{user.phone || user.email}</div>
+                      <div className="dropdown-user-detail">
+                        {user.phone || (user.email && !user.email.includes('@mistriq.') ? user.email : '')}
+                      </div>
                     </div>
 
                     <button 

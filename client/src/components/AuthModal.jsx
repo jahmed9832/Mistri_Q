@@ -226,8 +226,8 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
       formData.append('password', password);
       formData.append('role', role);
 
-      // Email is optional for workers!
-      if (email && email.trim()) {
+      // Email is optional! Never append demo worker/com email
+      if (email && email.trim() && !email.toLowerCase().includes('@mistriq.')) {
         formData.append('email', email.trim());
       }
 

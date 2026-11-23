@@ -4,6 +4,7 @@ import { Hire } from '../models/Hire.js';
 import { User } from '../models/User.js';
 import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { sanitizeMistriProfile } from './authRoutes.js';
 
 const router = express.Router();
 
@@ -488,7 +489,7 @@ router.get('/', async (req, res) => {
       return (b.rating || 0) - (a.rating || 0);
     });
 
-    res.json(mistris);
+    res.json(mistris.map((m) => sanitizeMistriProfile(m)));
   } catch (error) {
     console.error('Fetch mistris error:', error);
     res.status(500).json({ message: 'Failed to fetch mistris list.' });
@@ -966,7 +967,7 @@ router.get('/:id', async (req, res) => {
     if (!mistri) {
       return res.status(404).json({ message: 'Mistri not found.' });
     }
-    res.json(mistri);
+    res.json(sanitizeMistriProfile(mistri));
   } catch (error) {
     res.status(500).json({ message: 'Error retrieving profile.' });
   }

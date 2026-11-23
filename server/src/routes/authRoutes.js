@@ -59,6 +59,49 @@ export const normalizeBdPhone = (phoneStr) => {
   return null;
 };
 
+// Sanitizes user document: removes demo emails and guarantees isVerified is strictly false if no NID
+export const sanitizeUser = (u) => {
+  if (!u) return null;
+  const rawEmail = u.email || '';
+  const isDemo =
+    rawEmail.toLowerCase().endsWith('@mistriq.worker') ||
+    rawEmail.toLowerCase().endsWith('@mistriq.com') ||
+    rawEmail.toLowerCase().endsWith('.internal');
+  const cleanEmail = isDemo ? '' : rawEmail;
+  const hasNid = Boolean(u.nidNumber && String(u.nidNumber).trim());
+
+  return {
+    id: u._id || u.id,
+    _id: u._id || u.id,
+    name: u.name,
+    email: cleanEmail,
+    phone: u.phone,
+    role: u.role,
+    avatar: u.avatar || '',
+    isBlocked: Boolean(u.isBlocked),
+    // Strictly require BOTH isVerified: true AND an actual NID number
+    isVerified: Boolean(u.isVerified && hasNid),
+    nidNumber: u.nidNumber || '',
+    nidFrontImage: u.nidFrontImage || '',
+    nidBackImage: u.nidBackImage || '',
+    nidSubmittedAt: u.nidSubmittedAt || null,
+    verifiedAt: u.verifiedAt || null,
+    createdAt: u.createdAt || null,
+    agentDetails: u.agentDetails,
+  };
+};
+
+// Sanitizes mistri profile: ensures isVerified is strictly false if no NID
+export const sanitizeMistriProfile = (p) => {
+  if (!p) return null;
+  const hasNid = Boolean(p.nidNumber && String(p.nidNumber).trim());
+  const obj = p.toObject ? p.toObject() : { ...p };
+  return {
+    ...obj,
+    isVerified: Boolean(p.isVerified && hasNid),
+  };
+};
+
 // Flexible user lookup by email OR phone (matches 017..., +88017..., etc.)
 export const findUserByIdentifier = async (identifier) => {
   const cleanId = (identifier || '').trim();
@@ -66,10 +109,11 @@ export const findUserByIdentifier = async (identifier) => {
   const cleanDigits = cleanId.replace(/\D/g, '');
   const last10Digits = cleanDigits.length >= 10 ? cleanDigits.slice(-10) : null;
 
-  const conditions = [
-    { email: cleanId.toLowerCase() },
-    { phone: cleanId },
-  ];
+  const conditions = [];
+  if (cleanId.includes('@')) {
+    conditions.push({ email: cleanId.toLowerCase() });
+  }
+  conditions.push({ phone: cleanId });
   const normalized = normalizeBdPhone(cleanId);
   if (normalized) {
     conditions.push({ phone: normalized });
@@ -149,12 +193,11 @@ router.post('/register', uploadMiddleware, async (req, res) => {
       });
     }
 
-    // If no email provided for worker/customer, generate clean identifier
-    if (!email || !email.trim()) {
-      email = `${normalizedPhone}@mistriq.worker`;
-    } else {
-      email = email.toLowerCase().trim();
-      const existingEmail = await User.findOne({ email });
+    // If no email provided for worker/customer, do NOT generate a fake email!
+    let cleanEmail = undefined;
+    if (email && email.trim() && !email.toLowerCase().endsWith('@mistriq.worker') && !email.toLowerCase().endsWith('@mistriq.com')) {
+      cleanEmail = email.toLowerCase().trim();
+      const existingEmail = await User.findOne({ email: cleanEmail });
       if (existingEmail) {
         return res.status(400).json({ message: 'এই ইমেইল দিয়ে ইতিপূর্বে অ্যাকাউন্ট খোলা হয়েছে।' });
       }
@@ -174,7 +217,7 @@ router.post('/register', uploadMiddleware, async (req, res) => {
 
     const user = await User.create({
       name: name.trim(),
-      email,
+      email: cleanEmail,
       phone: normalizedPhone,
       password: hashedPassword,
       role: validRole,
@@ -249,19 +292,8 @@ router.post('/register', uploadMiddleware, async (req, res) => {
     return res.status(201).json({
       message: 'অভিনন্দন! আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        avatar: user.avatar,
-        isVerified: user.isVerified,
-        nidNumber: user.nidNumber,
-        nidFrontImage: user.nidFrontImage,
-        nidBackImage: user.nidBackImage,
-      },
-      mistriProfile: profile,
+      user: sanitizeUser(user),
+      mistriProfile: sanitizeMistriProfile(profile),
     });
   } catch (error) {
     console.error('Register error:', error);
@@ -305,21 +337,8 @@ router.post('/login', async (req, res) => {
     return res.json({
       message: 'লগইন সফল হয়েছে!',
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        avatar: user.avatar,
-        isBlocked: user.isBlocked,
-        isVerified: user.isVerified,
-        nidNumber: user.nidNumber,
-        nidFrontImage: user.nidFrontImage,
-        nidBackImage: user.nidBackImage,
-        agentDetails: user.agentDetails,
-      },
-      mistriProfile,
+      user: sanitizeUser(user),
+      mistriProfile: sanitizeMistriProfile(mistriProfile),
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -336,22 +355,8 @@ router.get('/me', requireAuth, async (req, res) => {
     }
 
     return res.json({
-      user: {
-        id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        phone: req.user.phone,
-        role: req.user.role,
-        avatar: req.user.avatar,
-        isBlocked: req.user.isBlocked,
-        isVerified: req.user.isVerified,
-        nidNumber: req.user.nidNumber,
-        nidFrontImage: req.user.nidFrontImage,
-        nidBackImage: req.user.nidBackImage,
-        nidSubmittedAt: req.user.nidSubmittedAt,
-        agentDetails: req.user.agentDetails,
-      },
-      mistriProfile,
+      user: sanitizeUser(req.user),
+      mistriProfile: sanitizeMistriProfile(mistriProfile),
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch user profile.' });
@@ -364,6 +369,7 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
     const {
       name,
       phone,
+      email,
       avatarUrl,
       teamSize,
       coverageArea,
@@ -378,6 +384,19 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
     }
 
     if (name) user.name = name.trim();
+
+    if (email !== undefined) {
+      const cleanEm = (email || '').trim().toLowerCase();
+      if (!cleanEm || cleanEm.endsWith('@mistriq.worker') || cleanEm.endsWith('@mistriq.com')) {
+        user.email = undefined;
+      } else {
+        const existing = await User.findOne({ email: cleanEm, _id: { $ne: user._id } });
+        if (existing) {
+          return res.status(400).json({ message: 'এই ইমেইলটি অন্য একটি অ্যাকাউন্টে ব্যবহার করা হচ্ছে।' });
+        }
+        user.email = cleanEm;
+      }
+    }
 
     if (phone) {
       const normalizedPhone = normalizeBdPhone(phone);
@@ -445,21 +464,8 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
 
     res.json({
       message: 'প্রোফাইল সফলভাবে আপডেট হয়েছে!',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        avatar: user.avatar,
-        isBlocked: user.isBlocked,
-        isVerified: user.isVerified,
-        nidNumber: user.nidNumber,
-        nidFrontImage: user.nidFrontImage,
-        nidBackImage: user.nidBackImage,
-        agentDetails: user.agentDetails,
-      },
-      mistriProfile: updatedProfile,
+      user: sanitizeUser(user),
+      mistriProfile: sanitizeMistriProfile(updatedProfile),
     });
   } catch (error) {
     console.error('Update profile error:', error);

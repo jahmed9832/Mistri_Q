@@ -22,7 +22,7 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
               <AppIcon name="person" size={28} color="#94a3b8" />
             </View>
           )}
-          {mistri.isVerified && (
+          {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
             <View style={styles.verifiedBadge}>
               <AppIcon name="checkmark" size={10} color="#fff" />
             </View>

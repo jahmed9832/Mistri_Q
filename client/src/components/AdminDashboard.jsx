@@ -935,18 +935,29 @@ export default function AdminDashboard({ onClose, user }) {
                       <td>★ {m.rating}</td>
                       <td>
                         <button
-                          className={`btn-toggle-verify ${m.isVerified ? 'verified' : 'unverified'}`}
-                          onClick={() => handleToggleVerify(m._id)}
+                          className={`btn-toggle-verify ${m.isVerified && m.nidNumber ? 'verified' : 'unverified'}`}
+                          onClick={() => {
+                            if (!m.isVerified && (!m.nidNumber || !m.nidNumber.trim())) {
+                              alert('সতর্কতা: এই কারিগরের কোনো NID নম্বর জমা নেই। NID ছাড়া ভেরিফাই করা সম্ভব নয়।');
+                              return;
+                            }
+                            handleToggleVerify(m._id);
+                          }}
+                          style={{
+                            cursor: !m.nidNumber && !m.isVerified ? 'not-allowed' : 'pointer',
+                            opacity: !m.nidNumber && !m.isVerified ? 0.65 : 1,
+                          }}
+                          title={!m.nidNumber ? 'NID নেই - ভেরিফাই করা যাবে না' : undefined}
                         >
-                          {m.isVerified ? (
+                          {m.isVerified && m.nidNumber ? (
                             <>
                               <CheckCircle size={14} />
-                              <span>ভেরিফায়েড</span>
+                              <span>ভেরিফায়েড ✅</span>
                             </>
                           ) : (
                             <>
                               <AlertTriangle size={14} />
-                              <span>অননুমোদিত</span>
+                              <span>{m.nidNumber ? 'NID পেন্ডিং' : 'অযাচাইকৃত (NID নেই)'}</span>
                             </>
                           )}
                         </button>
@@ -1061,27 +1072,27 @@ export default function AdminDashboard({ onClose, user }) {
                           </a>
                         </td>
                         <td className="text-muted">
-                          {u.email ? (
+                          {u.email && !u.email.includes('@mistriq.') ? (
                             <a href={`mailto:${u.email}`} className="user-email-link">
                               ✉️ {u.email}
                             </a>
                           ) : (
-                            <span className="text-dim">—</span>
+                            <span className="text-dim">ইমেইল নেই</span>
                           )}
                         </td>
                         <td>
-                          {u.isVerified ? (
+                          {u.isVerified && Boolean(u.nidNumber && u.nidNumber.trim()) ? (
                             <span className="badge badge-success" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                               <CheckCircle size={12} />
                               <span>ভেরিফাইড ✅</span>
                             </span>
-                          ) : (u.nidNumber || u.nidFrontImage) ? (
+                          ) : (u.nidNumber && u.nidNumber.trim()) ? (
                             <span className="badge badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                               <ShieldCheck size={12} />
                               <span>NID জমা আছে</span>
                             </span>
                           ) : (
-                            <span className="text-dim">অযাচাইকৃত</span>
+                            <span className="text-dim">অযাচাইকৃত (NID নেই)</span>
                           )}
                           {u.nidNumber && (
                             <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 2 }}>
@@ -1131,9 +1142,15 @@ export default function AdminDashboard({ onClose, user }) {
                               <>
                                 <button
                                   type="button"
-                                  className={`btn-action-verify ${u.isVerified ? 'is-verified' : ''}`}
-                                  onClick={() => handleToggleVerifyUser(u._id)}
-                                  title={u.isVerified ? 'ভেরিফিকেশন প্রত্যাহার করুন' : 'NID অনুমোদন ও ভেরিফাই করুন'}
+                                  className={`btn-action-verify ${u.isVerified && u.nidNumber ? 'is-verified' : ''}`}
+                                  onClick={() => {
+                                    if (!u.isVerified && (!u.nidNumber || !u.nidNumber.trim())) {
+                                      alert('সতর্কতা: এই অ্যাকাউন্টের কোনো NID নম্বর জমা নেই। NID নম্বর ছাড়া অ্যাকাউন্ট ভেরিফাই করা সম্ভব নয়।');
+                                      return;
+                                    }
+                                    handleToggleVerifyUser(u._id);
+                                  }}
+                                  title={!u.nidNumber ? 'NID নেই - ভেরিফাই করা যাবে না' : u.isVerified ? 'ভেরিফিকেশন প্রত্যাহার করুন' : 'NID অনুমোদন ও ভেরিফাই করুন'}
                                   style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -1143,14 +1160,15 @@ export default function AdminDashboard({ onClose, user }) {
                                     fontSize: '0.75rem',
                                     fontWeight: 600,
                                     border: '1px solid',
-                                    cursor: 'pointer',
-                                    backgroundColor: u.isVerified ? '#dcfce7' : '#f1f5f9',
-                                    color: u.isVerified ? '#15803d' : '#475569',
-                                    borderColor: u.isVerified ? '#86efac' : '#cbd5e1',
+                                    cursor: !u.nidNumber && !u.isVerified ? 'not-allowed' : 'pointer',
+                                    opacity: !u.nidNumber && !u.isVerified ? 0.6 : 1,
+                                    backgroundColor: u.isVerified && u.nidNumber ? '#dcfce7' : '#f1f5f9',
+                                    color: u.isVerified && u.nidNumber ? '#15803d' : '#475569',
+                                    borderColor: u.isVerified && u.nidNumber ? '#86efac' : '#cbd5e1',
                                   }}
                                 >
                                   <ShieldCheck size={13} />
-                                  <span>{u.isVerified ? 'ভেরিফাইড' : 'ভেরিফাই'}</span>
+                                  <span>{u.isVerified && u.nidNumber ? 'ভেরিফাইড' : 'ভেরিফাই'}</span>
                                 </button>
                                 <button
                                   type="button"

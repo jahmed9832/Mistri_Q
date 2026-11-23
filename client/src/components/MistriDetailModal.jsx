@@ -64,7 +64,7 @@ export default function MistriDetailModal({ mistri, onClose, onHireClick }) {
             <div className="detail-hero-info">
               <div className="badge-line">
                 <span className="badge badge-primary">{categoryBnMap[mistri.category] || mistri.category}</span>
-                {mistri.isVerified && (
+                {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
                   <span className="badge badge-success">
                     <ShieldCheck size={12} />
                     যাচাইকৃত পেশাদার কারিগর

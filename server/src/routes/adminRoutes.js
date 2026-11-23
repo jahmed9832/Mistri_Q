@@ -6,6 +6,7 @@ import { SystemConfig } from '../models/SystemConfig.js';
 import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { sendPushNotification } from '../services/pushNotificationService.js';
+import { sanitizeUser, sanitizeMistriProfile } from './authRoutes.js';
 
 const router = express.Router();
 
@@ -178,8 +179,8 @@ router.delete('/hires/:id', async (req, res) => {
 // GET /api/admin/users
 router.get('/users', async (req, res) => {
   try {
-    const users = await User.find().select('-password').sort({ createdAt: -1 });
-    res.json(users);
+    const users = await User.find().select('-password').sort({ createdAt: -1 }).lean();
+    res.json(users.map((u) => sanitizeUser(u)));
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch users.' });
   }
@@ -243,8 +244,8 @@ router.delete('/users/:id', async (req, res) => {
 // GET /api/admin/mistris
 router.get('/mistris', async (req, res) => {
   try {
-    const mistris = await MistriProfile.find().sort({ createdAt: -1 });
-    res.json(mistris);
+    const mistris = await MistriProfile.find().sort({ createdAt: -1 }).lean();
+    res.json(mistris.map((m) => sanitizeMistriProfile(m)));
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch mistris list.' });
   }
@@ -337,6 +338,13 @@ router.patch('/users/:id/toggle-verify', async (req, res) => {
       return res.status(404).json({ message: 'ব্যবহারকারী পাওয়া যায়নি।' });
     }
 
+    // Gating: Cannot verify without NID number!
+    if (!user.isVerified && (!user.nidNumber || !String(user.nidNumber).trim())) {
+      return res.status(400).json({
+        message: 'ব্যবহারকারীর কোনো NID নম্বর নেই। NID নম্বর ছাড়া অ্যাকাউন্ট ভেরিফাই করা সম্ভব নয়।',
+      });
+    }
+
     user.isVerified = !user.isVerified;
     if (user.isVerified) {
       user.verifiedAt = new Date();
@@ -353,18 +361,7 @@ router.patch('/users/:id/toggle-verify', async (req, res) => {
 
     res.json({
       message: user.isVerified ? 'অ্যাকাউন্ট সফলভাবে ভেরিফাই করা হয়েছে।' : 'ভেরিফিকেশন প্রত্যাহার করা হয়েছে।',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        isVerified: user.isVerified,
-        nidNumber: user.nidNumber,
-        nidFrontImage: user.nidFrontImage,
-        nidBackImage: user.nidBackImage,
-        verifiedAt: user.verifiedAt,
-      },
+      user: sanitizeUser(user),
     });
   } catch (error) {
     console.error('Toggle verify user error:', error);
@@ -379,6 +376,14 @@ router.patch('/mistris/:id/toggle-verify', async (req, res) => {
     if (!mistri) {
       return res.status(404).json({ message: 'Mistri not found.' });
     }
+
+    // Gating: Cannot verify without NID number!
+    if (!mistri.isVerified && (!mistri.nidNumber || !String(mistri.nidNumber).trim())) {
+      return res.status(400).json({
+        message: 'কারিগর বা সর্দারের কোনো NID নম্বর নেই। NID ছাড়া ভেরিফাই করা সম্ভব নয়।',
+      });
+    }
+
     mistri.isVerified = !mistri.isVerified;
     await mistri.save();
 
@@ -390,7 +395,7 @@ router.patch('/mistris/:id/toggle-verify', async (req, res) => {
       });
     }
 
-    res.json({ message: 'Verification status updated.', mistri });
+    res.json({ message: 'Verification status updated.', mistri: sanitizeMistriProfile(mistri) });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update verification.' });
   }

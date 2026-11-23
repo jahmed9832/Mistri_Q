@@ -143,7 +143,7 @@ export default function MistriDetailModal({
               <View style={styles.heroText}>
                 <View style={styles.nameRow}>
                   <Text style={styles.heroName}>{mistri.name}</Text>
-                  {mistri.isVerified && (
+                  {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
                     <AppIcon name="checkmark-circle" size={18} color="#10b981" />
                   )}
                 </View>

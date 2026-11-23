@@ -313,7 +313,7 @@ export async function seedDatabase() {
           reviewCount: item.reviewCount,
           totalHires: item.totalHires,
           avatar: item.avatar,
-          isVerified: true,
+          isVerified: false,
           isAvailable: true,
         });
         console.log(`[Seed] Created profile for: ${item.name} (${item.category})`);
@@ -340,6 +340,27 @@ export async function seedDatabase() {
         }
       }
     }
+
+    // Database Migration & Integrity Cleanup:
+    // 1. Any account without NID number must NEVER be verified
+    await User.updateMany(
+      {
+        $or: [{ nidNumber: { $exists: false } }, { nidNumber: '' }, { nidNumber: null }],
+      },
+      { isVerified: false }
+    );
+    await MistriProfile.updateMany(
+      {
+        $or: [{ nidNumber: { $exists: false } }, { nidNumber: '' }, { nidNumber: null }],
+      },
+      { isVerified: false }
+    );
+
+    // 2. Remove fake demo worker/com emails from accounts
+    await User.updateMany(
+      { email: { $regex: /@mistriq\.(worker|com)$/i } },
+      { $unset: { email: 1 } }
+    );
 
     console.log('[Seed] Mistri_Q database sync completed successfully!');
   } catch (error) {
