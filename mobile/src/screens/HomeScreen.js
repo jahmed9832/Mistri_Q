@@ -113,15 +113,41 @@ export default function HomeScreen({
   // Client Feed: Live available workers
   const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
   const [showRateCardModal, setShowRateCardModal] = useState(false);
+  const [marketRates, setMarketRates] = useState([]);
+
+  const DEFAULT_MARKET_RATES = [
+    { trade: 'রাজ মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
+    { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
+    { trade: 'ইলেকট্রিশিয়ান', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
+    { trade: 'কাঠ মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
+    { trade: 'রঙ মিস্ত্রি', avg: 'গড় ৮০০ ৳ / দিন', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
+    { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', avg: 'গড় ৮০০ ৳ / কাজ', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল, মেরামত' },
+    { trade: 'টাইলস ও মার্বেল মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
+    { trade: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,১০০ ৳', type: 'প্রতি দিন', sub: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
+    { trade: 'দিনমজুর ও নির্মাণ সহকারী', avg: 'গড় ৬৫০ ৳ / দিন', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
+    { trade: 'গাড়ি ও মোটর মেকানিক', avg: 'গড় ৭৫০ ৳ / কাজ', rate: '৫০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেক' },
+  ];
 
   // Load initial data
   useEffect(() => {
+    fetchMarketRates();
     if (isWorker) {
       fetchMyAvailabilityPosts();
     } else {
       fetchAvailableWorkersFeed();
     }
   }, [isWorker]);
+
+  const fetchMarketRates = async () => {
+    try {
+      const data = await apiRequest('/api/mistris/market-rates');
+      if (Array.isArray(data) && data.length > 0) {
+        setMarketRates(data);
+      }
+    } catch (e) {
+      // fallback to default
+    }
+  };
 
   const fetchMyAvailabilityPosts = async () => {
     try {
@@ -1025,24 +1051,20 @@ export default function HomeScreen({
               nestedScrollEnabled={true}
               keyboardShouldPersistTaps="handled"
             >
-              {[
-                { trade: 'রাজ মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
-                { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
-                { trade: 'ইলেকট্রিশিয়ান', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
-                { trade: 'কাঠ মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
-                { trade: 'রঙ মিস্ত্রি', avg: 'গড় ৮০০ ৳ / দিন', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
-                { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', avg: 'গড় ৮০০ ৳ / কাজ', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল, মেরামত' },
-                { trade: 'টাইলস ও মার্বেল মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
-                { trade: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,১০০ ৳', type: 'প্রতি দিন', sub: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
-                { trade: 'দিনমজুর ও নির্মাণ সহকারী', avg: 'গড় ৬৫০ ৳ / দিন', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
-                { trade: 'গাড়ি ও মোটর মেকানিক', avg: 'গড় ৭৫০ ৳ / কাজ', rate: '৫০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেক' },
-              ].map((item, idx) => (
+              {(marketRates.length > 0 ? marketRates : DEFAULT_MARKET_RATES).map((item, idx) => (
                 <View key={idx} style={styles.rateCardItem}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
                     <Text style={styles.rateCardTrade}>{item.trade}</Text>
                     <Text style={styles.rateCardSub}>{item.sub}</Text>
-                    <View style={styles.avgBadgePill}>
-                      <Text style={styles.avgBadgeText}>{item.avg}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                      <View style={styles.avgBadgePill}>
+                        <Text style={styles.avgBadgeText}>{item.avg}</Text>
+                      </View>
+                      {item.isRealtime && item.count > 0 ? (
+                        <View style={styles.realtimeBadgePill}>
+                          <Text style={styles.realtimeBadgeText}>🟢 {item.count} জন কারিগরের মজুরির গড়</Text>
+                        </View>
+                      ) : null}
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -1911,12 +1933,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
-    marginTop: 5,
   },
   avgBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
     color: '#047857',
+  },
+  realtimeBadgePill: {
+    backgroundColor: '#eff6ff',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  realtimeBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#1d4ed8',
   },
   rateCardPillBtn: {
     flexDirection: 'row',

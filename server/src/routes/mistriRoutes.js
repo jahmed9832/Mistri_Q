@@ -271,6 +271,73 @@ router.get('/categories', async (req, res) => {
   }
 });
 
+// GET /api/mistris/market-rates (Dynamic real-time average rates calculated from actual registered mistris)
+router.get('/market-rates', async (req, res) => {
+  try {
+    const BENCHMARK_RATES = [
+      { trade: 'Raj Mistri', label: 'রাজ মিস্ত্রি', fallbackAvg: 900, fallbackMin: 800, fallbackMax: 1000, type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
+      { trade: 'Pipe Mistri', label: 'প্লাম্বার (পাইপ মিস্ত্রি)', fallbackAvg: 650, fallbackMin: 500, fallbackMax: 800, type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
+      { trade: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', fallbackAvg: 650, fallbackMin: 500, fallbackMax: 800, type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
+      { trade: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', fallbackAvg: 1000, fallbackMin: 800, fallbackMax: 1200, type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
+      { trade: 'Painter Mistri', label: 'রঙ মিস্ত্রি', fallbackAvg: 800, fallbackMin: 700, fallbackMax: 900, type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
+      { trade: 'AC Mistri', label: 'এসি ও ফ্রিজ টেকনিশিয়ান', fallbackAvg: 800, fallbackMin: 600, fallbackMax: 1000, type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল, মেরামত' },
+      { trade: 'Tiles & Marble Mistri', label: 'টাইলস ও মার্বেল মিস্ত্রি', fallbackAvg: 1000, fallbackMin: 800, fallbackMax: 1200, type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
+      { trade: 'Welder / Iron Mistri', label: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', fallbackAvg: 900, fallbackMin: 800, fallbackMax: 1100, type: 'প্রতি দিন', sub: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
+      { trade: 'Day Labour', label: 'দিনমজুর ও নির্মাণ সহকারী', fallbackAvg: 650, fallbackMin: 600, fallbackMax: 750, type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
+      { trade: 'Car Mechanic', label: 'গাড়ি ও মোটর মেকানিক', fallbackAvg: 750, fallbackMin: 500, fallbackMax: 1000, type: 'প্রতি সার্ভিস', sub: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেক' },
+    ];
+
+    const stats = await MistriProfile.aggregate([
+      { $match: { dailyRate: { $gt: 0 } } },
+      {
+        $group: {
+          _id: '$category',
+          count: { $sum: 1 },
+          avgDailyRate: { $avg: '$dailyRate' },
+          minDailyRate: { $min: '$dailyRate' },
+          maxDailyRate: { $max: '$dailyRate' },
+        },
+      },
+    ]);
+
+    const statsMap = {};
+    stats.forEach((s) => {
+      statsMap[s._id] = s;
+    });
+
+    const rates = BENCHMARK_RATES.map((b) => {
+      const stat = statsMap[b.trade];
+      if (stat && stat.count > 0 && stat.avgDailyRate > 0) {
+        const roundedAvg = Math.round(stat.avgDailyRate / 10) * 10;
+        return {
+          trade: b.label,
+          avg: `গড় ${roundedAvg} ৳`,
+          rate: `${stat.minDailyRate || b.fallbackMin} - ${stat.maxDailyRate || b.fallbackMax} ৳`,
+          type: b.type,
+          sub: b.sub,
+          isRealtime: true,
+          count: stat.count,
+        };
+      }
+
+      return {
+        trade: b.label,
+        avg: `গড় ${b.fallbackAvg} ৳`,
+        rate: `${b.fallbackMin} - ${b.fallbackMax} ৳`,
+        type: b.type,
+        sub: b.sub,
+        isRealtime: false,
+        count: 0,
+      };
+    });
+
+    res.json(rates);
+  } catch (error) {
+    console.error('Market rates error:', error);
+    res.status(500).json({ message: 'Failed to fetch market rates.' });
+  }
+});
+
 // GET /api/mistris
 // Filters: category, search, minPrice, maxPrice, userLat, userLng, maxDistanceKm, date, shift, area, sort
 router.get('/', async (req, res) => {
