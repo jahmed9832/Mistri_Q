@@ -7,6 +7,11 @@ const SystemConfigSchema = new mongoose.Schema(
     helpline: { type: String, default: '01406791944' },
     websiteUrl: { type: String, default: 'https://mistriq.vercel.app' },
     announcement: { type: String, default: '' },
+    latestAppVersion: { type: String, default: '1.0.0' },
+    minRequiredVersion: { type: String, default: '1.0.0' },
+    apkDownloadUrl: { type: String, default: 'https://mistriq-ten.vercel.app' },
+    appReleaseNotes: { type: String, default: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।' },
+    forceUpdate: { type: Boolean, default: true },
     updatedBy: { type: String, default: 'Super Admin' },
   },
   { timestamps: true }

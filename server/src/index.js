@@ -72,14 +72,25 @@ app.get('/api/config', async (req, res) => {
 });
 
 // App version & In-App APK update checker (For direct download outside Play Store)
-app.get('/api/app-version', (req, res) => {
-  res.json({
-    latestVersion: '1.0.0',
-    minRequiredVersion: '1.0.0',
-    apkUrl: 'https://mistriq.vercel.app/download/Mistri_Q_latest.apk',
-    releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড ও বুকিং ট্র্যাকিং সুবিধা।',
-    forceUpdate: false,
-  });
+app.get('/api/app-version', async (req, res) => {
+  try {
+    const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
+    res.json({
+      latestVersion: config?.latestAppVersion || '1.0.0',
+      minRequiredVersion: config?.minRequiredVersion || '1.0.0',
+      apkUrl: config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app',
+      releaseNotes: config?.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
+      forceUpdate: config?.forceUpdate !== undefined ? config.forceUpdate : true,
+    });
+  } catch (err) {
+    res.json({
+      latestVersion: '1.0.0',
+      minRequiredVersion: '1.0.0',
+      apkUrl: 'https://mistriq-ten.vercel.app',
+      releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
+      forceUpdate: true,
+    });
+  }
 });
 
 // Health check

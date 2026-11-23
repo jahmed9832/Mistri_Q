@@ -362,10 +362,20 @@ router.get('/config', async (req, res) => {
   }
 });
 
-// PUT /api/admin/config (Admin updates API URL, website URL, helpline)
+// PUT /api/admin/config (Admin updates API URL, website URL, helpline, App Update Settings)
 router.put('/config', async (req, res) => {
   try {
-    const { apiUrl, websiteUrl, helpline, announcement } = req.body;
+    const { 
+      apiUrl, 
+      websiteUrl, 
+      helpline, 
+      announcement,
+      latestAppVersion,
+      minRequiredVersion,
+      apkDownloadUrl,
+      appReleaseNotes,
+      forceUpdate
+    } = req.body;
     let config = await SystemConfig.findOne({ key: 'main_config' });
     if (!config) {
       config = new SystemConfig({ key: 'main_config' });
@@ -375,10 +385,15 @@ router.put('/config', async (req, res) => {
     if (websiteUrl) config.websiteUrl = websiteUrl.trim().replace(/\/$/, '');
     if (helpline) config.helpline = helpline.trim();
     if (announcement !== undefined) config.announcement = announcement.trim();
+    if (latestAppVersion) config.latestAppVersion = latestAppVersion.trim();
+    if (minRequiredVersion) config.minRequiredVersion = minRequiredVersion.trim();
+    if (apkDownloadUrl) config.apkDownloadUrl = apkDownloadUrl.trim();
+    if (appReleaseNotes !== undefined) config.appReleaseNotes = appReleaseNotes.trim();
+    if (forceUpdate !== undefined) config.forceUpdate = Boolean(forceUpdate);
     config.updatedBy = req.user?.email || 'Super Admin';
 
     await config.save();
-    res.json({ message: 'সিস্টেম ও API কনফিগারেশন সফলভাবে আপডেট হয়েছে!', config });
+    res.json({ message: 'সিস্টেম, API এবং অ্যাপ আপডেট কনফিগারেশন সফলভাবে সেভ হয়েছে!', config });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update system config.' });
   }

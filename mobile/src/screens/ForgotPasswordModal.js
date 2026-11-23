@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
@@ -145,7 +146,8 @@ export default function ForgotPasswordModal({
             </View>
           </View>
 
-          {/* Step 1: Input Identifier */}
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            {/* Step 1: Input Identifier */}
           {step === 1 && (
             <View>
               <Text style={styles.label}>রেজিস্টার্ড মোবাইল নম্বর অথবা ইমেইল</Text>
@@ -260,6 +262,7 @@ export default function ForgotPasswordModal({
               </TouchableOpacity>
             </View>
           )}
+          </ScrollView>
 
           <TouchableOpacity
             style={styles.backToLoginBtn}

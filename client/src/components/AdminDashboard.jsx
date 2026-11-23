@@ -54,6 +54,10 @@ export default function AdminDashboard({ onClose, user }) {
     apiUrl: 'https://mistriq.vercel.app',
     websiteUrl: 'https://mistriq.vercel.app',
     helpline: '01406791944',
+    latestAppVersion: '1.0.0',
+    apkDownloadUrl: 'https://mistriq-ten.vercel.app',
+    appReleaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
+    forceUpdate: true,
   });
   const [savingConfig, setSavingConfig] = useState(false);
 
@@ -99,6 +103,10 @@ export default function AdminDashboard({ onClose, user }) {
           apiUrl: cfg.apiUrl || 'https://mistriq.vercel.app',
           websiteUrl: cfg.websiteUrl || 'https://mistriq.vercel.app',
           helpline: cfg.helpline || '01406791944',
+          latestAppVersion: cfg.latestAppVersion || '1.0.0',
+          apkDownloadUrl: cfg.apkDownloadUrl || 'https://mistriq-ten.vercel.app',
+          appReleaseNotes: cfg.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
+          forceUpdate: cfg.forceUpdate !== undefined ? cfg.forceUpdate : true,
         });
       }
     } catch (err) {
@@ -1251,6 +1259,68 @@ export default function AdminDashboard({ onClose, user }) {
                     <span className="field-hint">
                       বুকিং ও কাস্টমার সহায়তার জন্য অ্যাপ ও ওয়েবসাইটে প্রদর্শিত নম্বর।
                     </span>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="settings-form-label">
+                      <Server size={15} className="text-emerald" />
+                      <span>সর্বশেষ মোবাইল অ্যাপ ভার্সন (Latest App Version) *</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={configForm.latestAppVersion || '1.0.0'}
+                      onChange={(e) => setConfigForm({ ...configForm, latestAppVersion: e.target.value })}
+                      placeholder="1.0.0"
+                      className="form-control"
+                    />
+                    <span className="field-hint">
+                      মোবাইল অ্যাপ ব্যবহারকারীদের সাথে এই ভার্সন তুলনা করা হবে। নতুন ভার্সন দিলে অ্যাপে আপডেট নোটিফিকেশন যাবে।
+                    </span>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="settings-form-label">
+                      <Globe size={15} className="text-emerald" />
+                      <span>APK ডাউনলোড / ল্যান্ডিং পেজ URL *</span>
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      value={configForm.apkDownloadUrl || 'https://mistriq-ten.vercel.app'}
+                      onChange={(e) => setConfigForm({ ...configForm, apkDownloadUrl: e.target.value })}
+                      placeholder="https://mistriq-ten.vercel.app"
+                      className="form-control"
+                    />
+                    <span className="field-hint">
+                      অ্যাপের ভেতরে "আপডেট ডাউনলোড" চাপলে এই ল্যান্ডিং পেজ বা সরাসরি APK লিংকে নিয়ে যাবে।
+                    </span>
+                  </div>
+
+                  <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                    <label className="settings-form-label">
+                      <span>অ্যাপ রিলিজ নোটস (Release Notes)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={configForm.appReleaseNotes || ''}
+                      onChange={(e) => setConfigForm({ ...configForm, appReleaseNotes: e.target.value })}
+                      placeholder="নতুন ফিচারের বিবরণ..."
+                      className="form-control"
+                    />
+                  </div>
+
+                  <div className="form-group" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <input
+                      type="checkbox"
+                      id="forceUpdateCheck"
+                      checked={Boolean(configForm.forceUpdate)}
+                      onChange={(e) => setConfigForm({ ...configForm, forceUpdate: e.target.checked })}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                    />
+                    <label htmlFor="forceUpdateCheck" style={{ cursor: 'pointer', fontWeight: 600, color: '#0f172a', fontSize: '13.5px' }}>
+                      🚨 জরুরি আপডেট বাধ্যতামূলক করুন (Force Update) — ইউজার নতুন ভার্সন আপডেট না করা পর্যন্ত অ্যাপ ব্যবহার করতে পারবে না
+                    </label>
                   </div>
                 </div>
 

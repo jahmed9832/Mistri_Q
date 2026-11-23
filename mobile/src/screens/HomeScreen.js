@@ -307,6 +307,7 @@ export default function HomeScreen({
     <ScrollView
       style={styles.mainContainer}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       refreshControl={
         hasSearched ? (
           <RefreshControl
@@ -925,7 +926,7 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.name;
                 return (
@@ -988,17 +989,18 @@ export default function HomeScreen({
         animationType="slide"
         onRequestClose={() => setShowRateCardModal(false)}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowRateCardModal(false)}
-        >
-          <View style={styles.catModalCard}>
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFillObject}
+            activeOpacity={1}
+            onPress={() => setShowRateCardModal(false)}
+          />
+          <View style={styles.rateCardModalCard}>
             <View style={styles.catModalHeader}>
-              <View>
-                <Text style={styles.catModalTitle}>স্বচ্ছ বাজারদর ও রেট কার্ড</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.catModalTitle}>📊 স্বচ্ছ বাজারদর ও রেট কার্ড</Text>
                 <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                  সারাদেশের প্রচলিত ও সাধারণ আনুমানিক পারিশ্রমিক
+                  সারাদেশের গড় বাজারদর ও নির্ভরযোগ্য পারিশ্রমিক তালিকা
                 </Text>
               </View>
               <TouchableOpacity
@@ -1009,23 +1011,41 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+            <View style={styles.rateCardHelpBanner}>
+              <AppIcon name="information-circle" size={15} color="#059669" />
+              <Text style={styles.rateCardHelpText}>
+                এখানে প্রদত্ত রেট সমগ্র বাংলাদেশের বিভিন্ন জেলা যাচাই করে নির্ধারিত গড় মান।
+              </Text>
+            </View>
+
+            <ScrollView 
+              style={styles.rateCardScrollView} 
+              contentContainerStyle={{ paddingBottom: 25 }}
+              showsVerticalScrollIndicator={true}
+              nestedScrollEnabled={true}
+              keyboardShouldPersistTaps="handled"
+            >
               {[
-                { trade: 'রাজ মিস্ত্রি', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, ঢালাই' },
-                { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
-                { trade: 'ইলেকট্রিশিয়ান', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
-                { trade: 'কাঠ মিস্ত্রি', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
-                { trade: 'রঙ মিস্ত্রি', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
-                { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল' },
-                { trade: 'টাইলস ও মার্বেল মিস্ত্রি', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
-                { trade: 'দিনমজুর ও নির্মাণ সহকারী', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
+                { trade: 'রাজ মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
+                { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
+                { trade: 'ইলেকট্রিশিয়ান', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
+                { trade: 'কাঠ মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
+                { trade: 'রঙ মিস্ত্রি', avg: 'গড় ৮০০ ৳ / দিন', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
+                { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', avg: 'গড় ৮০০ ৳ / কাজ', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল, মেরামত' },
+                { trade: 'টাইলস ও মার্বেল মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
+                { trade: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,১০০ ৳', type: 'প্রতি দিন', sub: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
+                { trade: 'দিনমজুর ও নির্মাণ সহকারী', avg: 'গড় ৬৫০ ৳ / দিন', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
+                { trade: 'গাড়ি ও মোটর মেকানিক', avg: 'গড় ৭৫০ ৳ / কাজ', rate: '৫০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেক' },
               ].map((item, idx) => (
                 <View key={idx} style={styles.rateCardItem}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
                     <Text style={styles.rateCardTrade}>{item.trade}</Text>
                     <Text style={styles.rateCardSub}>{item.sub}</Text>
+                    <View style={styles.avgBadgePill}>
+                      <Text style={styles.avgBadgeText}>{item.avg}</Text>
+                    </View>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
+                  <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
                     <Text style={styles.rateCardPrice}>{item.rate}</Text>
                     <Text style={styles.rateCardType}>{item.type}</Text>
                   </View>
@@ -1033,7 +1053,7 @@ export default function HomeScreen({
               ))}
             </ScrollView>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
 
       <View style={{ height: 30 }} />
@@ -1854,6 +1874,50 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   /* RATE CARD STYLES */
+  rateCardModalCard: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 24,
+    height: '78%',
+    width: '100%',
+  },
+  rateCardHelpBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  rateCardHelpText: {
+    fontSize: 11,
+    color: '#065f46',
+    fontWeight: '500',
+    flex: 1,
+  },
+  rateCardScrollView: {
+    flex: 1,
+    marginTop: 4,
+  },
+  avgBadgePill: {
+    backgroundColor: '#dcfce7',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginTop: 5,
+  },
+  avgBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#047857',
+  },
   rateCardPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1878,7 +1942,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#f1f5f9',
   },
   rateCardTrade: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#0f172a',
   },
@@ -1888,12 +1952,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   rateCardPrice: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#059669',
   },
   rateCardType: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: '#94a3b8',
     marginTop: 2,
   },

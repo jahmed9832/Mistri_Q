@@ -187,7 +187,7 @@ export default function ProfileScreen({ onRequireLogin }) {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       {/* 1. Sleek Profile Header Card with Avatar Editor */}
       <View style={styles.profileHero}>
         <TouchableOpacity

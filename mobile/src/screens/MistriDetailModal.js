@@ -129,7 +129,7 @@ export default function MistriDetailModal({
           <View style={{ width: 40 }} />
         </View>
 
-        <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Mistri Profile Card */}
           <View style={styles.profileHero}>
             <View style={styles.avatarRow}>

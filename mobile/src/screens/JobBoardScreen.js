@@ -224,6 +224,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -393,7 +394,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                 আপনার এলাকার রেজিস্টার্ড কারিগর ও এরিয়া সর্দাররা এতে আবেদন করবেন।
               </Text>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ marginTop: 10 }}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }}>
                 {/* Category Selection */}
                 <Text style={styles.inputLabel}>কাজের ধরণ / পেশা</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>

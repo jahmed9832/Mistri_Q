@@ -139,7 +139,7 @@ export default function RegisterModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>পূর্ণ নাম *</Text>
             <TextInput
               style={styles.input}

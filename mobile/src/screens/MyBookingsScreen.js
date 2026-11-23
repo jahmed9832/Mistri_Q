@@ -174,6 +174,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

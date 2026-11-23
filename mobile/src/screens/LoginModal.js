@@ -73,7 +73,7 @@ export default function LoginModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>মোবাইল নম্বর অথবা ইমেইল</Text>
             <TextInput
               style={styles.input}

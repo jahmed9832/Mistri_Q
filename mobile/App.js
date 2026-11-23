@@ -260,31 +260,55 @@ function MainAppContent() {
         onOpenLogin={() => setShowLogin(true)}
       />
 
-      {/* In-App APK Update Dialog Modal */}
+      {/* In-App APK Force Update Dialog Modal */}
       {updateInfo && (
-        <Modal visible={true} transparent animationType="fade" onRequestClose={() => setUpdateInfo(null)}>
+        <Modal 
+          visible={true} 
+          transparent 
+          animationType="fade" 
+          onRequestClose={() => {
+            // If forceUpdate is true, prevent dismissing via Android hardware back button
+            if (!updateInfo.forceUpdate) setUpdateInfo(null);
+          }}
+        >
           <View style={styles.updateModalOverlay}>
             <View style={styles.updateModalCard}>
-              <View style={styles.updateIconBadge}>
-                <Text style={{ fontSize: 24 }}>🚀</Text>
+              <View style={[styles.updateIconBadge, updateInfo.forceUpdate && styles.updateIconBadgeForced]}>
+                <Text style={{ fontSize: 26 }}>{updateInfo.forceUpdate ? '🚨' : '🚀'}</Text>
               </View>
-              <Text style={styles.updateTitle}>নতুন আপডেট উপলব্ধ!</Text>
-              <Text style={styles.updateVersion}>ভার্সন: v{updateInfo.latestVersion}</Text>
-              <Text style={styles.updateNotes}>{updateInfo.releaseNotes || 'অ্যাপে নতুন ফিচার এবং উন্নত অভিজ্ঞতা যোগ করা হয়েছে।'}</Text>
+              <Text style={styles.updateTitle}>
+                {updateInfo.forceUpdate ? 'জরুরি আপডেট আবশ্যক!' : 'নতুন আপডেট উপলব্ধ!'}
+              </Text>
+              <View style={styles.updateVersionBadge}>
+                <Text style={styles.updateVersionBadgeText}>
+                  বর্তমান: v{CURRENT_APP_VERSION} ➔ নতুন: v{updateInfo.latestVersion}
+                </Text>
+              </View>
+              <Text style={styles.updateNotes}>
+                {updateInfo.releaseNotes || 'Mistri Q-তে নতুন ও দ্রুতগতির ফিচার যোগ করা হয়েছে। নির্বিঘ্ন সেবার জন্য এখনই আপডেট করুন।'}
+              </Text>
 
               <TouchableOpacity
                 style={styles.updateDownloadBtn}
                 onPress={() => {
-                  if (updateInfo.apkUrl) {
-                    Linking.openURL(updateInfo.apkUrl).catch(() => {
-                      Alert.alert('ডাউনলোড লিংক', updateInfo.apkUrl);
-                    });
-                  }
-                  if (!updateInfo.forceUpdate) setUpdateInfo(null);
+                  const targetUrl = updateInfo.apkUrl || 'https://mistriq-ten.vercel.app/';
+                  Linking.openURL(targetUrl).catch(() => {
+                    Alert.alert('ডাউনলোড লিংক', targetUrl);
+                  });
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={styles.updateDownloadBtnText}>📲 এখনই আপডেট ও ডাউনলোড করুন</Text>
+                <Text style={styles.updateDownloadBtnText}>📲 নতুন ভার্সন ডাউনলোড ও ইনস্টল</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.landingPageLinkBtn}
+                onPress={() => {
+                  Linking.openURL('https://mistriq-ten.vercel.app/').catch(() => {});
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.landingPageLinkText}>🌐 mistriq-ten.vercel.app এ যান</Text>
               </TouchableOpacity>
 
               {!updateInfo.forceUpdate && (
@@ -382,16 +406,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  updateIconBadgeForced: {
+    backgroundColor: '#fee2e2',
+  },
   updateTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#0f172a',
+    textAlign: 'center',
   },
-  updateVersion: {
-    fontSize: 12,
+  updateVersionBadge: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+    marginTop: 6,
+  },
+  updateVersionBadgeText: {
+    fontSize: 11,
     fontWeight: '700',
-    color: '#059669',
-    marginTop: 3,
+    color: '#475569',
   },
   updateNotes: {
     fontSize: 12.5,
@@ -416,6 +450,17 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
     color: '#ffffff',
+  },
+  landingPageLinkBtn: {
+    marginTop: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  landingPageLinkText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#0A5C36',
+    textDecorationLine: 'underline',
   },
   updateDismissBtn: {
     marginTop: 12,
