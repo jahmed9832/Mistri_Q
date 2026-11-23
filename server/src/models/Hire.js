@@ -61,6 +61,18 @@ const hireSchema = new mongoose.Schema(
       type: String,
       default: 'Service request booked via Mistri_Q',
     },
+    isUrgent: {
+      type: Boolean,
+      default: false,
+    },
+    isTeamRequest: {
+      type: Boolean,
+      default: false,
+    },
+    requestedTeamSize: {
+      type: Number,
+      default: 1,
+    },
     status: {
       type: String,
       enum: ['waiting', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled', 'contacted'],
@@ -73,6 +85,18 @@ const hireSchema = new mongoose.Schema(
     adminNotes: {
       type: String,
       default: '',
+    },
+    completionRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+    },
+    completionReview: {
+      type: String,
+      default: '',
+    },
+    completedAt: {
+      type: Date,
     },
     applicants: [
       {

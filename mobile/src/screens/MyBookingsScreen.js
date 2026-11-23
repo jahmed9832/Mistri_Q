@@ -8,6 +8,8 @@ import {
   RefreshControl,
   ActivityIndicator,
   Alert,
+  Modal,
+  TextInput,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
@@ -18,6 +20,12 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
   const [hires, setHires] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Rating Modal state
+  const [ratingTargetHire, setRatingTargetHire] = useState(null);
+  const [selectedStars, setSelectedStars] = useState(5);
+  const [ratingReview, setRatingReview] = useState('');
+  const [submittingRating, setSubmittingRating] = useState(false);
 
   const fetchHires = async (isPull = false) => {
     if (!currentUser) {
@@ -42,6 +50,25 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
   useEffect(() => {
     fetchHires();
   }, [currentUser]);
+
+  const handleSubmitRating = async () => {
+    if (!ratingTargetHire) return;
+    try {
+      setSubmittingRating(true);
+      await apiRequest(`/api/hires/${ratingTargetHire._id}/complete`, {
+        method: 'PATCH',
+        body: JSON.stringify({ rating: selectedStars, review: ratingReview.trim() }),
+      });
+      Alert.alert('ধন্যবাদ!', 'কাজ সম্পন্ন হয়েছে এবং আপনার মূল্যবান রেটিং সংরক্ষিত হয়েছে।');
+      setRatingTargetHire(null);
+      setRatingReview('');
+      fetchHires();
+    } catch (e) {
+      Alert.alert('ত্রুটি', e.message || 'রেটিং সাবমিট করতে সমস্যা হয়েছে।');
+    } finally {
+      setSubmittingRating(false);
+    }
+  };
 
   const handleCancelBooking = (hireId) => {
     Alert.alert(
@@ -202,6 +229,40 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   <Text style={styles.locationText}>{item.location}</Text>
                 </View>
 
+                {/* 3-Step Live Booking Tracker */}
+                <View style={styles.trackerContainer}>
+                  <View style={styles.trackerStep}>
+                    <View style={[styles.trackerDot, item.status === 'waiting' ? styles.trackerDotActive : styles.trackerDotDone]}>
+                      <AppIcon name="checkmark" size={10} color="#ffffff" />
+                    </View>
+                    <Text style={styles.trackerStepLabel}>১. অপেক্ষমান</Text>
+                  </View>
+                  <View style={[styles.trackerLine, (item.status === 'confirmed' || item.status === 'in_progress' || item.status === 'completed') && styles.trackerLineDone]} />
+                  <View style={styles.trackerStep}>
+                    <View style={[styles.trackerDot, (item.status === 'confirmed' || item.status === 'in_progress') ? styles.trackerDotActive : item.status === 'completed' ? styles.trackerDotDone : styles.trackerDotPending]}>
+                      {(item.status === 'confirmed' || item.status === 'in_progress' || item.status === 'completed') && <AppIcon name="checkmark" size={10} color="#ffffff" />}
+                    </View>
+                    <Text style={styles.trackerStepLabel}>২. নিশ্চিত</Text>
+                  </View>
+                  <View style={[styles.trackerLine, item.status === 'completed' && styles.trackerLineDone]} />
+                  <View style={styles.trackerStep}>
+                    <View style={[styles.trackerDot, item.status === 'completed' ? styles.trackerDotDone : styles.trackerDotPending]}>
+                      {item.status === 'completed' && <AppIcon name="checkmark" size={10} color="#ffffff" />}
+                    </View>
+                    <Text style={styles.trackerStepLabel}>৩. সম্পন্ন</Text>
+                  </View>
+                </View>
+
+                {/* Completed Rating Badge */}
+                {item.status === 'completed' && (
+                  <View style={styles.completedRatingBadge}>
+                    <AppIcon name="star" size={13} color="#f59e0b" />
+                    <Text style={styles.completedRatingBadgeText}>
+                      রেটিং: {item.completionRating || 5}/5 {item.completionReview ? `("${item.completionReview}")` : '• কাজ সম্পন্ন'}
+                    </Text>
+                  </View>
+                )}
+
                 {/* Applicants List for Customers: Clients can see which mistris/sordars applied! */}
                 {!isWorker && item.applicants && item.applicants.length > 0 && (
                   <View style={styles.applicantsBox}>
@@ -248,6 +309,22 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                 )}
 
                 <View style={styles.cardActionRow}>
+                  {/* Customer Mark Complete & Rate button when confirmed */}
+                  {!isWorker && (item.status === 'confirmed' || item.status === 'in_progress') && (
+                    <TouchableOpacity
+                      style={styles.markCompleteBtn}
+                      onPress={() => {
+                        setRatingTargetHire(item);
+                        setSelectedStars(5);
+                        setRatingReview('');
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <AppIcon name="star" size={13} color="#ffffff" />
+                      <Text style={styles.markCompleteBtnText}>কাজ সম্পন্ন হয়েছে (রেটিং দিন)</Text>
+                    </TouchableOpacity>
+                  )}
+
                   {item.status === 'waiting' && currentUser.role === 'customer' && (
                     <TouchableOpacity
                       style={styles.cancelBtn}
@@ -278,6 +355,74 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
             </View>
           }
         />
+      )}
+
+      {/* Customer Rating Modal */}
+      {ratingTargetHire && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setRatingTargetHire(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.ratingCard}>
+              <Text style={styles.ratingTitle}>কাজ সম্পন্ন ও রেটিং</Text>
+              <Text style={styles.ratingSubtitle}>
+                {ratingTargetHire.mistriName || 'কারিগর'}-এর কাজ আপনার কেমন লাগলো? স্টার দিয়ে রেটিং দিন।
+              </Text>
+
+              {/* Star selector */}
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <TouchableOpacity
+                    key={star}
+                    onPress={() => setSelectedStars(star)}
+                    style={{ padding: 6 }}
+                    activeOpacity={0.7}
+                  >
+                    <AppIcon
+                      name="star"
+                      size={32}
+                      color={star <= selectedStars ? '#f59e0b' : '#cbd5e1'}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TextInput
+                style={styles.reviewInput}
+                placeholder="মতামত লিখুন (ঐচ্ছিক: খুব দ্রুত ও দক্ষতার সাথে কাজ করেছে)..."
+                placeholderTextColor="#94a3b8"
+                value={ratingReview}
+                onChangeText={setRatingReview}
+                multiline
+                numberOfLines={3}
+              />
+
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setRatingTargetHire(null)}
+                >
+                  <Text style={styles.modalCancelBtnText}>বাতিল</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalSubmitBtn}
+                  onPress={handleSubmitRating}
+                  disabled={submittingRating}
+                >
+                  {submittingRating ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.modalSubmitBtnText}>রেটিং নিশ্চিত করুন</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       )}
     </View>
   );
@@ -585,6 +730,173 @@ const styles = StyleSheet.create({
   loginBtnText: {
     fontSize: 13,
     fontWeight: '700',
+    color: '#ffffff',
+  },
+  /* LIVE 3-STEP TRACKER */
+  trackerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  trackerStep: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  trackerDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  trackerDotActive: {
+    backgroundColor: '#f59e0b',
+  },
+  trackerDotDone: {
+    backgroundColor: '#059669',
+  },
+  trackerDotPending: {
+    backgroundColor: '#e2e8f0',
+  },
+  trackerStepLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  trackerLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: '#e2e8f0',
+    marginHorizontal: 4,
+    marginBottom: 14,
+  },
+  trackerLineDone: {
+    backgroundColor: '#059669',
+  },
+  /* COMPLETED RATING BADGE */
+  completedRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fffbeb',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#fef3c7',
+  },
+  completedRatingBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#b45309',
+  },
+  /* MARK COMPLETE BUTTON */
+  markCompleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#059669',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  markCompleteBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  /* RATING MODAL */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  ratingCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 22,
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+  ratingTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  ratingSubtitle: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  starsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginVertical: 16,
+  },
+  reviewInput: {
+    width: '100%',
+    height: 70,
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    fontSize: 12,
+    color: '#0f172a',
+    textAlignVertical: 'top',
+    marginBottom: 16,
+  },
+  modalBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+  },
+  modalCancelBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  modalSubmitBtn: {
+    flex: 1.5,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+  },
+  modalSubmitBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
     color: '#ffffff',
   },
 });

@@ -112,6 +112,7 @@ export default function HomeScreen({
 
   // Client Feed: Live available workers
   const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
+  const [showRateCardModal, setShowRateCardModal] = useState(false);
 
   // Load initial data
   useEffect(() => {
@@ -552,6 +553,16 @@ export default function HomeScreen({
                 <AppIcon name="search" size={17} color="#ffffff" />
                 <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
               </TouchableOpacity>
+
+              {/* Rate Card Transparency Link */}
+              <TouchableOpacity
+                style={styles.rateCardPillBtn}
+                onPress={() => setShowRateCardModal(true)}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="receipt-outline" size={13} color={THEME.primary} />
+                <Text style={styles.rateCardPillText}>📊 স্বচ্ছ বাজারদর ও রেট কার্ড দেখুন</Text>
+              </TouchableOpacity>
             </View>
           </>
         )}
@@ -969,6 +980,61 @@ export default function HomeScreen({
           setShowAvailDatePicker(false);
         }}
       />
+
+      {/* Market Rate Card Transparency Modal */}
+      <Modal
+        visible={showRateCardModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowRateCardModal(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowRateCardModal(false)}
+        >
+          <View style={styles.catModalCard}>
+            <View style={styles.catModalHeader}>
+              <View>
+                <Text style={styles.catModalTitle}>স্বচ্ছ বাজারদর ও রেট কার্ড</Text>
+                <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                  সারাদেশের প্রচলিত ও সাধারণ আনুমানিক পারিশ্রমিক
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowRateCardModal(false)}
+                style={styles.catModalClose}
+              >
+                <AppIcon name="close" size={18} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+              {[
+                { trade: 'রাজ মিস্ত্রি', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, ঢালাই' },
+                { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
+                { trade: 'ইলেকট্রিশিয়ান', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
+                { trade: 'কাঠ মিস্ত্রি', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
+                { trade: 'রঙ মিস্ত্রি', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
+                { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল' },
+                { trade: 'টাইলস ও মার্বেল মিস্ত্রি', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
+                { trade: 'দিনমজুর ও নির্মাণ সহকারী', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
+              ].map((item, idx) => (
+                <View key={idx} style={styles.rateCardItem}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rateCardTrade}>{item.trade}</Text>
+                    <Text style={styles.rateCardSub}>{item.sub}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.rateCardPrice}>{item.rate}</Text>
+                    <Text style={styles.rateCardType}>{item.type}</Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       <View style={{ height: 30 }} />
     </ScrollView>
@@ -1786,5 +1852,49 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '700',
+  },
+  /* RATE CARD STYLES */
+  rateCardPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    marginTop: 8,
+    borderRadius: 8,
+    backgroundColor: '#ecfdf5',
+  },
+  rateCardPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: THEME.primaryDark,
+  },
+  rateCardItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  rateCardTrade: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  rateCardSub: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  rateCardPrice: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  rateCardType: {
+    fontSize: 10,
+    color: '#94a3b8',
+    marginTop: 2,
   },
 });

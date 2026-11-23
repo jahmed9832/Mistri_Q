@@ -55,7 +55,7 @@ router.get('/my-hires', requireAuth, async (req, res) => {
 // POST /api/hires/post-job (Customer posts an open job/requirement for mistris/sordars to apply)
 router.post('/post-job', requireAuth, async (req, res) => {
   try {
-    const { category, location, scheduledDate, scheduledShift, agreedRate, workDescription } = req.body;
+    const { category, location, scheduledDate, scheduledShift, agreedRate, workDescription, isUrgent, isTeamRequest, requestedTeamSize } = req.body;
     if (!category || !location || !workDescription) {
       return res.status(400).json({ message: 'ক্যাটাগরি, কাজের এলাকা এবং কাজের বিবরণ আবশ্যক।' });
     }
@@ -75,6 +75,9 @@ router.post('/post-job', requireAuth, async (req, res) => {
       rateType: 'daily',
       location: location.trim(),
       workDescription: workDescription.trim(),
+      isUrgent: Boolean(isUrgent),
+      isTeamRequest: Boolean(isTeamRequest),
+      requestedTeamSize: Number(requestedTeamSize) || 1,
       status: 'waiting',
       actionTaken: 'Waiting for Mistri Applications',
       applicants: [],
@@ -87,6 +90,47 @@ router.post('/post-job', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Post job error:', error);
     res.status(500).json({ message: 'কাজ পোস্ট করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// PATCH /api/hires/:id/complete (Customer or Admin marks work as completed and submits rating)
+router.patch('/:id/complete', requireAuth, async (req, res) => {
+  try {
+    const { rating = 5, review = '' } = req.body;
+    const isCustomerOrAdmin = req.user.role === 'admin' 
+      ? { _id: req.params.id }
+      : { _id: req.params.id, customer: req.user._id };
+
+    const hire = await Hire.findOne(isCustomerOrAdmin);
+    if (!hire) {
+      return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
+    }
+
+    hire.status = 'completed';
+    hire.actionTaken = 'Work Completed & Rated by Customer';
+    hire.completedAt = new Date();
+    hire.completionRating = Number(rating) || 5;
+    hire.completionReview = (review || '').trim();
+    await hire.save();
+
+    // Update mistri rating if assigned
+    if (hire.mistri) {
+      const mistri = await MistriProfile.findById(hire.mistri);
+      if (mistri) {
+        const curR = mistri.rating || 5;
+        const curC = mistri.reviewsCount || 0;
+        const newC = curC + 1;
+        const newR = Number(((curR * curC + Number(rating)) / newC).toFixed(1));
+        mistri.rating = Math.min(5, Math.max(1, newR));
+        mistri.reviewsCount = newC;
+        await mistri.save();
+      }
+    }
+
+    res.json({ message: 'কাজটি সফলভাবে সম্পন্ন হয়েছে এবং রেটিং গৃহীত হয়েছে। ধন্যবাদ!', hire });
+  } catch (error) {
+    console.error('Complete hire error:', error);
+    res.status(500).json({ message: 'কাজটি সম্পন্ন করতে সমস্যা হয়েছে।' });
   }
 });
 

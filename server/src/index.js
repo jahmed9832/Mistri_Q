@@ -71,6 +71,17 @@ app.get('/api/config', async (req, res) => {
   }
 });
 
+// App version & In-App APK update checker (For direct download outside Play Store)
+app.get('/api/app-version', (req, res) => {
+  res.json({
+    latestVersion: '1.0.0',
+    minRequiredVersion: '1.0.0',
+    apkUrl: 'https://mistriq.vercel.app/download/Mistri_Q_latest.apk',
+    releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড ও বুকিং ট্র্যাকিং সুবিধা।',
+    forceUpdate: false,
+  });
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({

@@ -37,6 +37,9 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
   const [postShift, setPostShift] = useState('Full Day (8 AM - 5 PM)');
   const [postRate, setPostRate] = useState('800');
   const [postDesc, setPostDesc] = useState('');
+  const [postIsUrgent, setPostIsUrgent] = useState(false);
+  const [postIsTeamRequest, setPostIsTeamRequest] = useState(false);
+  const [postTeamSize, setPostTeamSize] = useState('5');
   const [posting, setPosting] = useState(false);
 
   const fetchJobs = async (isPull = false) => {
@@ -132,6 +135,9 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
           scheduledShift: postShift,
           agreedRate: Number(postRate) || 800,
           workDescription: postDesc.trim(),
+          isUrgent: postIsUrgent,
+          isTeamRequest: postIsTeamRequest,
+          requestedTeamSize: Number(postTeamSize) || 1,
         }),
       });
 
@@ -230,11 +236,25 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
             <View style={styles.jobCard}>
               <View style={styles.jobHeader}>
                 <View>
-                  <Text style={styles.jobCategory}>{getCategoryLabel(item.category)}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={styles.jobCategory}>{getCategoryLabel(item.category)}</Text>
+                    {item.isUrgent && (
+                      <View style={styles.urgentBadge}>
+                        <AppIcon name="flash" size={10} color="#dc2626" />
+                        <Text style={styles.urgentBadgeText}>জরুরি</Text>
+                      </View>
+                    )}
+                    {item.isTeamRequest && (
+                      <View style={styles.teamBadge}>
+                        <AppIcon name="people" size={10} color="#1d4ed8" />
+                        <Text style={styles.teamBadgeText}>টিম ({item.requestedTeamSize || 5} জন)</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.customerName}>গ্রাহক: {item.customerName || 'সম্মানিত গ্রাহক'}</Text>
                 </View>
                 <View style={styles.waitingBadge}>
-                  <Text style={styles.waitingBadgeText}>অপেক্ষমান কাজ</Text>
+                  <Text style={styles.waitingBadgeText}>অপেক্ষমান</Text>
                 </View>
               </View>
 
@@ -415,6 +435,46 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                   placeholder="যেমন: ৮০০"
                   placeholderTextColor="#94a3b8"
                 />
+
+                {/* Urgent & Team Toggles */}
+                <Text style={styles.inputLabel}>কাজের ধরণ ও অগ্রাধিকার</Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                  <TouchableOpacity
+                    style={[styles.typeChip, postIsUrgent && styles.typeChipActiveUrgent]}
+                    onPress={() => setPostIsUrgent(!postIsUrgent)}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="flash" size={13} color={postIsUrgent ? '#ffffff' : '#dc2626'} />
+                    <Text style={[styles.typeChipText, postIsUrgent && styles.typeChipTextActive]}>
+                      জরুরি কাজ
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.typeChip, postIsTeamRequest && styles.typeChipActiveTeam]}
+                    onPress={() => setPostIsTeamRequest(!postIsTeamRequest)}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="people" size={13} color={postIsTeamRequest ? '#ffffff' : '#1d4ed8'} />
+                    <Text style={[styles.typeChipText, postIsTeamRequest && styles.typeChipTextActive]}>
+                      দলগত কাজ (সর্দার ও টিম)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {postIsTeamRequest && (
+                  <View style={{ marginBottom: 12 }}>
+                    <Text style={styles.inputLabel}>টিমের সদস্য সংখ্যা (আনুমানিক)</Text>
+                    <TextInput
+                      style={styles.modalInput}
+                      value={postTeamSize}
+                      onChangeText={setPostTeamSize}
+                      keyboardType="numeric"
+                      placeholder="যেমন: ৫ জন বা ১০ জন"
+                      placeholderTextColor="#94a3b8"
+                    />
+                  </View>
+                )}
 
                 {/* Work Description */}
                 <Text style={styles.inputLabel}>কাজের বিবরণ</Text>
@@ -784,6 +844,65 @@ const styles = StyleSheet.create({
   modalSubmitText: {
     fontSize: 13,
     fontWeight: '700',
+    color: '#ffffff',
+  },
+  urgentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#fee2e2',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+  },
+  urgentBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#dc2626',
+  },
+  teamBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  teamBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#1d4ed8',
+  },
+  typeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  typeChipActiveUrgent: {
+    backgroundColor: '#dc2626',
+    borderColor: '#dc2626',
+  },
+  typeChipActiveTeam: {
+    backgroundColor: '#1d4ed8',
+    borderColor: '#1d4ed8',
+  },
+  typeChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  typeChipTextActive: {
     color: '#ffffff',
   },
 });

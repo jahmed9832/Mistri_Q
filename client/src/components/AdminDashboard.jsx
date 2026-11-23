@@ -591,7 +591,19 @@ export default function AdminDashboard({ onClose, user }) {
                 {waitingHires.map((h) => (
                   <div key={h._id} className="waiting-admin-card designer-card">
                     <div className="waiting-card-header">
-                      <span className="badge badge-primary">{h.category}</span>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span className="badge badge-primary">{h.category}</span>
+                        {h.isUrgent && (
+                          <span className="badge" style={{ background: '#FEE2E2', color: '#DC2626', fontWeight: 600 }}>
+                            ⚡ জরুরি / আজই
+                          </span>
+                        )}
+                        {h.isTeamRequest && (
+                          <span className="badge" style={{ background: '#EDE9FE', color: '#7C3AED', fontWeight: 600 }}>
+                            👥 দল/টিম ({h.requestedTeamSize || 5} জন)
+                          </span>
+                        )}
+                      </div>
                       <span className="waiting-price-tag">৳ {h.agreedRate}</span>
                     </div>
 
@@ -808,6 +820,12 @@ export default function AdminDashboard({ onClose, user }) {
                             <option value="rejected">❌ Rejected</option>
                             <option value="cancelled">Cancelled</option>
                           </select>
+                          {h.status === 'completed' && h.completionRating && (
+                            <div style={{ fontSize: '11px', color: '#D97706', marginTop: '4px', fontWeight: 600 }}>
+                              ⭐ {h.completionRating}/5
+                              {h.completionReview ? ` "${h.completionReview.slice(0, 20)}..."` : ''}
+                            </div>
+                          )}
                         </td>
                         <td>
                           <button

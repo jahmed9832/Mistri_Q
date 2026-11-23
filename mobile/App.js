@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated } from 'react-native';
+import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated, TouchableOpacity, Modal, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
@@ -18,7 +18,10 @@ import ForgotPasswordModal from './src/screens/ForgotPasswordModal';
 
 import { getCurrentCoordinates } from './src/services/locationService';
 import { registerForPushNotificationsAsync } from './src/services/notificationService';
+import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
+
+const CURRENT_APP_VERSION = '1.0.0';
 
 function MainAppContent() {
   const { user, isMistri } = useAuth();
@@ -40,9 +43,28 @@ function MainAppContent() {
   const [showRegister, setShowRegister] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
+  // In-App APK Update State (Allows seamless update outside Google Play Store)
+  const [updateInfo, setUpdateInfo] = useState(null);
+
   // Professional Launch Splash Screen state
   const [isSplashScreen, setIsSplashScreen] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  // Check for app update silently on launch
+  useEffect(() => {
+    checkAppUpdate();
+  }, []);
+
+  const checkAppUpdate = async () => {
+    try {
+      const data = await apiRequest('/api/app-version');
+      if (data && data.latestVersion && data.latestVersion !== CURRENT_APP_VERSION) {
+        setUpdateInfo(data);
+      }
+    } catch (e) {
+      // silent
+    }
+  };
 
   useEffect(() => {
     // Show splash branding with official logo for 1.8 seconds on launch
@@ -237,6 +259,46 @@ function MainAppContent() {
         onClose={() => setShowForgotPassword(false)}
         onOpenLogin={() => setShowLogin(true)}
       />
+
+      {/* In-App APK Update Dialog Modal */}
+      {updateInfo && (
+        <Modal visible={true} transparent animationType="fade" onRequestClose={() => setUpdateInfo(null)}>
+          <View style={styles.updateModalOverlay}>
+            <View style={styles.updateModalCard}>
+              <View style={styles.updateIconBadge}>
+                <Text style={{ fontSize: 24 }}>🚀</Text>
+              </View>
+              <Text style={styles.updateTitle}>নতুন আপডেট উপলব্ধ!</Text>
+              <Text style={styles.updateVersion}>ভার্সন: v{updateInfo.latestVersion}</Text>
+              <Text style={styles.updateNotes}>{updateInfo.releaseNotes || 'অ্যাপে নতুন ফিচার এবং উন্নত অভিজ্ঞতা যোগ করা হয়েছে।'}</Text>
+
+              <TouchableOpacity
+                style={styles.updateDownloadBtn}
+                onPress={() => {
+                  if (updateInfo.apkUrl) {
+                    Linking.openURL(updateInfo.apkUrl).catch(() => {
+                      Alert.alert('ডাউনলোড লিংক', updateInfo.apkUrl);
+                    });
+                  }
+                  if (!updateInfo.forceUpdate) setUpdateInfo(null);
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.updateDownloadBtnText}>📲 এখনই আপডেট ও ডাউনলোড করুন</Text>
+              </TouchableOpacity>
+
+              {!updateInfo.forceUpdate && (
+                <TouchableOpacity
+                  style={styles.updateDismissBtn}
+                  onPress={() => setUpdateInfo(null)}
+                >
+                  <Text style={styles.updateDismissBtnText}>পরে করব</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -289,5 +351,80 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#94a3b8',
     marginTop: 4,
+  },
+  /* IN-APP APK UPDATE DIALOG STYLES */
+  updateModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  updateModalCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    padding: 24,
+    width: '100%',
+    maxWidth: 360,
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
+    elevation: 8,
+  },
+  updateIconBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#ecfdf5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  updateTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  updateVersion: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#059669',
+    marginTop: 3,
+  },
+  updateNotes: {
+    fontSize: 12.5,
+    color: '#475569',
+    textAlign: 'center',
+    marginVertical: 14,
+    lineHeight: 18,
+  },
+  updateDownloadBtn: {
+    width: '100%',
+    backgroundColor: '#059669',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  updateDownloadBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  updateDismissBtn: {
+    marginTop: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+  },
+  updateDismissBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94a3b8',
   },
 });
