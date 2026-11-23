@@ -165,8 +165,6 @@ export default function ForgotPasswordModal({
     setConfirmPassword('');
     onClose();
   };
-    onClose();
-  };
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleResetModal}>
