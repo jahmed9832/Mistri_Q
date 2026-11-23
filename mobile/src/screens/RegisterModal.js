@@ -11,7 +11,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import AppIcon from '../components/AppIcon';
 import { THEME, CATEGORIES, AREAS } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -28,6 +30,11 @@ export default function RegisterModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  // NID fields (Optional for now)
+  const [nidNumber, setNidNumber] = useState('');
+  const [nidFrontImage, setNidFrontImage] = useState('');
+  const [nidBackImage, setNidBackImage] = useState('');
+
   // Mistri & Sordar fields
   const [category, setCategory] = useState('Raj Mistri');
   const [dailyRate, setDailyRate] = useState('600');
@@ -38,9 +45,54 @@ export default function RegisterModal({
 
   const [loading, setLoading] = useState(false);
 
+  // Pick Image for NID Front or Back
+  const handlePickNidImage = async (side) => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('অনুমতি প্রয়োজন', 'NID ছবি নির্বাচন করতে গ্যালারির পারমিশন দিন।');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [16, 10],
+        quality: 0.6,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const base64Uri = `data:image/jpeg;base64,${result.assets[0].base64}`;
+        if (side === 'front') {
+          setNidFrontImage(base64Uri);
+        } else {
+          setNidBackImage(base64Uri);
+        }
+      }
+    } catch (err) {
+      console.error('NID image picker error:', err);
+      Alert.alert('ত্রুটি', 'ছবি নির্বাচন করতে সমস্যা হয়েছে।');
+    }
+  };
+
   const handleRegister = async () => {
     if (!name.trim() || !phone.trim() || !password) {
       Alert.alert('ভুল তথ্য', 'দয়া করে নাম, মোবাইল নম্বর এবং পাসওয়ার্ড পূরণ করুন।');
+      return;
+    }
+
+    // Strict 11-digit BD Phone validation
+    const cleanDigits = phone.replace(/\D/g, '');
+    const normalizedPhone = cleanDigits.length === 13 && cleanDigits.startsWith('8801')
+      ? cleanDigits.slice(2)
+      : cleanDigits;
+
+    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+      Alert.alert(
+        'ভুল মোবাইল নম্বর',
+        'অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX বা 018XXXXXXXX)।'
+      );
       return;
     }
 
@@ -53,10 +105,13 @@ export default function RegisterModal({
       setLoading(true);
       await register({
         name: name.trim(),
-        phone: phone.trim(),
+        phone: normalizedPhone,
         email: email.trim() || undefined,
         password,
         role,
+        nidNumber: nidNumber.trim() || undefined,
+        nidFrontImage: nidFrontImage || undefined,
+        nidBackImage: nidBackImage || undefined,
         category: role !== 'customer' ? category : undefined,
         dailyRate: role !== 'customer' ? Number(dailyRate) : undefined,
         experienceYears: role !== 'customer' ? Number(experienceYears) : undefined,
@@ -66,7 +121,12 @@ export default function RegisterModal({
         isSordar: role === 'agent',
       });
 
-      Alert.alert('অভিনন্দন!', 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
+      Alert.alert(
+        'অভিনন্দন!',
+        nidNumber.trim() || nidFrontImage
+          ? 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিন আপনার NID যাচাই করে ভেরিফাইড ব্যাজ অনুমোদন করবেন।'
+          : 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!'
+      );
       onClose();
     } catch (err) {
       Alert.alert('রেজিস্ট্রেশন ব্যর্থ', err.message || 'অ্যাকাউন্ট তৈরি করা যায়নি।');
@@ -256,6 +316,67 @@ export default function RegisterModal({
               </View>
             )}
 
+            {/* Optional NID Verification Card for all roles (Customer, Mistri, Sordar) */}
+            <View style={styles.nidBox}>
+              <View style={styles.nidHeaderRow}>
+                <AppIcon name="shield-checkmark" size={16} color={THEME.primary} />
+                <Text style={styles.nidHeaderTitle}>জাতীয় পরিচয়পত্র (NID) যাচাই (ঐচ্ছিক)</Text>
+              </View>
+              <Text style={styles.nidHintText}>
+                এখনই জমা দেওয়া বাধ্যতামূলক নয়। NID নম্বর ও ছবি দিলে অ্যাডমিন যাচাই করে আপনার অ্যাকাউন্টে সবুজ ভেরিফাইড ব্যাজ অনুমোদন করবেন।
+              </Text>
+
+              <Text style={[styles.label, { marginTop: 8 }]}>NID নম্বর (ঐচ্ছিক)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="যেমন: 1990XXXXXXXXXX"
+                placeholderTextColor="#94a3b8"
+                value={nidNumber}
+                onChangeText={setNidNumber}
+                keyboardType="numeric"
+              />
+
+              <View style={styles.twoCol}>
+                {/* NID Front Photo */}
+                <View style={styles.col}>
+                  <Text style={styles.subLabel}>NID সামনের পাতা</Text>
+                  <TouchableOpacity
+                    style={styles.nidPhotoBtn}
+                    onPress={() => handlePickNidImage('front')}
+                    activeOpacity={0.8}
+                  >
+                    {nidFrontImage ? (
+                      <Image source={{ uri: nidFrontImage }} style={styles.nidPhotoThumb} />
+                    ) : (
+                      <View style={styles.nidPhotoPlaceholder}>
+                        <AppIcon name="camera" size={18} color="#64748b" />
+                        <Text style={styles.nidPhotoBtnText}>ছবি দিন</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                {/* NID Back Photo */}
+                <View style={styles.col}>
+                  <Text style={styles.subLabel}>NID পেছনের পাতা</Text>
+                  <TouchableOpacity
+                    style={styles.nidPhotoBtn}
+                    onPress={() => handlePickNidImage('back')}
+                    activeOpacity={0.8}
+                  >
+                    {nidBackImage ? (
+                      <Image source={{ uri: nidBackImage }} style={styles.nidPhotoThumb} />
+                    ) : (
+                      <View style={styles.nidPhotoPlaceholder}>
+                        <AppIcon name="camera" size={18} color="#64748b" />
+                        <Text style={styles.nidPhotoBtnText}>ছবি দিন</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
             <TouchableOpacity
               style={styles.submitBtn}
               onPress={handleRegister}
@@ -385,6 +506,63 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.primaryBorder,
     marginTop: 12,
+  },
+  nidBox: {
+    backgroundColor: '#f0fdf4',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    marginTop: 14,
+  },
+  nidHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  nidHeaderTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#166534',
+  },
+  nidHintText: {
+    fontSize: 11,
+    color: '#15803d',
+    marginTop: 4,
+    lineHeight: 16,
+  },
+  subLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#334155',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  nidPhotoBtn: {
+    height: 76,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    borderStyle: 'dashed',
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  nidPhotoPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  nidPhotoBtnText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  nidPhotoThumb: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   extraHeader: {
     fontSize: 14,

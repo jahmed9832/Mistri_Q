@@ -93,7 +93,24 @@ const mistriProfileSchema = new mongoose.Schema(
     },
     isVerified: {
       type: Boolean,
-      default: true,
+      default: false,
+    },
+    nidNumber: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    nidFrontImage: {
+      type: String,
+      default: '',
+    },
+    nidBackImage: {
+      type: String,
+      default: '',
+    },
+    nidSubmittedAt: {
+      type: Date,
+      default: null,
     },
     totalHires: {
       type: Number,

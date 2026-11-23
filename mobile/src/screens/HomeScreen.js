@@ -1016,8 +1016,9 @@ export default function HomeScreen({
         onRequestClose={() => setShowRateCardModal(false)}
       >
         <View style={styles.modalOverlay}>
+          {/* Top backdrop touch area - closes modal when clicked outside */}
           <TouchableOpacity
-            style={StyleSheet.absoluteFillObject}
+            style={{ flex: 1, width: '100%' }}
             activeOpacity={1}
             onPress={() => setShowRateCardModal(false)}
           />
@@ -1046,10 +1047,11 @@ export default function HomeScreen({
 
             <ScrollView 
               style={styles.rateCardScrollView} 
-              contentContainerStyle={{ paddingBottom: 25 }}
+              contentContainerStyle={{ paddingBottom: 60 }}
               showsVerticalScrollIndicator={true}
               nestedScrollEnabled={true}
               keyboardShouldPersistTaps="handled"
+              bounces={true}
             >
               {(marketRates.length > 0 ? marketRates : DEFAULT_MARKET_RATES).map((item, idx) => (
                 <View key={idx} style={styles.rateCardItem}>
@@ -1902,8 +1904,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     paddingHorizontal: 20,
     paddingTop: 18,
-    paddingBottom: 24,
-    height: '78%',
+    paddingBottom: 20,
+    height: '82%',
+    maxHeight: '86%',
     width: '100%',
   },
   rateCardHelpBanner: {

@@ -17,6 +17,7 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       required: [true, 'Phone number is required'],
+      unique: true,
       trim: true,
     },
     password: {
@@ -32,6 +33,31 @@ const userSchema = new mongoose.Schema(
     isBlocked: {
       type: Boolean,
       default: false,
+    },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    nidNumber: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    nidFrontImage: {
+      type: String,
+      default: '',
+    },
+    nidBackImage: {
+      type: String,
+      default: '',
+    },
+    nidSubmittedAt: {
+      type: Date,
+      default: null,
+    },
+    verifiedAt: {
+      type: Date,
+      default: null,
     },
     agentDetails: {
       teamSize: { type: Number, default: 0 },

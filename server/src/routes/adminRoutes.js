@@ -329,6 +329,49 @@ router.delete('/mistris/:id', async (req, res) => {
   }
 });
 
+// PATCH /api/admin/users/:id/toggle-verify (Admin verifies or revokes NID verification)
+router.patch('/users/:id/toggle-verify', async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: 'ব্যবহারকারী পাওয়া যায়নি।' });
+    }
+
+    user.isVerified = !user.isVerified;
+    if (user.isVerified) {
+      user.verifiedAt = new Date();
+    } else {
+      user.verifiedAt = null;
+    }
+    await user.save();
+
+    // If user has a MistriProfile, synchronize verification status
+    await MistriProfile.updateMany(
+      { user: user._id },
+      { isVerified: user.isVerified }
+    );
+
+    res.json({
+      message: user.isVerified ? 'অ্যাকাউন্ট সফলভাবে ভেরিফাই করা হয়েছে।' : 'ভেরিফিকেশন প্রত্যাহার করা হয়েছে।',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        isVerified: user.isVerified,
+        nidNumber: user.nidNumber,
+        nidFrontImage: user.nidFrontImage,
+        nidBackImage: user.nidBackImage,
+        verifiedAt: user.verifiedAt,
+      },
+    });
+  } catch (error) {
+    console.error('Toggle verify user error:', error);
+    res.status(500).json({ message: 'ব্যবহারকারীর ভেরিফিকেশন পরিবর্তন করতে ব্যর্থ হয়েছে।' });
+  }
+});
+
 // PATCH /api/admin/mistris/:id/toggle-verify
 router.patch('/mistris/:id/toggle-verify', async (req, res) => {
   try {
@@ -338,6 +381,15 @@ router.patch('/mistris/:id/toggle-verify', async (req, res) => {
     }
     mistri.isVerified = !mistri.isVerified;
     await mistri.save();
+
+    // Sync with User account if linked
+    if (mistri.user) {
+      await User.findByIdAndUpdate(mistri.user, {
+        isVerified: mistri.isVerified,
+        verifiedAt: mistri.isVerified ? new Date() : null,
+      });
+    }
+
     res.json({ message: 'Verification status updated.', mistri });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update verification.' });

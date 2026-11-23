@@ -223,6 +223,29 @@ export default function AdminDashboard({ onClose, user }) {
     }
   };
 
+  // Toggle User Verification (for Client, Sordar, Mistri)
+  const handleToggleVerifyUser = async (userId) => {
+    try {
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch(`/api/admin/users/${userId}/toggle-verify`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === userId ? { ...u, isVerified: data.user.isVerified } : u))
+        );
+        setUpdateMsg(data.message);
+        setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        alert(data.message || 'ভেরিফিকেশন পরিবর্তন করা যায়নি।');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // Toggle Block User
   const handleToggleBlockUser = async (userId) => {
     try {
@@ -996,15 +1019,16 @@ export default function AdminDashboard({ onClose, user }) {
                     <th>রোল (Role)</th>
                     <th>মোবাইল নম্বর</th>
                     <th>ইমেইল ঠিকানা</th>
+                    <th>NID ভেরিফিকেশন</th>
                     <th>অ্যাকাউন্ট স্ট্যাটাস</th>
                     <th>নিবন্ধন তারিখ</th>
-                    <th>অ্যাকশন (Block / Delete)</th>
+                    <th>অ্যাকশন (Verify / Block / Delete)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="empty-td">
+                      <td colSpan="8" className="empty-td">
                         {loading ? 'ডাটা লোড হচ্ছে...' : 'কোনো ইউজার অ্যাকাউন্ট পাওয়া যায়নি।'}
                       </td>
                     </tr>
@@ -1046,6 +1070,40 @@ export default function AdminDashboard({ onClose, user }) {
                           )}
                         </td>
                         <td>
+                          {u.isVerified ? (
+                            <span className="badge badge-success" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <CheckCircle size={12} />
+                              <span>ভেরিফাইড ✅</span>
+                            </span>
+                          ) : (u.nidNumber || u.nidFrontImage) ? (
+                            <span className="badge badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <ShieldCheck size={12} />
+                              <span>NID জমা আছে</span>
+                            </span>
+                          ) : (
+                            <span className="text-dim">অযাচাইকৃত</span>
+                          )}
+                          {u.nidNumber && (
+                            <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 2 }}>
+                              NID: {u.nidNumber}
+                            </div>
+                          )}
+                          {(u.nidFrontImage || u.nidBackImage) && (
+                            <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                              {u.nidFrontImage && (
+                                <a href={u.nidFrontImage} target="_blank" rel="noreferrer" style={{ fontSize: '0.7rem', color: '#059669', textDecoration: 'underline' }}>
+                                  সামনে ↗
+                                </a>
+                              )}
+                              {u.nidBackImage && (
+                                <a href={u.nidBackImage} target="_blank" rel="noreferrer" style={{ fontSize: '0.7rem', color: '#059669', textDecoration: 'underline' }}>
+                                  পেছনে ↗
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td>
                           {u.isBlocked ? (
                             <span className="status-blocked-chip">
                               <Ban size={12} />
@@ -1071,6 +1129,29 @@ export default function AdminDashboard({ onClose, user }) {
                           <div className="admin-actions-cell">
                             {u.role !== 'admin' && (
                               <>
+                                <button
+                                  type="button"
+                                  className={`btn-action-verify ${u.isVerified ? 'is-verified' : ''}`}
+                                  onClick={() => handleToggleVerifyUser(u._id)}
+                                  title={u.isVerified ? 'ভেরিফিকেশন প্রত্যাহার করুন' : 'NID অনুমোদন ও ভেরিফাই করুন'}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: '4px 8px',
+                                    borderRadius: 6,
+                                    fontSize: '0.75rem',
+                                    fontWeight: 600,
+                                    border: '1px solid',
+                                    cursor: 'pointer',
+                                    backgroundColor: u.isVerified ? '#dcfce7' : '#f1f5f9',
+                                    color: u.isVerified ? '#15803d' : '#475569',
+                                    borderColor: u.isVerified ? '#86efac' : '#cbd5e1',
+                                  }}
+                                >
+                                  <ShieldCheck size={13} />
+                                  <span>{u.isVerified ? 'ভেরিফাইড' : 'ভেরিফাই'}</span>
+                                </button>
                                 <button
                                   type="button"
                                   className={`btn-action-block ${u.isBlocked ? 'is-blocked' : ''}`}

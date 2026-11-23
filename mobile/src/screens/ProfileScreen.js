@@ -35,6 +35,11 @@ export default function ProfileScreen({ onRequireLogin }) {
   const [email, setEmail] = useState(user?.email || '');
   const [avatarUri, setAvatarUri] = useState(user?.avatar || mistriProfile?.avatar || '');
 
+  // NID Verification fields
+  const [nidNumber, setNidNumber] = useState(user?.nidNumber || mistriProfile?.nidNumber || '');
+  const [nidFrontImage, setNidFrontImage] = useState(user?.nidFrontImage || mistriProfile?.nidFrontImage || '');
+  const [nidBackImage, setNidBackImage] = useState(user?.nidBackImage || mistriProfile?.nidBackImage || '');
+
   // Mistri-specific fields
   const [category, setCategory] = useState(mistriProfile?.category || 'Raj Mistri');
   const [dailyRate, setDailyRate] = useState(String(mistriProfile?.dailyRate || 600));
@@ -54,6 +59,9 @@ export default function ProfileScreen({ onRequireLogin }) {
       setPhone(user.phone || '');
       setEmail(user.email || '');
       if (user.avatar) setAvatarUri(user.avatar);
+      if (user.nidNumber) setNidNumber(user.nidNumber);
+      if (user.nidFrontImage) setNidFrontImage(user.nidFrontImage);
+      if (user.nidBackImage) setNidBackImage(user.nidBackImage);
       if (user.agentDetails?.teamSize) setTeamSize(String(user.agentDetails.teamSize));
     }
     if (mistriProfile) {
@@ -65,6 +73,9 @@ export default function ProfileScreen({ onRequireLogin }) {
       setBio(mistriProfile.bio || '');
       setSkills((mistriProfile.skills || []).join(', '));
       setIsAvailable(mistriProfile.isAvailable !== false);
+      if (mistriProfile.nidNumber && !user?.nidNumber) setNidNumber(mistriProfile.nidNumber);
+      if (mistriProfile.nidFrontImage && !user?.nidFrontImage) setNidFrontImage(mistriProfile.nidFrontImage);
+      if (mistriProfile.nidBackImage && !user?.nidBackImage) setNidBackImage(mistriProfile.nidBackImage);
       if (mistriProfile.teamSize) setTeamSize(String(mistriProfile.teamSize));
       if (mistriProfile.avatar && !user?.avatar) setAvatarUri(mistriProfile.avatar);
     }
@@ -117,17 +128,69 @@ export default function ProfileScreen({ onRequireLogin }) {
     }
   };
 
+  // Handle Photo Picker for NID (Front/Back)
+  const handlePickNidImage = async (side) => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('অনুমতি প্রয়োজন', 'NID ছবি নির্বাচন করতে গ্যালারির পারমিশন দিন।');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [16, 10],
+        quality: 0.6,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const base64Uri = `data:image/jpeg;base64,${result.assets[0].base64}`;
+        if (side === 'front') {
+          setNidFrontImage(base64Uri);
+        } else {
+          setNidBackImage(base64Uri);
+        }
+      }
+    } catch (err) {
+      console.error('NID picker error:', err);
+      Alert.alert('ত্রুটি', 'ছবি নির্বাচন করতে সমস্যা হয়েছে।');
+    }
+  };
+
   const handleSaveData = async () => {
+    // 11-digit BD Phone validation
+    const cleanDigits = phone.replace(/\D/g, '');
+    const normalizedPhone = cleanDigits.length === 13 && cleanDigits.startsWith('8801')
+      ? cleanDigits.slice(2)
+      : cleanDigits;
+
+    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+      Alert.alert(
+        'ভুল মোবাইল নম্বর',
+        'অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।'
+      );
+      return;
+    }
+
     try {
       setSaving(true);
+      const nidPayload = {
+        nidNumber: nidNumber.trim() || undefined,
+        nidFrontImage: nidFrontImage || undefined,
+        nidBackImage: nidBackImage || undefined,
+      };
+
       if (isMistri) {
         const parsedTeamSize = Number(teamSize) || 0;
         const isSordarAccount = user?.role === 'agent' || mistriProfile?.isSordar || parsedTeamSize > 0;
         await updateMistriProfile({
           name: name.trim(),
-          phone: phone.trim(),
+          phone: normalizedPhone,
           email: email.trim(),
           avatarUrl: avatarUri || undefined,
+          ...nidPayload,
           category,
           dailyRate: Number(dailyRate) || 600,
           hourlyRate: Number(hourlyRate) || 100,
@@ -139,24 +202,25 @@ export default function ProfileScreen({ onRequireLogin }) {
           teamSize: parsedTeamSize,
           isSordar: isSordarAccount,
         });
-        if (isSordarAccount) {
-          await updateUserProfile({
-            name: name.trim(),
-            phone: phone.trim(),
-            email: email.trim(),
-            teamSize: parsedTeamSize,
-          });
-        }
+        await updateUserProfile({
+          name: name.trim(),
+          phone: normalizedPhone,
+          email: email.trim(),
+          avatarUrl: avatarUri || undefined,
+          teamSize: isSordarAccount ? parsedTeamSize : undefined,
+          ...nidPayload,
+        });
       } else {
         await updateUserProfile({
           name: name.trim(),
-          phone: phone.trim(),
+          phone: normalizedPhone,
           email: email.trim(),
           avatarUrl: avatarUri || undefined,
+          ...nidPayload,
         });
       }
 
-      Alert.alert('সফল!', 'আপনার প্রোফাইল তথ্য ও ছবি সফলভাবে সংরক্ষিত হয়েছে।');
+      Alert.alert('সফল!', 'আপনার প্রোফাইল তথ্য ও NID সফলভাবে সংরক্ষিত হয়েছে।');
     } catch (err) {
       Alert.alert('ব্যর্থ', err.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');
     } finally {
@@ -214,10 +278,19 @@ export default function ProfileScreen({ onRequireLogin }) {
             <Text style={styles.heroName} numberOfLines={1}>
               {name || user.name || 'ব্যবহারকারী'}
             </Text>
-            <View style={styles.verifiedBadge}>
-              <AppIcon name="checkmark-circle" size={13} color={THEME.primary} />
-              <Text style={styles.verifiedText}>ভেরিফাইড</Text>
-            </View>
+            {(user?.isVerified || mistriProfile?.isVerified) ? (
+              <View style={styles.verifiedBadge}>
+                <AppIcon name="checkmark-circle" size={13} color={THEME.primary} />
+                <Text style={styles.verifiedText}>ভেরিফাইড ✅</Text>
+              </View>
+            ) : (
+              <View style={[styles.verifiedBadge, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
+                <AppIcon name="time-outline" size={12} color="#b45309" />
+                <Text style={[styles.verifiedText, { color: '#b45309' }]}>
+                  {user?.nidNumber || user?.nidFrontImage ? 'যাচাই প্রক্রিয়াধীন' : 'অযাচাইকৃত'}
+                </Text>
+              </View>
+            )}
           </View>
 
           <Text style={styles.heroPhone}>{phone || user.phone || 'মোবাইল নম্বর যুক্ত নেই'}</Text>
@@ -413,6 +486,82 @@ export default function ProfileScreen({ onRequireLogin }) {
             )}
           </>
         )}
+
+        {/* NID Verification & Upload Card */}
+        <View style={styles.nidSectionBox}>
+          <View style={styles.nidSectionHeader}>
+            <AppIcon name="shield-checkmark" size={16} color={THEME.primary} />
+            <Text style={styles.nidSectionTitle}>জাতীয় পরিচয়পত্র (NID) ভেরিফিকেশন (ঐচ্ছিক)</Text>
+          </View>
+
+          {user?.isVerified || mistriProfile?.isVerified ? (
+            <View style={styles.verifiedBanner}>
+              <AppIcon name="checkmark-circle" size={16} color="#059669" />
+              <Text style={styles.verifiedBannerText}>
+                আপনার NID সফলভাবে যাচাই ও অনুমোদিত হয়েছে। ভেরিফাইড ব্যাজ সক্রিয়!
+              </Text>
+            </View>
+          ) : user?.nidNumber || user?.nidFrontImage ? (
+            <View style={styles.pendingBanner}>
+              <AppIcon name="time" size={16} color="#d97706" />
+              <Text style={styles.pendingBannerText}>
+                আপনার NID তথ্য জমা রয়েছে। অ্যাডমিন যাচাই শেষে ভেরিফাইড স্ট্যাটাস অনুমোদন করবেন।
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.nidSectionDesc}>
+              ভেরিফাইড ব্যাজ পেতে আপনার NID নম্বর ও ছবি যুক্ত করুন। অ্যাডমিন তা যাচাই করে অনুমোদন করবেন।
+            </Text>
+          )}
+
+          <Text style={styles.fieldLabel}>NID নম্বর</Text>
+          <TextInput
+            style={styles.input}
+            value={nidNumber}
+            onChangeText={setNidNumber}
+            keyboardType="numeric"
+            placeholder="যেমন: 1990XXXXXXXXXX"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <View style={styles.twoCol}>
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>NID সামনের পাতা</Text>
+              <TouchableOpacity
+                style={styles.nidPhotoCard}
+                onPress={() => handlePickNidImage('front')}
+                activeOpacity={0.8}
+              >
+                {nidFrontImage ? (
+                  <Image source={{ uri: nidFrontImage }} style={styles.nidPhotoThumb} />
+                ) : (
+                  <View style={styles.nidPhotoPlaceholder}>
+                    <AppIcon name="camera" size={20} color="#64748b" />
+                    <Text style={styles.nidPhotoText}>ছবি দিন</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.col}>
+              <Text style={styles.fieldLabel}>NID পেছনের পাতা</Text>
+              <TouchableOpacity
+                style={styles.nidPhotoCard}
+                onPress={() => handlePickNidImage('back')}
+                activeOpacity={0.8}
+              >
+                {nidBackImage ? (
+                  <Image source={{ uri: nidBackImage }} style={styles.nidPhotoThumb} />
+                ) : (
+                  <View style={styles.nidPhotoPlaceholder}>
+                    <AppIcon name="camera" size={20} color="#64748b" />
+                    <Text style={styles.nidPhotoText}>ছবি দিন</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
 
         <TouchableOpacity
           style={styles.saveBtn}
@@ -752,6 +901,86 @@ const styles = StyleSheet.create({
   selectedCatPillText: {
     color: THEME.primaryDark,
     fontWeight: '700',
+  },
+  nidSectionBox: {
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 14,
+  },
+  nidSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  nidSectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#166534',
+  },
+  nidSectionDesc: {
+    fontSize: 11,
+    color: '#15803d',
+    marginBottom: 6,
+    lineHeight: 16,
+  },
+  verifiedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ecfdf5',
+    padding: 8,
+    borderRadius: 8,
+    marginVertical: 4,
+  },
+  verifiedBannerText: {
+    fontSize: 11,
+    color: '#065f46',
+    fontWeight: '600',
+    flex: 1,
+  },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fffbeb',
+    padding: 8,
+    borderRadius: 8,
+    marginVertical: 4,
+  },
+  pendingBannerText: {
+    fontSize: 11,
+    color: '#92400e',
+    fontWeight: '600',
+    flex: 1,
+  },
+  nidPhotoCard: {
+    height: 78,
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  nidPhotoPlaceholder: {
+    alignItems: 'center',
+    gap: 3,
+  },
+  nidPhotoText: {
+    fontSize: 11,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  nidPhotoThumb: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   saveBtn: {
     flexDirection: 'row',

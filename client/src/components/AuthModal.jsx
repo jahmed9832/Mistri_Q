@@ -209,9 +209,20 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
     setErrorMsg('');
 
     try {
+      const cleanDigits = phone.replace(/\D/g, '');
+      const normalizedPhone = cleanDigits.length === 13 && cleanDigits.startsWith('8801')
+        ? cleanDigits.slice(2)
+        : cleanDigits;
+
+      if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+        setErrorMsg('অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX বা 018XXXXXXXX)।');
+        setLoading(false);
+        return;
+      }
+
       const formData = new FormData();
       formData.append('name', name);
-      formData.append('phone', phone);
+      formData.append('phone', normalizedPhone);
       formData.append('password', password);
       formData.append('role', role);
 

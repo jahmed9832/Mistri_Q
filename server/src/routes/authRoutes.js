@@ -44,6 +44,21 @@ const generateToken = (user) => {
   );
 };
 
+// BD Phone Number Normalization and Strict 11-digit Validation
+export const normalizeBdPhone = (phoneStr) => {
+  if (!phoneStr || typeof phoneStr !== 'string') return null;
+  const digits = phoneStr.replace(/\D/g, '');
+  let normalized = digits;
+  if (normalized.length === 13 && normalized.startsWith('8801')) {
+    normalized = normalized.slice(2);
+  }
+  // Standard BD mobile operators: 013, 014, 015, 016, 017, 018, 019
+  if (/^01[3-9]\d{8}$/.test(normalized)) {
+    return normalized;
+  }
+  return null;
+};
+
 // Flexible user lookup by email OR phone (matches 017..., +88017..., etc.)
 export const findUserByIdentifier = async (identifier) => {
   const cleanId = (identifier || '').trim();
@@ -55,6 +70,10 @@ export const findUserByIdentifier = async (identifier) => {
     { email: cleanId.toLowerCase() },
     { phone: cleanId },
   ];
+  const normalized = normalizeBdPhone(cleanId);
+  if (normalized) {
+    conditions.push({ phone: normalized });
+  }
   if (last10Digits) {
     conditions.push({ phone: new RegExp(`${last10Digits}$`) });
   }
@@ -88,6 +107,10 @@ router.post('/register', uploadMiddleware, async (req, res) => {
       password,
       role = 'customer',
       avatarUrl,
+      // NID fields (Optional for now)
+      nidNumber,
+      nidFrontImage,
+      nidBackImage,
       // Mistri-specific fields if registering as Mistri
       category,
       dailyRate,
@@ -110,23 +133,31 @@ router.post('/register', uploadMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'আপনার নাম, মোবাইল নম্বর এবং পাসওয়ার্ড প্রয়োজন।' });
     }
 
-    const cleanPhone = phone.trim();
+    // Strict 11-digit Bangladesh phone validation & normalization
+    const normalizedPhone = normalizeBdPhone(phone);
+    if (!normalizedPhone) {
+      return res.status(400).json({
+        message: 'অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX বা 018XXXXXXXX)।',
+      });
+    }
+
+    // Check if user already exists with this phone number (multiple accounts blocked)
+    const existingPhone = await User.findOne({ phone: normalizedPhone });
+    if (existingPhone) {
+      return res.status(400).json({
+        message: 'এই মোবাইল নম্বরটি দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি করা হয়েছে। অনুগ্রহ করে লগইন করুন।',
+      });
+    }
 
     // If no email provided for worker/customer, generate clean identifier
     if (!email || !email.trim()) {
-      const sanitizedPhone = cleanPhone.replace(/\D/g, '');
-      email = `${sanitizedPhone}@mistriq.worker`;
+      email = `${normalizedPhone}@mistriq.worker`;
     } else {
       email = email.toLowerCase().trim();
-    }
-
-    // Check if user already exists with this email or phone
-    const existingUser = await User.findOne({
-      $or: [{ email }, { phone: cleanPhone }],
-    });
-
-    if (existingUser) {
-      return res.status(400).json({ message: 'এই মোবাইল নম্বর বা ইমেইল দিয়ে ইতিপূর্বে অ্যাকাউন্ট খোলা হয়েছে।' });
+      const existingEmail = await User.findOne({ email });
+      if (existingEmail) {
+        return res.status(400).json({ message: 'এই ইমেইল দিয়ে ইতিপূর্বে অ্যাকাউন্ট খোলা হয়েছে।' });
+      }
     }
 
     let finalAvatar = avatarUrl || '';
@@ -138,13 +169,21 @@ router.post('/register', uploadMiddleware, async (req, res) => {
 
     const validRole = ['customer', 'mistri', 'agent'].includes(role) ? role : 'customer';
 
+    const cleanNidNumber = (nidNumber || '').trim();
+    const hasNidSubmitted = Boolean(cleanNidNumber || nidFrontImage || nidBackImage);
+
     const user = await User.create({
       name: name.trim(),
       email,
-      phone: cleanPhone,
+      phone: normalizedPhone,
       password: hashedPassword,
       role: validRole,
       avatar: finalAvatar,
+      isVerified: false, // Default unverified; admin checks and approves
+      nidNumber: cleanNidNumber,
+      nidFrontImage: nidFrontImage || '',
+      nidBackImage: nidBackImage || '',
+      nidSubmittedAt: hasNidSubmitted ? new Date() : null,
       agentDetails: validRole === 'agent' ? {
         teamSize: Number(teamSize) || 1,
         coverageArea: coverageArea || area || 'Mirpur',
@@ -197,7 +236,11 @@ router.post('/register', uploadMiddleware, async (req, res) => {
           days: parsedDays || ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           shifts: parsedShifts || ['Full Day (8 AM - 5 PM)', 'Morning (8 AM - 1 PM)', 'Afternoon (1 PM - 6 PM)'],
         },
-        isVerified: true,
+        isVerified: false, // Must be approved by admin
+        nidNumber: cleanNidNumber,
+        nidFrontImage: nidFrontImage || '',
+        nidBackImage: nidBackImage || '',
+        nidSubmittedAt: hasNidSubmitted ? new Date() : null,
       });
     }
 
@@ -213,6 +256,10 @@ router.post('/register', uploadMiddleware, async (req, res) => {
         phone: user.phone,
         role: user.role,
         avatar: user.avatar,
+        isVerified: user.isVerified,
+        nidNumber: user.nidNumber,
+        nidFrontImage: user.nidFrontImage,
+        nidBackImage: user.nidBackImage,
       },
       mistriProfile: profile,
     });
@@ -266,6 +313,10 @@ router.post('/login', async (req, res) => {
         role: user.role,
         avatar: user.avatar,
         isBlocked: user.isBlocked,
+        isVerified: user.isVerified,
+        nidNumber: user.nidNumber,
+        nidFrontImage: user.nidFrontImage,
+        nidBackImage: user.nidBackImage,
         agentDetails: user.agentDetails,
       },
       mistriProfile,
@@ -293,6 +344,11 @@ router.get('/me', requireAuth, async (req, res) => {
         role: req.user.role,
         avatar: req.user.avatar,
         isBlocked: req.user.isBlocked,
+        isVerified: req.user.isVerified,
+        nidNumber: req.user.nidNumber,
+        nidFrontImage: req.user.nidFrontImage,
+        nidBackImage: req.user.nidBackImage,
+        nidSubmittedAt: req.user.nidSubmittedAt,
         agentDetails: req.user.agentDetails,
       },
       mistriProfile,
@@ -302,20 +358,56 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 });
 
-// PUT /api/auth/profile (Update self profile info)
+// PUT /api/auth/profile (Update self profile info & submit NID)
 router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
   try {
-    const { name, phone, avatarUrl, teamSize, coverageArea, tradeSpecialty } = req.body;
+    const {
+      name,
+      phone,
+      avatarUrl,
+      teamSize,
+      coverageArea,
+      tradeSpecialty,
+      nidNumber,
+      nidFrontImage,
+      nidBackImage,
+    } = req.body;
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
 
     if (name) user.name = name.trim();
-    if (phone) user.phone = phone.trim();
+
+    if (phone) {
+      const normalizedPhone = normalizeBdPhone(phone);
+      if (!normalizedPhone) {
+        return res.status(400).json({ message: 'সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন।' });
+      }
+      const existing = await User.findOne({ phone: normalizedPhone, _id: { $ne: user._id } });
+      if (existing) {
+        return res.status(400).json({ message: 'এই মোবাইল নম্বরটি অন্য একটি অ্যাকাউন্টে ব্যবহার করা হচ্ছে।' });
+      }
+      user.phone = normalizedPhone;
+    }
+
     if (avatarUrl) user.avatar = avatarUrl;
     if (req.file) {
       user.avatar = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    }
+
+    // NID Information update
+    if (nidNumber !== undefined) {
+      user.nidNumber = nidNumber.trim();
+      if (user.nidNumber) user.nidSubmittedAt = new Date();
+    }
+    if (nidFrontImage !== undefined) {
+      user.nidFrontImage = nidFrontImage;
+      if (nidFrontImage) user.nidSubmittedAt = new Date();
+    }
+    if (nidBackImage !== undefined) {
+      user.nidBackImage = nidBackImage;
+      if (nidBackImage) user.nidSubmittedAt = new Date();
     }
 
     if (user.role === 'agent') {
@@ -330,7 +422,15 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
 
     // Also sync with MistriProfile if mistri/agent
     if (user.role === 'mistri' || user.role === 'agent') {
-      const mistriUpdate = { name: user.name, phone: user.phone, avatar: user.avatar };
+      const mistriUpdate = {
+        name: user.name,
+        phone: user.phone,
+        avatar: user.avatar,
+      };
+      if (user.nidNumber) mistriUpdate.nidNumber = user.nidNumber;
+      if (user.nidFrontImage) mistriUpdate.nidFrontImage = user.nidFrontImage;
+      if (user.nidBackImage) mistriUpdate.nidBackImage = user.nidBackImage;
+      if (user.nidSubmittedAt) mistriUpdate.nidSubmittedAt = user.nidSubmittedAt;
       if (teamSize !== undefined) {
         mistriUpdate.teamSize = Number(teamSize);
         if (Number(teamSize) > 0) mistriUpdate.isSordar = true;
@@ -353,6 +453,10 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
         role: user.role,
         avatar: user.avatar,
         isBlocked: user.isBlocked,
+        isVerified: user.isVerified,
+        nidNumber: user.nidNumber,
+        nidFrontImage: user.nidFrontImage,
+        nidBackImage: user.nidBackImage,
         agentDetails: user.agentDetails,
       },
       mistriProfile: updatedProfile,
