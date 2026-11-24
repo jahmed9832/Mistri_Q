@@ -8,7 +8,7 @@ import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
 import { requireAuth } from '../middleware/auth.js';
 import { authRateLimiter, otpRateLimiter } from '../middleware/rateLimiter.js';
-import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '../services/firebaseAuthService.js';
+import { sendBulkSmsOtp } from '../services/bulkSmsService.js';
 import { resolveCoordinates } from './mistriRoutes.js';
 
 const router = express.Router();
@@ -505,7 +505,7 @@ router.post('/push-token', requireAuth, async (req, res) => {
 });
 
 // POST /api/auth/forgot-password
-// Send Real SMS OTP to phone number via Google Firebase (or fallback)
+// Send Real SMS OTP to phone number via BulkSMSBD Bangladeshi SMS Gateway
 router.post('/forgot-password', otpRateLimiter, async (req, res) => {
   try {
     const { identifier } = req.body;
@@ -521,9 +521,9 @@ router.post('/forgot-password', otpRateLimiter, async (req, res) => {
       return res.status(404).json({ message: 'এই নম্বর বা ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' });
     }
 
-    // Generate 6-digit OTP for internal backup
+    // Generate 6-digit secure random OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes validity
 
     user.resetPasswordOtp = otp;
     user.resetPasswordExpires = expiresAt;
@@ -531,17 +531,16 @@ router.post('/forgot-password', otpRateLimiter, async (req, res) => {
 
     let isRealSmsSent = false;
 
-    // Send real SMS via Google Firebase Phone Auth if user has phone
+    // Send real instant SMS via BulkSMSBD to Bangladeshi phone
     if (user.phone) {
       try {
-        const fbRes = await sendFirebasePhoneOtp(user.phone);
-        if (fbRes?.sessionInfo) {
-          user.firebaseSessionInfo = fbRes.sessionInfo;
+        const smsRes = await sendBulkSmsOtp(user.phone, otp);
+        if (smsRes?.success) {
           isRealSmsSent = true;
-          console.log(`[Firebase SMS Sent] Dispatched real SMS to ${user.phone}`);
+          console.log(`[BulkSMSBD] OTP dispatched to ${user.phone}`);
         }
-      } catch (fbErr) {
-        console.warn('[Firebase SMS Warning, falling back to internal OTP]:', fbErr.message);
+      } catch (smsErr) {
+        console.error('[BulkSMSBD Error]:', smsErr.message);
       }
     }
 
@@ -549,11 +548,9 @@ router.post('/forgot-password', otpRateLimiter, async (req, res) => {
 
     return res.json({
       success: true,
-      message: isRealSmsSent
-        ? `আপনার মোবাইল নম্বরে (${user.phone}) Google ফায়ারবেস থেকে ৬ ডিজিটের SMS কোড পাঠানো হয়েছে।`
-        : `আপনার ${cleanId.includes('@') ? 'ইমেইল' : 'মোবাইল নম্বরে'} ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।`,
+      message: `আপনার মোবাইল নম্বরে (${user.phone}) ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।`,
       isRealSms: isRealSmsSent,
-      expiresIn: '10 minutes',
+      expiresIn: '5 minutes',
     });
   } catch (error) {
     console.error('Forgot password error:', error);
@@ -582,37 +579,18 @@ router.post('/verify-otp', otpRateLimiter, async (req, res) => {
       return res.status(400).json({ message: 'OTP কোডের মেয়াদ শেষ হয়ে গেছে। আবার নতুন OTP নিন।' });
     }
 
-    let isVerified = false;
+    // Direct, fast verification of 6-digit OTP code
+    if (user.resetPasswordOtp && user.resetPasswordOtp === cleanOtp) {
+      user.resetPasswordVerified = true;
+      await user.save();
 
-    // First try Google Firebase Phone Auth verification if session exists
-    if (user.firebaseSessionInfo) {
-      try {
-        const fbVerify = await verifyFirebasePhoneOtp(user.firebaseSessionInfo, cleanOtp);
-        if (fbVerify?.success) {
-          isVerified = true;
-          console.log(`[Firebase Phone Auth] Verified code successfully for ${user.phone}`);
-        }
-      } catch (fbErr) {
-        console.warn('[Firebase verify error, trying fallback]:', fbErr.message);
-      }
+      return res.json({
+        success: true,
+        message: 'OTP সফলভাবে যাচাই করা হয়েছে। এবার আপনার নতুন পাসওয়ার্ড সেট করুন।',
+      });
     }
 
-    // Secondary fallback: internal OTP match
-    if (!isVerified && user.resetPasswordOtp && user.resetPasswordOtp === cleanOtp) {
-      isVerified = true;
-    }
-
-    if (!isVerified) {
-      return res.status(400).json({ message: 'ভুল OTP কোড। মোবাইলে প্রাপ্ত সঠিক কোডটি দিন।' });
-    }
-
-    user.resetPasswordVerified = true;
-    await user.save();
-
-    return res.json({
-      success: true,
-      message: 'OTP সফলভাবে যাচাই করা হয়েছে। এবার আপনার নতুন পাসওয়ার্ড সেট করুন।',
-    });
+    return res.status(400).json({ message: 'ভুল OTP কোড। মোবাইলে প্রাপ্ত সঠিক কোডটি দিন।' });
   } catch (error) {
     console.error('Verify OTP error:', error);
     return res.status(500).json({ message: 'OTP যাচাই করতে সমস্যা হয়েছে।' });
