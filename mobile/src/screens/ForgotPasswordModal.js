@@ -41,7 +41,6 @@ export default function ForgotPasswordModal({
   const [step, setStep] = useState(1);
   const [identifier, setIdentifier] = useState('');
   const [otp, setOtp] = useState('');
-  const [demoOtp, setDemoOtp] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -86,10 +85,9 @@ export default function ForgotPasswordModal({
     try {
       setLoading(true);
       const res = await requestPasswordOtp(cleanId);
-      setDemoOtp(res.otpDemo || null);
       Alert.alert(
         'OTP পাঠানো হয়েছে!',
-        `${res.message || 'আপনার মোবাইল নম্বরে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠানো হয়েছে।'}\n(কোডটি ১২০ সেকেন্ড কার্যকর থাকবে)`
+        `${res.message || 'আপনার মোবাইল নম্বরে ৬ ডিজিটের SMS ভেরিফিকেশন কোড পাঠানো হয়েছে।'}\n(কোডটি ১২০ সেকেন্ডের মধ্যে লিখুন)`
       );
       setStep(2);
     } catch (err) {
@@ -158,7 +156,6 @@ export default function ForgotPasswordModal({
     setStep(1);
     setIdentifier('');
     setOtp('');
-    setDemoOtp(null);
     setCountdown(120);
     setCanResend(false);
     setNewPassword('');
@@ -238,12 +235,16 @@ export default function ForgotPasswordModal({
               <Text style={styles.label}>৬ ডিজিটের OTP কোড লিখুন</Text>
               <TextInput
                 style={[styles.input, styles.otpInput]}
-                placeholder="XXXXXX"
-                placeholderTextColor="#94a3b8"
+                placeholder="• • • • • •"
+                placeholderTextColor="#cbd5e1"
                 value={otp}
                 onChangeText={setOtp}
-                keyboardType="numeric"
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                importantForAutofill="yes"
                 maxLength={6}
+                autoFocus={true}
               />
 
               {/* 120s Live Countdown Timer */}
@@ -264,18 +265,6 @@ export default function ForgotPasswordModal({
                   )}
                 </Text>
               </View>
-
-              {demoOtp && (
-                <View style={styles.demoOtpBox}>
-                  <AppIcon name="information-circle" size={16} color={THEME.primaryDark} />
-                  <Text style={styles.demoOtpText}>
-                    টেস্ট OTP কোড: <Text style={{ fontWeight: '800' }}>{demoOtp}</Text>
-                  </Text>
-                  <TouchableOpacity onPress={() => setOtp(demoOtp)}>
-                    <Text style={styles.autoFillText}>অটো-ফিল করুন</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
 
               <TouchableOpacity
                 style={styles.actionBtn}
@@ -461,30 +450,12 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   otpInput: {
-    fontSize: 20,
-    letterSpacing: 8,
+    fontSize: 22,
+    letterSpacing: 10,
     textAlign: 'center',
     fontWeight: '800',
-  },
-  demoOtpBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: THEME.primaryLight,
-    padding: 10,
-    borderRadius: 10,
-    marginTop: 10,
-    gap: 6,
-  },
-  demoOtpText: {
-    fontSize: 12,
-    color: THEME.primaryDark,
-    flex: 1,
-  },
-  autoFillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: THEME.secondary,
-    textDecorationLine: 'underline',
+    backgroundColor: '#ffffff',
+    borderColor: '#cbd5e1',
   },
   actionBtn: {
     flexDirection: 'row',

@@ -27,7 +27,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
   const [forgotStep, setForgotStep] = useState(1); // 1: Send OTP, 2: Verify OTP, 3: Reset Password
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotOtp, setForgotOtp] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [countdown, setCountdown] = useState(120);
@@ -161,7 +160,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'OTP পাঠাতে ব্যর্থ হয়েছে।');
-      setDemoOtp(data.otpDemo || '');
       setSuccessMsg(data.message || '৬ ডিজিটের OTP কোড পাঠানো হয়েছে।');
       setForgotStep(2);
     } catch (err) {
@@ -428,11 +426,6 @@ export default function AuthModal({ initialMode = 'login', initialRole = 'custom
                 <div className="otp-sent-info">
                   <span className="info-badge">কোড পাঠানো হয়েছে</span>
                   <p className="sent-to-text"><strong>{forgotIdentifier}</strong> ঠিকানায় ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।</p>
-                  {demoOtp && (
-                    <div className="demo-otp-box">
-                      <span>টেস্টিং কোড:</span> <strong>{demoOtp}</strong>
-                    </div>
-                  )}
                 </div>
 
                 <div className="otp-countdown-banner" style={{

@@ -537,7 +537,6 @@ router.post('/forgot-password', otpRateLimiter, async (req, res) => {
       message: isRealSmsSent
         ? `আপনার মোবাইল নম্বরে (${user.phone}) Google ফায়ারবেস থেকে ৬ ডিজিটের SMS কোড পাঠানো হয়েছে।`
         : `আপনার ${cleanId.includes('@') ? 'ইমেইল' : 'মোবাইল নম্বরে'} ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।`,
-      otpDemo: otp,
       isRealSms: isRealSmsSent,
       expiresIn: '10 minutes',
     });
