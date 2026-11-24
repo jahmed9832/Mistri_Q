@@ -9,6 +9,7 @@ import { MistriProfile } from '../models/MistriProfile.js';
 import { requireAuth } from '../middleware/auth.js';
 import { authRateLimiter, otpRateLimiter } from '../middleware/rateLimiter.js';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '../services/firebaseAuthService.js';
+import { resolveCoordinates } from './mistriRoutes.js';
 
 const router = express.Router();
 
@@ -247,12 +248,26 @@ router.post('/register', authRateLimiter, uploadMiddleware, async (req, res) => 
       if (lat && lng) {
         coords = { lat: Number(lat), lng: Number(lng) };
       } else {
-        const cleanArea = (area || '').toLowerCase();
-        for (const [key, val] of Object.entries(AREA_COORDINATES)) {
-          if (cleanArea.includes(key)) {
-            coords = val;
-            break;
+        const resolved = resolveCoordinates(area || city);
+        if (resolved) {
+          coords = { lat: resolved.lat, lng: resolved.lng };
+        } else {
+          const cleanArea = (area || '').toLowerCase();
+          for (const [key, val] of Object.entries(AREA_COORDINATES)) {
+            if (cleanArea.includes(key)) {
+              coords = val;
+              break;
+            }
           }
+        }
+      }
+
+      // If area was outside Dhaka, make sure city reflects the division/district instead of defaulting to Dhaka
+      let resolvedCity = city || 'Dhaka';
+      if ((!city || city.toLowerCase() === 'dhaka') && area) {
+        const resolved = resolveCoordinates(area);
+        if (resolved && resolved.nameEn && resolved.nameEn.toLowerCase() !== 'dhaka') {
+          resolvedCity = resolved.nameEn;
         }
       }
 
@@ -270,7 +285,7 @@ router.post('/register', authRateLimiter, uploadMiddleware, async (req, res) => 
         isSordar: isSordarAccount,
         teamSize: finalTeamSize,
         location: {
-          city: city || 'Dhaka',
+          city: resolvedCity,
           area: area || 'ঢাকা',
           coordinates: coords,
         },

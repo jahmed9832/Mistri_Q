@@ -77,11 +77,11 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
         <View style={styles.locationBlock}>
           <AppIcon name="location" size={14} color="#64748b" />
           <Text style={styles.locationText} numberOfLines={1}>
-            {mistri.location?.area || 'ঢাকা'}, {mistri.location?.city || 'Dhaka'}
+            {mistri.location?.area || 'ঢাকা'}{mistri.location?.city && mistri.location.city.toLowerCase() !== 'dhaka' && mistri.location.city.toLowerCase() !== (mistri.location.area || '').toLowerCase() ? `, ${mistri.location.city}` : ''}
           </Text>
         </View>
 
-        {mistri.isDirectAreaMatch ? (
+        {mistri.isDirectAreaMatch || mistri.distanceKm === 0 ? (
           <View style={[styles.distanceBadge, { backgroundColor: '#dcfce7', borderColor: '#86efac', borderWidth: 1 }]}>
             <AppIcon name="location" size={12} color="#15803d" />
             <Text style={[styles.distanceText, { color: '#15803d', fontWeight: '700' }]}>এই এলাকাতেই</Text>

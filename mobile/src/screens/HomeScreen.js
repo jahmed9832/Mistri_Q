@@ -79,9 +79,11 @@ function AnimatedPressable({ children, onPress, style }) {
 
 export default function HomeScreen({
   user,
+  currentArea,
   userCoords,
   onOpenMistriDetail,
   onOpenBooking,
+  onSelectAreaModal,
   onUseGPS,
   isDetectingGPS,
 }) {
@@ -227,9 +229,24 @@ export default function HomeScreen({
     ]);
   };
 
+  // Sync search input whenever navbar location changes (e.g. user selects Chandpur)
+  useEffect(() => {
+    if (currentArea) {
+      if (currentArea === 'জিপিএস লোকেশন') {
+        if (userCoords) {
+          setLocationInput('📍 বর্তমান জিপিএস লোকেশন');
+        }
+      } else {
+        setLocationInput(currentArea);
+        // Automatically search mistris in selected area
+        executeSearch(null, false, null, currentArea);
+      }
+    }
+  }, [currentArea]);
+
   // When GPS coordinates change, set friendly indicator
   useEffect(() => {
-    if (userCoords && !locationInput) {
+    if (userCoords && (!locationInput || locationInput === 'ঢাকা' || locationInput === 'All')) {
       setLocationInput('📍 বর্তমান জিপিএস লোকেশন');
     }
   }, [userCoords]);
@@ -241,7 +258,7 @@ export default function HomeScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState('nearest');
 
-  const executeSearch = async (categoryOverride = null, isPull = false, sortOverride = null) => {
+  const executeSearch = async (categoryOverride = null, isPull = false, sortOverride = null, areaOverride = null) => {
     const catToUse = categoryOverride !== null ? categoryOverride : selectedCategory;
     if (categoryOverride !== null) {
       setSelectedCategory(categoryOverride);
@@ -261,13 +278,12 @@ export default function HomeScreen({
         params.append('category', catToUse);
       }
 
-      const areaQuery = locationInput.trim();
+      const areaQuery = (areaOverride !== null ? areaOverride : locationInput).trim();
       const isGpsActive =
         Boolean(userCoords) &&
         (areaQuery.includes('GPS') ||
           areaQuery.includes('জিপিএস') ||
-          areaQuery.includes('বর্তমান') ||
-          !areaQuery);
+          areaQuery.includes('বর্তমান'));
 
       if (areaQuery && !isGpsActive) {
         params.append('area', areaQuery);
@@ -278,20 +294,19 @@ export default function HomeScreen({
       }
 
       // Geo coordinates for nearest calculation
-      let lat = isGpsActive ? userCoords?.lat : null;
-      let lng = isGpsActive ? userCoords?.lng : null;
+      // If a specific area is searched (e.g. Chandpur), prioritize that area's coordinates as origin
+      let lat = null;
+      let lng = null;
 
-      if (!lat || !lng) {
-        if (areaQuery && !isGpsActive) {
-          const areaCoords = getCoordinatesForArea(areaQuery);
-          if (areaCoords) {
-            lat = areaCoords.lat;
-            lng = areaCoords.lng;
-          }
-        } else if (userCoords?.lat && userCoords?.lng) {
-          lat = userCoords.lat;
-          lng = userCoords.lng;
+      if (areaQuery && !isGpsActive) {
+        const areaCoords = getCoordinatesForArea(areaQuery);
+        if (areaCoords) {
+          lat = areaCoords.lat;
+          lng = areaCoords.lng;
         }
+      } else if (isGpsActive && userCoords?.lat && userCoords?.lng) {
+        lat = userCoords.lat;
+        lng = userCoords.lng;
       }
 
       if (lat && lng) {

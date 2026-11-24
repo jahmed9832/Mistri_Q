@@ -222,17 +222,18 @@ export function resolveCoordinates(queryStr) {
 }
 
 function getMistriLocationCoordinates(m) {
+  const areaKey = (m.location?.area || '').toLowerCase().trim();
+  const cityKey = (m.location?.city || '').toLowerCase().trim();
+
+  // If the profile's area or city is recognized in BANGLADESH_LOCATIONS, resolve coordinates
+  const resolved = resolveCoordinates(areaKey) || resolveCoordinates(cityKey);
+  if (resolved) {
+    return { lat: resolved.lat, lng: resolved.lng };
+  }
+
   if (m.location?.coordinates?.lat && m.location?.coordinates?.lng) {
-    const areaKey = (m.location?.area || '').toLowerCase().trim();
-    // If coords are generic default Dhaka center for an area outside Dhaka (e.g. Chandpur)
-    if (m.location.coordinates.lat === 23.8103 && m.location.coordinates.lng === 90.4125 && areaKey && !areaKey.includes('dhaka')) {
-      const resolved = resolveCoordinates(areaKey);
-      if (resolved) return { lat: resolved.lat, lng: resolved.lng };
-    }
     return m.location.coordinates;
   }
-  const resolved = resolveCoordinates(m.location?.area || m.location?.city);
-  if (resolved) return { lat: resolved.lat, lng: resolved.lng };
   return { lat: 23.8103, lng: 90.4125 };
 }
 
@@ -413,15 +414,23 @@ router.get('/', async (req, res) => {
     let mistris = await MistriProfile.find(query).sort(sortOptions).lean();
 
     // Determine target location for proximity / GPS distance calculation
-    let originLat = userLat ? Number(userLat) : null;
-    let originLng = userLng ? Number(userLng) : null;
+    let originLat = null;
+    let originLng = null;
     let searchedResolved = null;
 
     if (area && area !== 'All') {
       searchedResolved = resolveCoordinates(area);
-      if ((!originLat || !originLng) && searchedResolved) {
+      if (searchedResolved) {
         originLat = searchedResolved.lat;
         originLng = searchedResolved.lng;
+      }
+    }
+
+    // Fall back to client GPS coordinates if no specific area was resolved
+    if (!originLat || !originLng) {
+      if (userLat && userLng) {
+        originLat = Number(userLat);
+        originLng = Number(userLng);
       }
     }
 
@@ -448,23 +457,23 @@ router.get('/', async (req, res) => {
       let isDirectAreaMatch = false;
       if (area && area !== 'All') {
         const cleanSearch = area.toLowerCase().trim();
-        const mArea = (m.location?.area || '').toLowerCase();
-        const mCity = (m.location?.city || '').toLowerCase();
-        const mAddr = (m.location?.address || '').toLowerCase();
+        const mArea = (m.location?.area || '').toLowerCase().trim();
+        const mCity = (m.location?.city || '').toLowerCase().trim();
+        const mAddr = (m.location?.address || '').toLowerCase().trim();
 
         if (
-          mArea.includes(cleanSearch) ||
-          mCity.includes(cleanSearch) ||
-          mAddr.includes(cleanSearch) ||
+          (cleanSearch && mArea && (mArea.includes(cleanSearch) || cleanSearch.includes(mArea))) ||
+          (cleanSearch && mCity && (mCity.includes(cleanSearch) || cleanSearch.includes(mCity))) ||
+          (cleanSearch && mAddr && mAddr.includes(cleanSearch)) ||
           (searchedResolved &&
             (mArea.includes(searchedResolved.nameEn.toLowerCase()) ||
+              cleanSearch.includes(searchedResolved.nameEn.toLowerCase()) ||
               mArea.includes(searchedResolved.nameBn) ||
-              mCity.includes(searchedResolved.nameEn.toLowerCase())))
+              mCity.includes(searchedResolved.nameEn.toLowerCase()) ||
+              mCity.includes(searchedResolved.nameBn)))
         ) {
           isDirectAreaMatch = true;
-          if (distanceKm === null || distanceKm > 5) {
-            distanceKm = 0;
-          }
+          distanceKm = 0;
         }
       }
 
