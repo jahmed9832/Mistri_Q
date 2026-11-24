@@ -35,7 +35,8 @@ export const sendBulkSmsOtp = async (phone, otpCode) => {
     throw new Error('সঠিক ১১ ডিজিটের মোবাইল নম্বর প্রয়োজন।');
   }
 
-  const messageText = `আপনার Mistri-Q ওটিপি কোড হলো: ${otpCode}। এটি ৫ মিনিটের জন্য কার্যকর। কারো সাথে শেয়ার করবেন না।`;
+  // BulkSMSBD required format: {Your (Brand/Company Name} OTP is XXXX}
+  const messageText = `Your Mistri-Q OTP is ${otpCode}`;
 
   // If API Key is not set yet, log for development so dev can test without block
   if (!BULKSMSBD_API_KEY) {
