@@ -52,6 +52,13 @@ export async function setAuthSession(token, user, mistriProfile = null) {
 export async function clearAuthSession() {
   await AsyncStorage.removeItem(STORAGE_KEYS.TOKEN);
   await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+  try {
+    await AsyncStorage.removeItem('@mistriq_saved_area');
+    await AsyncStorage.removeItem('@mistriq_search_history');
+    await AsyncStorage.removeItem('@mistriq_recent_searches');
+  } catch (e) {
+    // silent
+  }
 }
 
 export async function getStoredSession() {

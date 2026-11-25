@@ -262,6 +262,8 @@ function MainAppContent() {
             onRequireLogin={() => setShowLogin(true)}
             onLogoutSuccess={() => {
               setIsGuestMode(false);
+              setCurrentArea('ঢাকা');
+              setUserCoords(null);
               setActiveTab('home');
             }}
           />

@@ -228,13 +228,31 @@ export default function HomeScreen({
   };
 
   // Sync search input whenever navbar location changes (e.g. user selects Chandpur or Savar)
+  const isFirstMount = useRef(true);
   useEffect(() => {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      if (currentArea) {
+        setLocationInput(currentArea);
+      }
+      return;
+    }
+
     if (currentArea) {
       setLocationInput(currentArea);
-      // Automatically search mistris in selected area
       executeSearch(null, false, null, currentArea);
     }
   }, [currentArea]);
+
+  // Reset search when user auth state changes (e.g. user logs in, or logs out to visitor mode)
+  const prevUserRef = useRef(user?._id || (user ? 'user' : 'guest'));
+  useEffect(() => {
+    const currentStatus = user?._id || (user ? 'user' : 'guest');
+    if (prevUserRef.current !== currentStatus) {
+      prevUserRef.current = currentStatus;
+      handleResetSearch();
+    }
+  }, [user]);
 
   // Results state
   const [hasSearched, setHasSearched] = useState(false);
@@ -263,7 +281,7 @@ export default function HomeScreen({
         params.append('category', catToUse);
       }
 
-      const areaQuery = (areaOverride !== null ? areaOverride : locationInput || currentArea || 'ঢাকা').trim();
+      const areaQuery = (areaOverride !== null ? areaOverride : locationInput || '').trim();
 
       if (areaQuery && areaQuery !== 'All') {
         params.append('area', areaQuery);
@@ -274,7 +292,7 @@ export default function HomeScreen({
       }
 
       // Geo coordinates for nearest calculation from the selected area
-      const areaCoords = (areaQuery === currentArea && userCoords) ? userCoords : getCoordinatesForArea(areaQuery);
+      const areaCoords = areaQuery ? getCoordinatesForArea(areaQuery) : userCoords;
       if (areaCoords?.lat && areaCoords?.lng) {
         params.append('userLat', areaCoords.lat);
         params.append('userLng', areaCoords.lng);
@@ -300,6 +318,26 @@ export default function HomeScreen({
     setScheduledDate('');
   };
 
+  // Pull-to-refresh: resets any active search, clears search history, returns to home page, re-fetches live data without logging out
+  const handleRefresh = async () => {
+    try {
+      setRefreshing(true);
+      handleResetSearch();
+
+      const promises = [fetchMarketRates()];
+      if (isWorker) {
+        promises.push(fetchMyAvailabilityPosts());
+      } else {
+        promises.push(fetchAvailableWorkersFeed());
+      }
+      await Promise.allSettled(promises);
+    } catch (e) {
+      console.log('Pull to refresh error:', e);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const selectedCategoryObj =
     CATEGORIES.find((c) => c.name === selectedCategory) || CATEGORIES[0];
 
@@ -316,14 +354,12 @@ export default function HomeScreen({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        hasSearched ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => executeSearch(null, true)}
-            colors={[THEME.primary]}
-            tintColor={THEME.primary}
-          />
-        ) : undefined
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          colors={[THEME.primary]}
+          tintColor={THEME.primary}
+        />
       }
     >
       {/* 1. COMPACT HERO & SEARCH / WORKER AVAILABILITY CARD */}
@@ -493,14 +529,30 @@ export default function HomeScreen({
                 </View>
                 <View style={styles.catTextWrap}>
                   <Text style={styles.catSmallLabel}>কাজের এলাকা বা জেলা</Text>
-                  <Text style={styles.searchLocationDisplayText} numberOfLines={1}>
-                    {locationInput || currentArea || 'ঢাকা'}
+                  <Text
+                    style={[
+                      styles.searchLocationDisplayText,
+                      !locationInput && { color: '#94a3b8', fontWeight: '500' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {locationInput || 'সকল এলাকা (বাছাই করতে ট্যাপ করুন)'}
                   </Text>
                 </View>
-                <View style={styles.changeCategoryBadge}>
-                  <Text style={styles.changeCategoryText}>পরিবর্তন</Text>
-                  <AppIcon name="chevron-down" size={11} color={THEME.primary} />
-                </View>
+                {locationInput ? (
+                  <TouchableOpacity
+                    onPress={() => setLocationInput('')}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    style={{ padding: 4 }}
+                  >
+                    <AppIcon name="close-circle" size={18} color="#94a3b8" />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.changeCategoryBadge}>
+                    <Text style={styles.changeCategoryText}>বাছাই</Text>
+                    <AppIcon name="chevron-down" size={11} color={THEME.primary} />
+                  </View>
+                )}
               </TouchableOpacity>
 
               {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
