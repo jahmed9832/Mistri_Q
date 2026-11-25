@@ -208,32 +208,84 @@ export const BANGLADESH_LOCATIONS = {
   'নেত্রকোণা': { en: 'Netrokona', bn: 'নেত্রকোণা', lat: 24.8709, lng: 90.7279 },
   'sherpur': { en: 'Sherpur', bn: 'শেরপুর', lat: 25.0205, lng: 90.0153 },
   'শেরপুর': { en: 'Sherpur', bn: 'শেরপুর', lat: 25.0205, lng: 90.0153 },
+
+  // Key Upazilas & District Aliases across Bangladesh
+  'savar': { en: 'Savar', bn: 'সাভার', lat: 23.8583, lng: 90.2667 },
+  'সাভার': { en: 'Savar', bn: 'সাভার', lat: 23.8583, lng: 90.2667 },
+  'keraniganj': { en: 'Keraniganj', bn: 'কেরানীগঞ্জ', lat: 23.6844, lng: 90.3125 },
+  'কেরানীগঞ্জ': { en: 'Keraniganj', bn: 'কেরানীগঞ্জ', lat: 23.6844, lng: 90.3125 },
+  'dhamrai': { en: 'Dhamrai', bn: 'ধামরাই', lat: 23.9189, lng: 90.2114 },
+  'ধামরাই': { en: 'Dhamrai', bn: 'ধামরাই', lat: 23.9189, lng: 90.2114 },
+  'nawabganj': { en: 'Chapainawabganj', bn: 'চাঁপাইনবাবগঞ্জ', lat: 24.5965, lng: 88.2775 },
+  'নবাবগঞ্জ': { en: 'Chapainawabganj', bn: 'চাঁপাইনবাবগঞ্জ', lat: 24.5965, lng: 88.2775 },
+  'jhalokati': { en: 'Jhalokathi', bn: 'ঝালকাঠি', lat: 22.6406, lng: 90.1987 },
+  'ঝালকাটী': { en: 'Jhalokathi', bn: 'ঝালকাঠি', lat: 22.6406, lng: 90.1987 },
+  'maulvibazar': { en: 'Moulvibazar', bn: 'মৌলভীবাজার', lat: 24.4829, lng: 91.7774 },
+  'moulvibazar': { en: 'Moulvibazar', bn: 'মৌলভীবাজার', lat: 24.4829, lng: 91.7774 },
+  'মৌলভীবাজার': { en: 'Moulvibazar', bn: 'মৌলভীবাজার', lat: 24.4829, lng: 91.7774 },
 };
 
 export function resolveCoordinates(queryStr) {
   if (!queryStr) return null;
   const clean = queryStr.toLowerCase().trim();
-  for (const [key, data] of Object.entries(BANGLADESH_LOCATIONS)) {
+
+  // 1. Direct exact key match
+  if (BANGLADESH_LOCATIONS[clean]) {
+    const d = BANGLADESH_LOCATIONS[clean];
+    return { lat: d.lat, lng: d.lng, nameEn: d.en, nameBn: d.bn };
+  }
+
+  // 2. Tokenize by separators (comma, dash, slash, brackets)
+  // Check if any specific sub-token matches directly (e.g. "Savar" from "Savar, Dhaka")
+  const tokens = clean.split(/[,–—\(\)\/]+/).map((t) => t.trim()).filter(Boolean);
+  for (const token of tokens) {
+    if (BANGLADESH_LOCATIONS[token]) {
+      const d = BANGLADESH_LOCATIONS[token];
+      return { lat: d.lat, lng: d.lng, nameEn: d.en, nameBn: d.bn };
+    }
+  }
+
+  // 3. Substring matching sorted by longest key first
+  // This guarantees specific upazila/thana keys ("savar", "mirpur") match before broad ("dhaka")
+  const sortedKeys = Object.keys(BANGLADESH_LOCATIONS).sort((a, b) => b.length - a.length);
+  for (const key of sortedKeys) {
     if (clean.includes(key.toLowerCase())) {
+      const data = BANGLADESH_LOCATIONS[key];
       return { lat: data.lat, lng: data.lng, nameEn: data.en, nameBn: data.bn };
     }
   }
+
   return null;
 }
 
 function getMistriLocationCoordinates(m) {
+  // If the profile already has verified GPS coordinates, use them directly
+  if (
+    m.location?.coordinates?.lat &&
+    m.location?.coordinates?.lng &&
+    m.location.coordinates.lat >= 20 &&
+    m.location.coordinates.lat <= 27 &&
+    m.location.coordinates.lng >= 88 &&
+    m.location.coordinates.lng <= 93
+  ) {
+    const isGenericDhaka =
+      Math.abs(m.location.coordinates.lat - 23.8103) < 0.001 &&
+      Math.abs(m.location.coordinates.lng - 90.4125) < 0.001;
+    const areaKey = (m.location?.area || '').toLowerCase().trim();
+    if (!isGenericDhaka || areaKey.includes('dhaka') || areaKey.includes('ঢাকা') || !areaKey) {
+      return m.location.coordinates;
+    }
+  }
+
   const areaKey = (m.location?.area || '').toLowerCase().trim();
   const cityKey = (m.location?.city || '').toLowerCase().trim();
 
-  // If the profile's area or city is recognized in BANGLADESH_LOCATIONS, resolve coordinates
+  // Resolve by specific area first, then city
   const resolved = resolveCoordinates(areaKey) || resolveCoordinates(cityKey);
   if (resolved) {
     return { lat: resolved.lat, lng: resolved.lng };
   }
 
-  if (m.location?.coordinates?.lat && m.location?.coordinates?.lng) {
-    return m.location.coordinates;
-  }
   return { lat: 23.8103, lng: 90.4125 };
 }
 
