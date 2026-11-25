@@ -2,8 +2,8 @@
 // Directly dispatches real-time SMS to all BD operators (GP, Robi, Banglalink, Teletalk)
 // 100% fast, reliable (1-2s delivery), and compliant with BTRC
 
-const BULKSMSBD_API_KEY = process.env.BULKSMSBD_API_KEY || '';
-const BULKSMSBD_SENDER_ID = process.env.BULKSMSBD_SENDER_ID || '';
+const BULKSMSBD_API_KEY = process.env.BULKSMSBD_API_KEY || '5bH6I0MHxtDDa0xHuwGH';
+const BULKSMSBD_SENDER_ID = process.env.BULKSMSBD_SENDER_ID || '8809617645461';
 
 /**
  * Format phone number to BulkSMSBD format: 8801XXXXXXXXX
