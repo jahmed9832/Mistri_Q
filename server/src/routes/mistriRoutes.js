@@ -524,6 +524,41 @@ router.get('/', async (req, res) => {
       };
     });
 
+    // District / Zilla Filtering:
+    // If user searches or selects a specific area or district (e.g. Barishal, Chandpur, Savar, Mirpur, Khagrachari):
+    // Only return mistris belonging to that district / area.
+    // Distance from the searched upazila/pourashava will order the mistris closest first.
+    // If no mistris are in that district, returns [] (0 mistris) so UI displays "বর্তমানে এই এলাকায় কোনো কারিগর উপলব্ধ নেই".
+    if (area && area !== 'All') {
+      const cleanArea = area.toLowerCase().trim().replace(/(district|division|জেলা|বিভাগ)/gi, '').trim();
+      const targetDistrictEn = searchedResolved?.nameEn ? searchedResolved.nameEn.toLowerCase() : cleanArea;
+      const targetDistrictBn = searchedResolved?.nameBn ? searchedResolved.nameBn.toLowerCase() : cleanArea;
+
+      mistris = mistris.filter((m) => {
+        const mCity = (m.location?.city || '').toLowerCase().trim();
+        const mArea = (m.location?.area || '').toLowerCase().trim();
+        const mAddress = (m.location?.address || '').toLowerCase().trim();
+
+        // 1. Explicit district or area match (by English or Bengali name)
+        const isDistrictMatch =
+          mCity === targetDistrictEn ||
+          mCity === targetDistrictBn ||
+          mCity.includes(targetDistrictEn) ||
+          targetDistrictEn.includes(mCity) ||
+          mArea.includes(targetDistrictEn) ||
+          mArea.includes(targetDistrictBn) ||
+          mAddress.includes(targetDistrictEn) ||
+          mAddress.includes(targetDistrictBn) ||
+          mArea.includes(cleanArea) ||
+          cleanArea.includes(mArea);
+
+        // 2. Intra-district proximity match: within travel radius (35 km) of searched upazila/location
+        const isIntraDistrictProximity = m.distanceKm !== null && m.distanceKm <= 35;
+
+        return isDistrictMatch || isIntraDistrictProximity;
+      });
+    }
+
     // Proximity Sorting:
     // 1. Direct area matches first
     // 2. Nearest distance ascending (closest first)
