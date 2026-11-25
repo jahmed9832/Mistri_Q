@@ -283,6 +283,7 @@ function MainAppContent() {
               setSelectedMistri(mistri);
             }}
             onSelectAreaModal={() => setShowAreaModal(true)}
+            onOpenJobBoard={() => setActiveTab('jobs')}
           />
         )}
 

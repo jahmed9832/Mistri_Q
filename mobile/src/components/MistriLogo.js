@@ -1,16 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import MistriQMark from './MistriQMark';
 import { THEME } from '../config';
 
-export default function MistriLogo({ size = 38, showTagline = true, theme = 'light' }) {
+export default function MistriLogo({ size = 36, showTagline = true, theme = 'light' }) {
   const isDark = theme === 'dark';
 
   return (
     <View style={styles.container}>
-      <Image
-        source={require('../../assets/emblem.png')}
-        style={[styles.logoImage, { width: size, height: size }]}
-        resizeMode="contain"
+      <MistriQMark
+        size={size}
+        color={isDark ? '#10B981' : '#146336'}
+        ringColor={isDark ? '#10B981' : '#146336'}
       />
       <View style={styles.textCol}>
         <View style={styles.titleRow}>
@@ -32,9 +33,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-  },
-  logoImage: {
-    borderRadius: 8,
   },
   textCol: {
     justifyContent: 'center',

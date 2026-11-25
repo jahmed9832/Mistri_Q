@@ -13,6 +13,7 @@ import {
   Animated,
   Alert,
   Platform,
+  Image,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -20,7 +21,7 @@ import { THEME, CATEGORIES } from '../config';
 import MistriCard from '../components/MistriCard';
 import { apiRequest } from '../services/api';
 import { getCoordinatesForArea } from '../services/locationService';
-import { toBengaliNumber } from '../utils/formatters';
+import { toBengaliNumber, getCategoryLabel } from '../utils/formatters';
 
 // 6 Top Popular Services in 3-Column spacious grid with professional vector icons
 const QUICK_SERVICES = [
@@ -86,6 +87,7 @@ export default function HomeScreen({
   onOpenMistriDetail,
   onOpenBooking,
   onSelectAreaModal,
+  onOpenJobBoard,
 }) {
   const { width } = useWindowDimensions();
 
@@ -114,8 +116,8 @@ export default function HomeScreen({
   const [myAvailPosts, setMyAvailPosts] = useState([]);
   const [showAvailDatePicker, setShowAvailDatePicker] = useState(false);
 
-  // Client Feed: Live available workers
-  const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
+  // Client Feed: Top nearby mistris for home preview
+  const [topMistris, setTopMistris] = useState([]);
   // Maximum daily budget filter
   const [budgetLimit, setBudgetLimit] = useState('');
 
@@ -124,9 +126,25 @@ export default function HomeScreen({
     if (isWorker) {
       fetchMyAvailabilityPosts();
     } else {
-      fetchAvailableWorkersFeed();
+      fetchTopMistris();
     }
-  }, [isWorker]);
+  }, [isWorker, currentArea]);
+
+  const fetchTopMistris = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (currentArea && currentArea !== 'All') {
+        params.append('area', currentArea);
+      }
+      params.append('limit', '8');
+      const data = await apiRequest(`/api/mistris?${params.toString()}`);
+      if (Array.isArray(data)) {
+        setTopMistris(data.slice(0, 8));
+      }
+    } catch (e) {
+      console.log('Error fetching top mistris:', e);
+    }
+  };
 
   const fetchMyAvailabilityPosts = async () => {
     try {
@@ -540,9 +558,9 @@ export default function HomeScreen({
                 activeOpacity={0.8}
               >
                 <AppIcon
-                  name="options-outline"
+                  name="sliders-horizontal"
                   size={18}
-                  color={hasActiveFilters ? '#FFFFFF' : '#142238'}
+                  color={hasActiveFilters ? '#FFFFFF' : '#146336'}
                 />
                 {hasActiveFilters && <View style={styles.filterActiveDot} />}
               </TouchableOpacity>
@@ -807,6 +825,92 @@ export default function HomeScreen({
                   </View>
                 </View>
               </View>
+
+              {/* Quick Job Post Slim Banner */}
+              <TouchableOpacity
+                style={styles.quickJobPostBanner}
+                onPress={onOpenJobBoard}
+                activeOpacity={0.88}
+              >
+                <View style={styles.quickJobPostIcon}>
+                  <AppIcon name="paper-plane" size={16} color="#FFFFFF" />
+                </View>
+                <View style={styles.quickJobPostTextWrap}>
+                  <Text style={styles.quickJobPostTitle}>সহজে মনের মতো কারিগর পাচ্ছেন না?</Text>
+                  <Text style={styles.quickJobPostSub}>১ মিনিটে কাজের রিকোয়েস্ট পোস্ট করুন • কারিগররা আবেদন করবেন</Text>
+                </View>
+                <View style={styles.quickJobPostArrow}>
+                  <AppIcon name="arrow-forward" size={13} color="#146336" />
+                </View>
+              </TouchableOpacity>
+
+              {/* Nearby Top Mistris Horizontal Scroll */}
+              {topMistris.length > 0 && (
+                <View style={styles.topMistrisSection}>
+                  <View style={styles.popularCategoryHeader}>
+                    <View style={styles.popularHeaderTitleWrap}>
+                      <View style={[styles.popularHeaderDot, { backgroundColor: '#146336' }]} />
+                      <Text style={styles.popularCategoryTitle}>কাছাকাছি সেরা কারিগর</Text>
+                    </View>
+                    <Text style={styles.nearbyAreaPillText}>
+                      📍 {currentArea && currentArea !== 'All' ? currentArea : 'সারাদেশ'}
+                    </Text>
+                  </View>
+
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.topMistrisScroll}
+                  >
+                    {topMistris.map((m) => (
+                      <TouchableOpacity
+                        key={m._id}
+                        style={styles.topMistriCard}
+                        onPress={() => onOpenMistriDetail(m)}
+                        activeOpacity={0.88}
+                      >
+                        <View style={styles.topMistriHeader}>
+                          <View style={styles.topMistriAvatarWrap}>
+                            {m.avatar ? (
+                              <Image source={{ uri: m.avatar }} style={styles.topMistriImg} />
+                            ) : (
+                              <View style={styles.topMistriPlaceholder}>
+                                <AppIcon name="person" size={18} color="#142238" />
+                              </View>
+                            )}
+                            {m.isVerified && (
+                              <View style={styles.topMistriVerifiedBadge}>
+                                <AppIcon name="shield-checkmark" size={8} color="#FFFFFF" />
+                              </View>
+                            )}
+                          </View>
+                          <View style={styles.topMistriRating}>
+                            <AppIcon name="star" size={10} color="#F59E0B" />
+                            <Text style={styles.topMistriRatingText}>{m.rating?.toFixed(1) || '4.9'}</Text>
+                          </View>
+                        </View>
+
+                        <Text style={styles.topMistriName} numberOfLines={1}>{m.name}</Text>
+                        <Text style={styles.topMistriTrade} numberOfLines={1}>{getCategoryLabel(m.category)}</Text>
+
+                        <View style={styles.topMistriFooter}>
+                          <View>
+                            <Text style={styles.topMistriRateLabel}>দৈনিক মজুরি</Text>
+                            <Text style={styles.topMistriRateVal}>৳{toBengaliNumber(m.dailyRate || 800)}</Text>
+                          </View>
+                          <TouchableOpacity
+                            style={styles.topMistriBookBtn}
+                            onPress={() => onOpenBooking(m)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.topMistriBookBtnText}>বুক</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
             </>
           )}
 
@@ -842,10 +946,10 @@ export default function HomeScreen({
                 <Text style={styles.fDesc}>৬৪ জেলায় সার্বক্ষণিক</Text>
               </View>
 
-              {/* Feature 4 */}
+              {/* Feature 4: সর্দার নেটওয়ার্ক */}
               <View style={[styles.featureCard, { width: featureCardWidth }]}>
                 <View style={[styles.fIconBox, { backgroundColor: '#fffbeb' }]}>
-                  <AppIcon name="people" size={16} color="#d97706" />
+                  <AppIcon name="people" size={18} color="#d97706" />
                 </View>
                 <Text style={styles.fTitle}>সর্দার নেটওয়ার্ক</Text>
                 <Text style={styles.fDesc}>বড় কাজে দলগত সাপোর্ট</Text>
@@ -1121,24 +1225,27 @@ const styles = StyleSheet.create({
   heroWrapper: {
     backgroundColor: 'transparent',
     paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingTop: 0,
     paddingBottom: 6,
   },
   floatingSearchContainer: {
     width: '100%',
+    marginTop: -26, // Exact -26 3D Overlap over Deep Navy Header
+    zIndex: 10,
+    elevation: 6,
   },
   floatingSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
+    height: 52,
     paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 6,
-    elevation: 3,
+    elevation: 6,
     shadowColor: '#142238',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
@@ -1157,20 +1264,20 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   filterActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#F4F7F6',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#E8F5EE', // Light Green tint
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 6,
     position: 'relative',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: '#A7F3D0',
   },
   filterActionBtnActive: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
+    backgroundColor: '#146336', // Forest Green Active
+    borderColor: '#146336',
   },
   filterActiveDot: {
     position: 'absolute',
@@ -1369,6 +1476,180 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 20,
     width: '100%',
+  },
+  /* Quick Job Post Slim Banner */
+  quickJobPostBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 14,
+    marginBottom: 14,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    gap: 10,
+    elevation: 2,
+    shadowColor: '#142238',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
+  quickJobPostIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#146336',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickJobPostTextWrap: {
+    flex: 1,
+  },
+  quickJobPostTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#142238',
+  },
+  quickJobPostSub: {
+    fontSize: 10.5,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  quickJobPostArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#E8F5EE',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  /* Top Nearby Mistris Section */
+  topMistrisSection: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 14,
+    marginBottom: 16,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    elevation: 2,
+    shadowColor: '#142238',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
+  nearbyAreaPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#146336',
+    backgroundColor: '#E8F5EE',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  topMistrisScroll: {
+    paddingTop: 8,
+    gap: 12,
+  },
+  topMistriCard: {
+    width: 138,
+    backgroundColor: '#F8FAF9',
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  topMistriHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  topMistriAvatarWrap: {
+    position: 'relative',
+  },
+  topMistriImg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+  },
+  topMistriPlaceholder: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  topMistriVerifiedBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    backgroundColor: '#146336',
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  topMistriRating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: '#FFFBEB',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  topMistriRatingText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  topMistriName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#142238',
+  },
+  topMistriTrade: {
+    fontSize: 10.5,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  topMistriFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  topMistriRateLabel: {
+    fontSize: 8.5,
+    color: '#94A3B8',
+    textTransform: 'uppercase',
+  },
+  topMistriRateVal: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#142238',
+  },
+  topMistriBookBtn: {
+    backgroundColor: '#146336',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  topMistriBookBtnText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   popularCategoryCard: {
     marginHorizontal: 14,

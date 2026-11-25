@@ -142,6 +142,8 @@ export default function AppIcon({ name, size = 20, color = '#334155', style }) {
       );
 
     case 'shield-checkmark':
+    case 'shield-checkmark-outline':
+    case 'shield-check':
       return (
         <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
           <Path
@@ -151,6 +153,46 @@ export default function AppIcon({ name, size = 20, color = '#334155', style }) {
             strokeLinejoin="round"
           />
           <Path d="M9 12L11.5 14.5L15.5 9.5" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      );
+
+    case 'options':
+    case 'options-outline':
+    case 'filter':
+    case 'sliders':
+    case 'sliders-horizontal':
+    case 'tune':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path d="M4 6H12M16 6H20" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+          <Circle cx="14" cy="6" r="2.2" stroke={color} strokeWidth="2" />
+          <Path d="M4 12H8M12 12H20" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+          <Circle cx="10" cy="12" r="2.2" stroke={color} strokeWidth="2" />
+          <Path d="M4 18H14M18 18H20" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+          <Circle cx="16" cy="18" r="2.2" stroke={color} strokeWidth="2" />
+        </Svg>
+      );
+
+    case 'lock':
+    case 'lock-closed':
+    case 'lock-outline':
+    case 'lock-closed-outline':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Rect x="5" y="11" width="14" height="10" rx="2" stroke={color} strokeWidth="2" />
+          <Path d="M8 11V7C8 4.79 9.79 3 12 3C14.21 3 16 4.79 16 7V11" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          <Circle cx="12" cy="16" r="1.5" fill={color} />
+        </Svg>
+      );
+
+    case 'person-add':
+    case 'person-add-outline':
+    case 'user-plus':
+      return (
+        <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
+          <Path d="M16 21V19C16 16.8 14.2 15 12 15H5C2.8 15 1 16.8 1 19V21" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          <Circle cx="8.5" cy="7" r="4" stroke={color} strokeWidth="2" />
+          <Path d="M20 8V14M17 11H23" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
         </Svg>
       );
 
@@ -183,11 +225,12 @@ export default function AppIcon({ name, size = 20, color = '#334155', style }) {
 
     case 'people':
     case 'people-outline':
+    case 'users':
       return (
         <Svg width={s} height={s} viewBox="0 0 24 24" fill="none" style={style}>
-          <Path d="M17 21V19C17 17.9 16.1 17 15 17H9C7.9 17 7 17.9 7 19V21" stroke={color} strokeWidth="2" strokeLinecap="round" />
-          <Circle cx="12" cy="11" r="3" stroke={color} strokeWidth="2" />
-          <Path d="M23 21V19C23 18.1 22.4 17.4 21.6 17.1M16 8C16.8 8.6 17 9.8 17 11" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          <Path d="M16 21V19C16 16.8 14.2 15 12 15H5C2.8 15 1 16.8 1 19V21" stroke={color} strokeWidth="2" strokeLinecap="round" />
+          <Circle cx="8.5" cy="7" r="4" stroke={color} strokeWidth="2" />
+          <Path d="M22 21V19C22 17.2 20.8 15.7 19.2 15.2M16 3.2C17.2 3.7 18 4.9 18 6.3C18 7.7 17.2 8.9 16 9.4" stroke={color} strokeWidth="2" strokeLinecap="round" />
         </Svg>
       );
 
