@@ -38,7 +38,17 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
       else setLoading(true);
 
       const data = await apiRequest('/api/hires/my-hires');
-      setHires(Array.isArray(data) ? data : []);
+      if (Array.isArray(data)) {
+        // Enforce 1-month retention in app: only keep bookings from last 30 days
+        const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const recentHires = data.filter((h) => {
+          const t = new Date(h.createdAt || h.scheduledDate).getTime();
+          return isNaN(t) || t >= thirtyDaysAgo;
+        });
+        setHires(recentHires);
+      } else {
+        setHires([]);
+      }
     } catch (err) {
       console.error('Fetch hires error:', err);
     } finally {
@@ -143,6 +153,10 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
         return { label: 'সম্পন্ন', bg: '#ecfdf5', text: '#10b981', icon: 'checkbox' };
       case 'cancelled':
         return { label: 'বাতিল', bg: '#fef2f2', text: '#dc2626', icon: 'close-circle' };
+      case 'not_approved':
+      case 'expired':
+      case 'rejected':
+        return { label: 'অনুমোদিত হয়নি (সময় উত্তীর্ণ)', bg: '#fef2f2', text: '#b91c1c', icon: 'alert-circle' };
       default:
         return { label: status, bg: '#f1f5f9', text: '#64748b', icon: 'help-circle' };
     }
@@ -276,29 +290,62 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   </View>
                 ) : null}
 
-                {/* 4. 3-Step Live Booking Tracker */}
-                <View style={styles.trackerContainer}>
-                  <View style={styles.trackerStep}>
-                    <View style={[styles.trackerDot, item.status === 'waiting' ? styles.trackerDotActive : styles.trackerDotDone]}>
-                      <AppIcon name="checkmark" size={10} color="#ffffff" />
+                {/* 4. 3-Step Live Booking Tracker OR Cancelled/Expired Banner */}
+                {(() => {
+                  const isCancelledOrExpired =
+                    item.status === 'cancelled' ||
+                    item.status === 'not_approved' ||
+                    item.status === 'rejected' ||
+                    item.status === 'expired';
+                  const isWaiting = item.status === 'waiting';
+                  const isConfirmed = item.status === 'confirmed' || item.status === 'in_progress';
+                  const isCompleted = item.status === 'completed';
+                  const isConfirmedOrBeyond = isConfirmed || isCompleted;
+
+                  if (isCancelledOrExpired) {
+                    return (
+                      <View style={styles.cancelledNoticeBanner}>
+                        <AppIcon name="alert-circle" size={14} color="#b91c1c" />
+                        <Text style={styles.cancelledNoticeBannerText} numberOfLines={2}>
+                          {item.status === 'cancelled'
+                            ? 'বুকিংটি বাতিল করা হয়েছে।'
+                            : 'নির্ধারিত সময়ে কারিগর নিশ্চিত না হওয়ায় এই বুকিংটি সমাপ্ত হয়েছে (অনুমোদিত হয়নি)।'}
+                        </Text>
+                      </View>
+                    );
+                  }
+
+                  return (
+                    <View style={styles.trackerContainer}>
+                      <View style={styles.trackerStep}>
+                        <View style={[styles.trackerDot, isWaiting ? styles.trackerDotWaiting : styles.trackerDotDone]}>
+                          <AppIcon name={isWaiting ? "time" : "checkmark"} size={10} color="#ffffff" />
+                        </View>
+                        <Text style={[styles.trackerStepLabel, isWaiting && { color: '#c2410c', fontWeight: '800' }]}>
+                          ১. অপেক্ষমান
+                        </Text>
+                      </View>
+                      <View style={[styles.trackerLine, isConfirmedOrBeyond && styles.trackerLineDone]} />
+                      <View style={styles.trackerStep}>
+                        <View style={[styles.trackerDot, isConfirmed ? styles.trackerDotConfirmed : isCompleted ? styles.trackerDotDone : styles.trackerDotPending]}>
+                          {isConfirmedOrBeyond && <AppIcon name="checkmark" size={10} color="#ffffff" />}
+                        </View>
+                        <Text style={[styles.trackerStepLabel, isConfirmed && { color: '#059669', fontWeight: '800' }]}>
+                          ২. নিশ্চিত
+                        </Text>
+                      </View>
+                      <View style={[styles.trackerLine, isCompleted && styles.trackerLineDone]} />
+                      <View style={styles.trackerStep}>
+                        <View style={[styles.trackerDot, isCompleted ? styles.trackerDotDone : styles.trackerDotPending]}>
+                          {isCompleted && <AppIcon name="checkmark" size={10} color="#ffffff" />}
+                        </View>
+                        <Text style={[styles.trackerStepLabel, isCompleted && { color: '#10b981', fontWeight: '800' }]}>
+                          ৩. সম্পন্ন
+                        </Text>
+                      </View>
                     </View>
-                    <Text style={styles.trackerStepLabel}>১. অপেক্ষমান</Text>
-                  </View>
-                  <View style={[styles.trackerLine, (item.status === 'confirmed' || item.status === 'in_progress' || item.status === 'completed') && styles.trackerLineDone]} />
-                  <View style={styles.trackerStep}>
-                    <View style={[styles.trackerDot, (item.status === 'confirmed' || item.status === 'in_progress') ? styles.trackerDotActive : item.status === 'completed' ? styles.trackerDotDone : styles.trackerDotPending]}>
-                      {(item.status === 'confirmed' || item.status === 'in_progress' || item.status === 'completed') && <AppIcon name="checkmark" size={10} color="#ffffff" />}
-                    </View>
-                    <Text style={styles.trackerStepLabel}>২. নিশ্চিত</Text>
-                  </View>
-                  <View style={[styles.trackerLine, item.status === 'completed' && styles.trackerLineDone]} />
-                  <View style={styles.trackerStep}>
-                    <View style={[styles.trackerDot, item.status === 'completed' ? styles.trackerDotDone : styles.trackerDotPending]}>
-                      {item.status === 'completed' && <AppIcon name="checkmark" size={10} color="#ffffff" />}
-                    </View>
-                    <Text style={styles.trackerStepLabel}>৩. সম্পন্ন</Text>
-                  </View>
-                </View>
+                  );
+                })()}
 
                 {/* Completed Rating Badge */}
                 {item.status === 'completed' && (
@@ -834,11 +881,36 @@ const styles = StyleSheet.create({
   trackerDotActive: {
     backgroundColor: '#f59e0b',
   },
+  trackerDotWaiting: {
+    backgroundColor: '#ea580c',
+  },
+  trackerDotConfirmed: {
+    backgroundColor: '#059669',
+  },
   trackerDotDone: {
     backgroundColor: '#059669',
   },
   trackerDotPending: {
     backgroundColor: '#e2e8f0',
+  },
+  cancelledNoticeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fef2f2',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  cancelledNoticeBannerText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#991b1b',
+    fontWeight: '600',
+    lineHeight: 15,
   },
   trackerStepLabel: {
     fontSize: 10,

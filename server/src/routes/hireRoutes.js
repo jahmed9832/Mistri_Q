@@ -1,36 +1,63 @@
 import express from 'express';
 import { Hire } from '../models/Hire.js';
+import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
+import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { requireAuth } from '../middleware/auth.js';
+import { sendPushNotification } from '../services/pushNotificationService.js';
 
 const router = express.Router();
 
-// GET /api/hires/my-hires (Retrieves hires where user is customer or mistri/agent)
+// Helper: Auto-expire past waiting bookings if scheduledDate has passed
+const autoExpirePastBookings = async () => {
+  try {
+    const todayStr = new Date().toISOString().split('T')[0];
+    await Hire.updateMany(
+      {
+        status: 'waiting',
+        scheduledDate: { $lt: todayStr },
+      },
+      {
+        status: 'not_approved',
+        actionTaken: 'সময়সীমা অতিক্রান্ত হওয়ায় স্বয়ংক্রিয়ভাবে অনুমোদিত হয়নি (Auto-expired)',
+      }
+    );
+  } catch (err) {
+    console.error('[Auto-expire error]:', err.message);
+  }
+};
+
+// GET /api/hires/my-hires (Retrieves hires for customer or mistri with 1-month retention in app)
 router.get('/my-hires', requireAuth, async (req, res) => {
   try {
-    let query = { hiddenByUsers: { $ne: req.user._id } };
+    // 1. Run auto-expiration for unaccepted past bookings
+    await autoExpirePastBookings();
+
+    const isAdmin = req.user.role === 'admin';
+    let query = { hiddenByUsers: { $nin: [req.user._id] } };
+
+    // 2. 1-Month retention: Mobile app users only see data from the last 30 days
+    if (!isAdmin) {
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+      query.createdAt = { $gte: oneMonthAgo };
+    }
+
     if (req.user.role === 'customer') {
       query.customer = req.user._id;
     } else if (req.user.role === 'mistri' || req.user.role === 'agent') {
       const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
-      query.$and = [
-        { hiddenByUsers: { $ne: req.user._id } },
-        {
-          $or: [
-            { mistri: mistriProfile ? mistriProfile._id : null },
-            { 'applicants.user': req.user._id },
-          ],
-        },
+      query.$or = [
+        { mistri: mistriProfile ? mistriProfile._id : null },
+        { 'applicants.user': req.user._id },
       ];
-      delete query.hiddenByUsers;
-    } else if (req.user.role === 'admin') {
+    } else if (isAdmin) {
       query = {};
     }
 
     const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
 
     // Strict Privacy filter: Direct phone numbers are strictly admin-only!
-    const isAdmin = req.user.role === 'admin';
     const sanitized = hires.map((h) => {
       return {
         ...h,
@@ -48,6 +75,7 @@ router.get('/my-hires', requireAuth, async (req, res) => {
 
     res.json(sanitized);
   } catch (error) {
+    console.error('Fetch my-hires error:', error);
     res.status(500).json({ message: 'Failed to retrieve your hires.' });
   }
 });
@@ -93,6 +121,121 @@ router.post('/post-job', requireAuth, async (req, res) => {
   }
 });
 
+// PATCH /api/hires/:id/status (Confirm, Reject, or Update status by Admin or Assigned Mistri)
+router.patch('/:id/status', requireAuth, async (req, res) => {
+  try {
+    const { status, adminNotes, assignedMistriId } = req.body;
+    const isAdmin = req.user.role === 'admin';
+    const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
+
+    // Find the hire
+    const hire = await Hire.findById(req.params.id);
+    if (!hire) {
+      return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
+    }
+
+    // Permission check: Admin or assigned Mistri
+    const isAssignedMistri = mistriProfile && hire.mistri && hire.mistri.toString() === mistriProfile._id.toString();
+    if (!isAdmin && !isAssignedMistri) {
+      return res.status(403).json({ message: 'এই বুকিংয়ের স্ট্যাটাস পরিবর্তনের অনুমতি আপনার নেই।' });
+    }
+
+    if (status) hire.status = status;
+    if (adminNotes !== undefined) hire.adminNotes = adminNotes;
+
+    if (status === 'confirmed') {
+      hire.actionTaken = isAdmin ? 'Confirmed by Admin Call' : 'Confirmed by Mistri';
+    } else if (status === 'rejected' || status === 'not_approved') {
+      hire.actionTaken = 'Rejected / Not Approved';
+    } else if (status === 'in_progress') {
+      hire.actionTaken = 'Work in progress';
+    } else if (status === 'completed') {
+      hire.actionTaken = 'Work Completed';
+      hire.completedAt = new Date();
+    }
+
+    if (assignedMistriId) {
+      const mistri = await MistriProfile.findById(assignedMistriId);
+      if (mistri) {
+        hire.mistri = mistri._id;
+        hire.mistriName = mistri.name;
+        hire.mistriPhone = mistri.phone;
+      }
+    }
+
+    await hire.save();
+
+    // Trigger Free Push Notifications
+    try {
+      // 1. Notify Customer on Confirmation / Status Change
+      if (hire.customer) {
+        const customerUser = await User.findById(hire.customer);
+        if (customerUser && customerUser.pushToken) {
+          let notifTitle = 'Mistri_Q: বুকিং আপডেট';
+          let notifBody = 'আপনার বুকিংয়ের বর্তমান অবস্থা আপডেট হয়েছে।';
+
+          if (status === 'confirmed') {
+            notifTitle = 'Mistri_Q: আপনার বুকিংটি নিশ্চিত করা হয়েছে! ✅';
+            notifBody = `আপনার বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'দক্ষ কারিগর'} নির্দিষ্ট তারিখে উপস্থিত থাকবেন।`;
+          } else if (status === 'in_progress') {
+            notifTitle = 'Mistri_Q: কাজ চলমান 🔨';
+            notifBody = 'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান অবস্থায় রয়েছে।';
+          } else if (status === 'completed') {
+            notifTitle = 'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉';
+            notifBody = 'আপনার কাজটি সম্পন্ন হয়েছে। অনুগ্রহ করে কারিগরকে রেটিং প্রদান করুন।';
+          } else if (status === 'rejected' || status === 'not_approved') {
+            notifTitle = 'Mistri_Q: বুকিং আপডেট';
+            notifBody = 'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি অনুমোদিত হয়নি।';
+          }
+
+          sendPushNotification({
+            to: customerUser.pushToken,
+            title: notifTitle,
+            body: notifBody,
+            data: { hireId: String(hire._id), status },
+          });
+        }
+      }
+
+      // 2. Notify Mistri (when confirmed) & Auto-dismiss availability post for same date
+      if (status === 'confirmed' && hire.mistri) {
+        try {
+          await AvailabilityPost.updateMany(
+            {
+              mistri: hire.mistri,
+              date: hire.scheduledDate,
+              status: 'active',
+            },
+            { status: 'booked' }
+          );
+        } catch (postErr) {
+          // ignore
+        }
+
+        const assignedMistri = await MistriProfile.findById(hire.mistri);
+        if (assignedMistri && assignedMistri.user) {
+          const mistriUser = await User.findById(assignedMistri.user);
+          if (mistriUser && mistriUser.pushToken) {
+            sendPushNotification({
+              to: mistriUser.pushToken,
+              title: 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨',
+              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, শিফট: ${hire.scheduledShift || 'Full Day'}।`,
+              data: { hireId: String(hire._id), status: 'confirmed' },
+            });
+          }
+        }
+      }
+    } catch (pushErr) {
+      console.error('[Push Notification Trigger Failed]:', pushErr.message);
+    }
+
+    res.json({ message: 'বুকিং স্ট্যাটাস সফলভাবে আপডেট হয়েছে।', hire });
+  } catch (error) {
+    console.error('Update hire status error:', error);
+    res.status(500).json({ message: 'বুকিং স্ট্যাটাস পরিবর্তন করতে সমস্যা হয়েছে।' });
+  }
+});
+
 // PATCH /api/hires/:id/complete (Customer or Admin marks work as completed and submits rating)
 router.patch('/:id/complete', requireAuth, async (req, res) => {
   try {
@@ -113,17 +256,33 @@ router.patch('/:id/complete', requireAuth, async (req, res) => {
     hire.completionReview = (review || '').trim();
     await hire.save();
 
-    // Update mistri rating if assigned
+    // Update mistri rating & reviewCount automatically in MistriProfile
     if (hire.mistri) {
       const mistri = await MistriProfile.findById(hire.mistri);
       if (mistri) {
-        const curR = mistri.rating || 5;
-        const curC = mistri.reviewsCount || 0;
-        const newC = curC + 1;
-        const newR = Number(((curR * curC + Number(rating)) / newC).toFixed(1));
-        mistri.rating = Math.min(5, Math.max(1, newR));
-        mistri.reviewsCount = newC;
+        const currentRating = mistri.rating || 5;
+        const currentCount = Number(mistri.reviewCount || mistri.reviewsCount || 0);
+        const newCount = currentCount + 1;
+        const newRating = Number(((currentRating * currentCount + Number(rating)) / newCount).toFixed(1));
+
+        mistri.rating = Math.min(5, Math.max(1, newRating));
+        mistri.reviewCount = newCount;
+        mistri.reviewsCount = newCount;
+        mistri.totalHires = (mistri.totalHires || 0) + 1;
         await mistri.save();
+
+        // Push notification to mistri informing them of the review and rating!
+        if (mistri.user) {
+          const mistriUser = await User.findById(mistri.user);
+          if (mistriUser && mistriUser.pushToken) {
+            sendPushNotification({
+              to: mistriUser.pushToken,
+              title: 'Mistri_Q: কাজ সম্পন্ন ও রেটিং পেয়েছেন! ⭐',
+              body: `${hire.customerName || 'গ্রাহক'} আপনার কাজের জন্য ${rating}★ রেটিং দিয়েছেন: "${(review || 'চমৎকার কাজ').slice(0, 45)}"`,
+              data: { hireId: String(hire._id), rating: Number(rating) },
+            });
+          }
+        }
       }
     }
 
@@ -162,6 +321,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
       $or: [
         { customer: req.user._id },
         { mistri: mistriProfile ? mistriProfile._id : null },
+        { 'applicants.user': req.user._id },
       ],
     });
 
@@ -183,6 +343,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 
     res.json({ message: 'বুকিংটি আপনার অ্যাপ স্ক্রিন থেকে সরানো হয়েছে।' });
   } catch (error) {
+    console.error('Delete hire error:', error);
     res.status(500).json({ message: 'বুকিং সরাতে সমস্যা হয়েছে।' });
   }
 });

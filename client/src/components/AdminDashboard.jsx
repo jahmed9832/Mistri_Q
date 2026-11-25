@@ -63,6 +63,7 @@ export default function AdminDashboard({ onClose, user }) {
 
   const [updateMsg, setUpdateMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [statusLoadingId, setStatusLoadingId] = useState(null);
 
   const fetchAdminData = async () => {
     setLoading(true);
@@ -151,8 +152,9 @@ export default function AdminDashboard({ onClose, user }) {
   // Update Hire Status (Confirm, Reject, In-Progress, etc.)
   const handleStatusChange = async (hireId, newStatus) => {
     try {
+      setStatusLoadingId(hireId);
       const token = localStorage.getItem('mistri_q_token');
-      const res = await fetch(`/api/admin/hires/${hireId}/status`, {
+      let res = await fetch(`/api/admin/hires/${hireId}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -161,16 +163,34 @@ export default function AdminDashboard({ onClose, user }) {
         body: JSON.stringify({ status: newStatus }),
       });
 
+      // Fallback to general hire route if admin route returns forbidden or not found
+      if (!res.ok && res.status !== 400) {
+        res = await fetch(`/api/hires/${hireId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status: newStatus }),
+        });
+      }
+
+      const data = await res.json();
       if (res.ok) {
-        const data = await res.json();
+        const updated = data.hire;
         setHires((prev) =>
-          prev.map((h) => (h._id === hireId ? { ...h, status: newStatus, actionTaken: data.hire?.actionTaken || h.actionTaken } : h))
+          prev.map((h) => (h._id === hireId ? (updated || { ...h, status: newStatus, actionTaken: data.hire?.actionTaken || h.actionTaken }) : h))
         );
         setUpdateMsg(`বুকিং স্ট্যাটাস সফলভাবে "${newStatus}" করা হয়েছে!`);
         setTimeout(() => setUpdateMsg(''), 2500);
+      } else {
+        alert(data.message || 'বুকিং স্ট্যাটাস পরিবর্তন করতে সমস্যা হয়েছে।');
       }
     } catch (err) {
       console.error(err);
+      alert('সার্ভার সংযোগ সমস্যা। আবার চেষ্টা করুন।');
+    } finally {
+      setStatusLoadingId(null);
     }
   };
 
@@ -196,8 +216,9 @@ export default function AdminDashboard({ onClose, user }) {
   // Assign applicant mistri to waiting hire
   const handleAssignApplicant = async (hireId, applicant) => {
     try {
+      setStatusLoadingId(hireId);
       const token = localStorage.getItem('mistri_q_token');
-      const res = await fetch(`/api/admin/hires/${hireId}/status`, {
+      let res = await fetch(`/api/admin/hires/${hireId}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -210,16 +231,36 @@ export default function AdminDashboard({ onClose, user }) {
         }),
       });
 
+      if (!res.ok) {
+        res = await fetch(`/api/hires/${hireId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            status: 'confirmed',
+            assignedMistriId: applicant.mistri || undefined,
+            adminNotes: `Assigned applicant ${applicant.name} (${applicant.phone})`,
+          }),
+        });
+      }
+
+      const data = await res.json();
       if (res.ok) {
-        const data = await res.json();
         setHires((prev) =>
-          prev.map((h) => (h._id === hireId ? data.hire : h))
+          prev.map((h) => (h._id === hireId ? (data.hire || { ...h, status: 'confirmed' }) : h))
         );
         setUpdateMsg(`আবেদনকারী "${applicant.name}" কে বুকিং কনফার্ম করা হয়েছে!`);
         setTimeout(() => setUpdateMsg(''), 3000);
+      } else {
+        alert(data.message || 'কারিগর নির্ধারণ করা সম্ভব হয়নি।');
       }
     } catch (err) {
       console.error(err);
+      alert('সার্ভার সংযোগ সমস্যা। আবার চেষ্টা করুন।');
+    } finally {
+      setStatusLoadingId(null);
     }
   };
 
@@ -708,22 +749,25 @@ export default function AdminDashboard({ onClose, user }) {
                       <button
                         type="button"
                         className="btn btn-success btn-sm"
+                        disabled={statusLoadingId === h._id}
                         onClick={() => handleStatusChange(h._id, 'confirmed')}
                       >
                         <Check size={14} />
-                        <span>বুকিং কনফার্ম করুন (Booking Complete)</span>
+                        <span>{statusLoadingId === h._id ? 'কনফার্ম হচ্ছে...' : 'বুকিং কনফার্ম করুন (Booking Confirm)'}</span>
                       </button>
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
-                        onClick={() => handleStatusChange(h._id, 'rejected')}
+                        disabled={statusLoadingId === h._id}
+                        onClick={() => handleStatusChange(h._id, 'not_approved')}
                       >
                         <X size={14} />
-                        <span>বাতিল করুন (Reject - Try New)</span>
+                        <span>বাতিল করুন (Not Approved)</span>
                       </button>
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"
+                        disabled={statusLoadingId === h._id}
                         onClick={() => handleDeleteHire(h._id)}
                         title="রেকর্ড মুছে ফেলুন"
                       >
@@ -764,6 +808,7 @@ export default function AdminDashboard({ onClose, user }) {
                   <option value="confirmed">✅ Confirmed (নিশ্চিত)</option>
                   <option value="completed">🏆 Completed (সম্পন্ন)</option>
                   <option value="rejected">❌ Rejected (বাতিলকৃত)</option>
+                  <option value="not_approved">⚠️ Not Approved (সময় উত্তীর্ণ)</option>
                   <option value="cancelled">Cancelled (গ্রাহক কর্তৃক বাতিল)</option>
                 </select>
               </div>
@@ -849,6 +894,7 @@ export default function AdminDashboard({ onClose, user }) {
                             <option value="confirmed">✅ Confirmed</option>
                             <option value="completed">🏆 Completed</option>
                             <option value="rejected">❌ Rejected</option>
+                            <option value="not_approved">⚠️ Not Approved</option>
                             <option value="cancelled">Cancelled</option>
                           </select>
                           {h.status === 'completed' && h.completionRating && (

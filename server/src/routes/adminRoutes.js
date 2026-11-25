@@ -49,6 +49,23 @@ router.get('/stats', async (req, res) => {
 // Shows every single hire event: who hired whom, date, phone, rate, status
 router.get('/hires', async (req, res) => {
   try {
+    // Auto-expire past waiting bookings so they leave waiting list automatically
+    try {
+      const todayStr = new Date().toISOString().split('T')[0];
+      await Hire.updateMany(
+        {
+          status: 'waiting',
+          scheduledDate: { $lt: todayStr },
+        },
+        {
+          status: 'not_approved',
+          actionTaken: 'সময়সীমা অতিক্রান্ত হওয়ায় স্বয়ংক্রিয়ভাবে অনুমোদিত হয়নি (Auto-expired)',
+        }
+      );
+    } catch (expErr) {
+      // ignore
+    }
+
     const hires = await Hire.find()
       .sort({ createdAt: -1 })
       .populate('customer', 'name email phone avatar')

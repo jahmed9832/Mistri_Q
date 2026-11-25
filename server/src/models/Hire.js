@@ -75,7 +75,7 @@ const hireSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['waiting', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled', 'contacted'],
+      enum: ['waiting', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled', 'contacted', 'not_approved', 'expired'],
       default: 'waiting',
     },
     actionTaken: {
