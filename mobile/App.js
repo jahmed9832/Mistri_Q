@@ -17,7 +17,13 @@ import RegisterModal from './src/screens/RegisterModal';
 import ForgotPasswordModal from './src/screens/ForgotPasswordModal';
 import AuthGateScreen from './src/screens/AuthGateScreen';
 
-import { getCurrentCoordinates } from './src/services/locationService';
+import {
+  getCurrentCoordinates,
+  getPersistedArea,
+  savePersistedArea,
+  getCoordinatesForArea,
+} from './src/services/locationService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { registerForPushNotificationsAsync } from './src/services/notificationService';
 import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
@@ -25,7 +31,7 @@ import { THEME } from './src/config';
 const CURRENT_APP_VERSION = '1.0.0';
 
 function MainAppContent() {
-  const { user, isMistri } = useAuth();
+  const { user, isMistri, loading } = useAuth();
 
   // Navigation tab state
   const [activeTab, setActiveTab] = useState('home');
@@ -33,7 +39,7 @@ function MainAppContent() {
   // Gated Auth Landing state (allows guest exploration or requires login)
   const [isGuestMode, setIsGuestMode] = useState(false);
 
-  // Location & Area state
+  // Location & Area state (Persistent across app restarts)
   const [currentArea, setCurrentArea] = useState('ঢাকা');
   const [userCoords, setUserCoords] = useState(null);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
@@ -41,6 +47,7 @@ function MainAppContent() {
 
   // Selected Mistri for detail & booking
   const [selectedMistri, setSelectedMistri] = useState(null);
+  const [openInBookingMode, setOpenInBookingMode] = useState(false);
 
   // Auth Modals state
   const [showLogin, setShowLogin] = useState(false);
@@ -53,6 +60,29 @@ function MainAppContent() {
   // Professional Launch Splash Screen state
   const [isSplashScreen, setIsSplashScreen] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  // Restore saved area and guest mode on startup
+  useEffect(() => {
+    async function initSavedData() {
+      try {
+        const savedArea = await getPersistedArea();
+        if (savedArea && savedArea.name) {
+          setCurrentArea(savedArea.name);
+          if (savedArea.coords) {
+            setUserCoords(savedArea.coords);
+          }
+        }
+
+        const savedGuest = await AsyncStorage.getItem('@mistriq_guest_mode');
+        if (savedGuest === 'true') {
+          setIsGuestMode(true);
+        }
+      } catch (e) {
+        // silent
+      }
+    }
+    initSavedData();
+  }, []);
 
   // Check for app update silently on launch
   useEffect(() => {
@@ -84,9 +114,15 @@ function MainAppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Auto request location silently on launch
+  // Auto request location silently on launch ONLY if no saved area exists
   useEffect(() => {
-    handleDetectGPS();
+    async function checkLocationOnStart() {
+      const savedArea = await getPersistedArea();
+      if (!savedArea || !savedArea.name) {
+        handleDetectGPS();
+      }
+    }
+    checkLocationOnStart();
   }, []);
 
   // Register push notifications when user logs in or launches app
@@ -103,13 +139,19 @@ function MainAppContent() {
 
     if (result.hasPermission && result.coords) {
       setUserCoords(result.coords);
-      setCurrentArea(result.address || 'জিপিএস লোকেশন');
+      const addr = result.address || 'জিপিএস লোকেশন';
+      setCurrentArea(addr);
+      await savePersistedArea(addr, result.coords);
     }
   };
 
-  const handleSelectArea = (area) => {
+  const handleSelectArea = async (area) => {
     setCurrentArea(area);
-    setUserCoords(null);
+    const coords = getCoordinatesForArea(area);
+    if (coords) {
+      setUserCoords(coords);
+    }
+    await savePersistedArea(area, coords);
     setShowAreaModal(false);
   };
 
@@ -210,7 +252,10 @@ function MainAppContent() {
             user={user}
             currentArea={currentArea}
             userCoords={userCoords}
-            onOpenMistriDetail={(mistri) => setSelectedMistri(mistri)}
+            onOpenMistriDetail={(mistri) => {
+              setOpenInBookingMode(false);
+              setSelectedMistri(mistri);
+            }}
             onOpenBooking={(mistri) => {
               if (!user) {
                 Alert.alert(
@@ -223,6 +268,7 @@ function MainAppContent() {
                 );
                 return;
               }
+              setOpenInBookingMode(true);
               setSelectedMistri(mistri);
             }}
             onSelectAreaModal={() => setShowAreaModal(true)}
@@ -279,12 +325,19 @@ function MainAppContent() {
           visible={!!selectedMistri}
           mistri={selectedMistri}
           currentUser={user}
-          onClose={() => setSelectedMistri(null)}
+          initialHireMode={openInBookingMode}
+          onClose={() => {
+            setSelectedMistri(null);
+            setOpenInBookingMode(false);
+          }}
           onRequireLogin={() => {
             setSelectedMistri(null);
+            setOpenInBookingMode(false);
             setShowLogin(true);
           }}
           onBookingSuccess={() => {
+            setSelectedMistri(null);
+            setOpenInBookingMode(false);
             setActiveTab('bookings');
           }}
         />

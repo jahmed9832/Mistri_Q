@@ -868,7 +868,30 @@ export default function HomeScreen({
 
                       <TouchableOpacity
                         style={styles.availWorkerBookBtn}
-                        onPress={() => onOpenBooking(w.mistri || w)}
+                        onPress={() => {
+                          const mistriObj = {
+                            ...(w.mistri && typeof w.mistri === 'object' ? w.mistri : {}),
+                            _id: (w.mistri && typeof w.mistri === 'object' ? w.mistri._id : w.mistri) || w._id,
+                            name: (w.mistri && typeof w.mistri === 'object' && w.mistri.name) || w.mistriName || 'দক্ষ কারিগর',
+                            category: (w.mistri && typeof w.mistri === 'object' && w.mistri.category) || w.category,
+                            dailyRate: Number(w.dailyRate || (w.mistri && w.mistri.dailyRate) || 800),
+                            hourlyRate: Number((w.mistri && w.mistri.hourlyRate) || 100),
+                            rating: Number((w.mistri && w.mistri.rating) || w.rating || 4.8),
+                            reviewCount: Number((w.mistri && w.mistri.reviewCount) || w.reviewsCount || 10),
+                            experienceYears: Number((w.mistri && w.mistri.experienceYears) || 2),
+                            location: {
+                              area: w.area || (w.mistri && w.mistri.location && w.mistri.location.area) || 'ঢাকা',
+                              city: (w.mistri && w.mistri.location && w.mistri.location.city) || w.area || 'Dhaka',
+                              address: (w.mistri && w.mistri.location && w.mistri.location.address) || `${w.area || 'ঢাকা'}, বাংলাদেশ`,
+                            },
+                            avatar: (w.mistri && w.mistri.avatar) || null,
+                            bio: w.note || (w.mistri && w.mistri.bio) || `${w.mistriName || 'দক্ষ কারিগর'} কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছেন।`,
+                            skills: (w.mistri && w.mistri.skills) || [w.category],
+                            scheduledDate: w.date,
+                            scheduledShift: w.shift,
+                          };
+                          onOpenBooking(mistriObj);
+                        }}
                         activeOpacity={0.8}
                       >
                         <AppIcon name="call" size={13} color="#ffffff" />

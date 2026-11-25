@@ -43,7 +43,7 @@ const generateToken = (user) => {
   return jwt.sign(
     { id: user._id, role: user.role, email: user.email },
     process.env.JWT_SECRET || 'mistri_q_super_secret_jwt_key_2026_secure',
-    { expiresIn: '7d' }
+    { expiresIn: '365d' }
   );
 };
 

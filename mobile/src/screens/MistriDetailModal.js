@@ -23,19 +23,34 @@ export default function MistriDetailModal({
   currentUser,
   onRequireLogin,
   onBookingSuccess,
+  initialHireMode = false,
 }) {
   if (!mistri) return null;
 
-  const [isHiring, setIsHiring] = useState(false);
+  const [isHiring, setIsHiring] = useState(Boolean(initialHireMode));
   const [loading, setLoading] = useState(false);
 
   // Form states
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
-  const [location, setLocation] = useState(mistri.location?.area || 'মিরপুর, ঢাকা');
-  const [scheduledShift, setScheduledShift] = useState(SHIFTS[0]);
-  const [scheduledDate, setScheduledDate] = useState(new Date().toISOString().split('T')[0]);
+  const [location, setLocation] = useState(mistri.location?.area || mistri.area || 'মিরপুর, ঢাকা');
+  const [scheduledShift, setScheduledShift] = useState(mistri.scheduledShift || SHIFTS[0]);
+  const [scheduledDate, setScheduledDate] = useState(mistri.scheduledDate || new Date().toISOString().split('T')[0]);
   const [workDescription, setWorkDescription] = useState('');
+
+  // Re-sync states whenever a new mistri or mode is selected
+  React.useEffect(() => {
+    if (mistri) {
+      setLocation(mistri.location?.area || mistri.area || 'মিরপুর, ঢাকা');
+      if (mistri.scheduledShift) setScheduledShift(mistri.scheduledShift);
+      if (mistri.scheduledDate) setScheduledDate(mistri.scheduledDate);
+    }
+    if (currentUser) {
+      if (currentUser.name) setCustomerName(currentUser.name);
+      if (currentUser.phone) setCustomerPhone(currentUser.phone);
+    }
+    setIsHiring(Boolean(initialHireMode));
+  }, [mistri, currentUser, initialHireMode, visible]);
 
   const distanceText = formatDistance(mistri.distanceKm);
 
@@ -142,7 +157,7 @@ export default function MistriDetailModal({
               )}
               <View style={styles.heroText}>
                 <View style={styles.nameRow}>
-                  <Text style={styles.heroName}>{mistri.name}</Text>
+                  <Text style={styles.heroName}>{mistri.name || mistri.mistriName || 'দক্ষ কারিগর'}</Text>
                   {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
                     <AppIcon name="checkmark-circle" size={18} color="#10b981" />
                   )}
@@ -151,7 +166,7 @@ export default function MistriDetailModal({
                 <View style={styles.locationPill}>
                   <AppIcon name="location" size={12} color="#64748b" />
                   <Text style={styles.heroLocation}>
-                    {mistri.location?.area || 'ঢাকা'}, {mistri.location?.city || 'Dhaka'}
+                    {mistri.location?.area || mistri.area || 'ঢাকা'}{mistri.location?.city && mistri.location.city.toLowerCase() !== 'dhaka' && mistri.location.city.toLowerCase() !== (mistri.location?.area || mistri.area || '').toLowerCase() ? `, ${mistri.location.city}` : ''}
                   </Text>
                 </View>
               </View>
@@ -191,7 +206,7 @@ export default function MistriDetailModal({
               <Text style={styles.pricingTitle}>দৈনিক মজুরি হার</Text>
               <Text style={styles.pricingSub}>ফুল ডে (সকাল ৮টা - বিকাল ৫টা)</Text>
             </View>
-            <Text style={styles.priceAmount}>{formatTaka(mistri.dailyRate)}</Text>
+            <Text style={styles.priceAmount}>{formatTaka(mistri.dailyRate || mistri.rate || 800)}</Text>
           </View>
 
           {!isHiring ? (

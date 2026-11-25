@@ -893,10 +893,28 @@ router.get('/availability-posts', optionalAuth, async (req, res) => {
 
     // Top-rated and highest-reviewed mistris appear first in clients' feed!
     const posts = await AvailabilityPost.find(query)
+      .populate('mistri')
       .sort({ rating: -1, reviewsCount: -1, createdAt: -1 })
       .lean();
 
-    res.json(posts);
+    // Conflict Check: Filter out mistris who already have an active booking on that date
+    const mistriIds = posts.map((p) => p.mistri?._id || p.mistri).filter(Boolean);
+    const activeHires = await Hire.find({
+      mistri: { $in: mistriIds },
+      status: { $in: ['pending', 'confirmed', 'in_progress'] },
+    }).select('mistri scheduledDate').lean();
+
+    const activeSet = new Set(
+      activeHires.map((h) => `${String(h.mistri)}_${h.scheduledDate}`)
+    );
+
+    // Filter out posts that already have an active booking on that date
+    const availablePosts = posts.filter((p) => {
+      const mistriId = String(p.mistri?._id || p.mistri);
+      return !activeSet.has(`${mistriId}_${p.date}`);
+    });
+
+    res.json(availablePosts);
   } catch (error) {
     console.error('Fetch availability posts error:', error);
     res.status(500).json({ message: 'পোস্ট তালিকা লোড করতে সমস্যা হয়েছে।' });
