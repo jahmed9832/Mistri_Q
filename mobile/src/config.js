@@ -118,23 +118,34 @@ export const SHIFTS = [
   'Afternoon (1 PM - 6 PM)',
 ];
 
-// Website Brand Palette (Identical to Mistri_Q Web)
+export const SHIFT_LABELS_BN = {
+  'Full Day (8 AM - 5 PM)': 'সারাদিন (সকাল ৮টা - বিকাল ৫টা)',
+  'Morning (8 AM - 1 PM)': 'সকাল (সকাল ৮টা - দুপুর ১টা)',
+  'Afternoon (1 PM - 6 PM)': 'বিকাল (দুপুর ১টা - সন্ধ্যা ৬টা)',
+  'Full Day': 'সারাদিন',
+  'Morning': 'সকাল',
+  'Afternoon': 'বিকাল',
+};
+
+// 60-30-10 Brand Palette System
 export const THEME = {
-  primary: '#0A5C36',         // Deep Forest Green
-  primaryDark: '#074729',     // Hover/Dark Green
-  primaryLight: '#EBF7EE',    // Subtle Mint Green
+  primary: '#146336',         // Forest Green (Primary Brand 20%: CTAs, active tabs, verified checkmark)
+  primaryDark: '#0D4724',     // Dark Forest Green
+  primaryLight: '#E8F5EE',    // Soft Sage Tint
   primaryBorder: '#86efac',   // Light Emerald Border
+  secondary: '#142238',       // Deep Navy (Secondary Brand 10%: Headers, price tags, headings)
+  secondaryLight: '#1E3252',  // Lighter Navy
+  canvas: '#F4F7F6',          // Soft Cool Grey (Canvas 60%: App background)
+  background: '#F4F7F6',      // Alias for canvas
+  surface: '#FFFFFF',         // Pure White (Surface 5%: Cards, bottom sheets)
+  amber: '#F59E0B',           // Warm Amber (Accent 5%: Star ratings, urgent tags)
+  amberLight: '#FEF3C7',      // Soft Amber Tint
   accent: '#10B981',          // Vibrant Emerald Dot/Check
   accentMint: '#D1FAE5',      // Mint Badge
-  amber: '#F59E0B',           // Amber Gold
-  amberLight: '#FEF3C7',
-  secondary: '#0F172A',       // Slate 900
-  background: '#F8FAFC',      // Slate 50
-  surface: '#FFFFFF',         // Crisp White
-  text: '#0F172A',            // Slate 900
+  text: '#142238',            // Deep Navy (Primary text)
   textSecondary: '#475569',   // Slate 600
   textMuted: '#64748B',       // Slate 500
-  border: '#E2E8F0',          // Slate 200
+  border: '#E5E7EB',          // Hairline divider
   danger: '#EF4444',
   warning: '#F59E0B',
 };

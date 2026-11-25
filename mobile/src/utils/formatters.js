@@ -1,4 +1,5 @@
 // Bengali Number & Currency Utilities
+import { SHIFT_LABELS_BN } from '../config';
 
 export function toBengaliNumber(num) {
   if (num === null || num === undefined) return '';
@@ -8,6 +9,20 @@ export function toBengaliNumber(num) {
     '.': '.',
   };
   return String(num).replace(/[0-9.]/g, (d) => enToBn[d] || d);
+}
+
+export function translateTextNumbers(text) {
+  if (!text) return '';
+  const enToBn = {
+    '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪',
+    '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯',
+  };
+  return String(text).replace(/[0-9]/g, (d) => enToBn[d] || d);
+}
+
+export function translateShift(shift) {
+  if (!shift) return 'সারাদিন';
+  return SHIFT_LABELS_BN[shift] || shift;
 }
 
 export function formatTaka(amount) {

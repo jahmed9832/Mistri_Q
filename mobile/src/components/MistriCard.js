@@ -11,7 +11,7 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
     <TouchableOpacity
       style={styles.card}
       onPress={() => onSelect(mistri)}
-      activeOpacity={0.9}
+      activeOpacity={0.92}
     >
       <View style={styles.cardHeader}>
         <View style={styles.avatarContainer}>
@@ -19,12 +19,13 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
             <Image source={{ uri: mistri.avatar }} style={styles.avatar} />
           ) : (
             <View style={styles.avatarFallback}>
-              <AppIcon name="person" size={28} color="#94a3b8" />
+              <AppIcon name="person" size={26} color="#94a3b8" />
             </View>
           )}
-          {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
+          {/* Forest Green Verified Checkmark Badge on Avatar Corner */}
+          {(mistri.isVerified || Boolean(mistri.nidNumber && mistri.nidNumber.trim())) && (
             <View style={styles.verifiedBadge}>
-              <AppIcon name="checkmark" size={10} color="#fff" />
+              <AppIcon name="checkmark" size={10} color="#ffffff" />
             </View>
           )}
         </View>
@@ -35,7 +36,7 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
             {mistri.isAvailable ? (
               <View style={styles.availableTag}>
                 <View style={styles.onlineDot} />
-                <Text style={styles.availableText}>ফ্রি</Text>
+                <Text style={styles.availableText}>উপলব্ধ</Text>
               </View>
             ) : (
               <View style={[styles.availableTag, styles.busyTag]}>
@@ -54,14 +55,14 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
             </View>
           ) : (
             <View style={styles.tradeBadge}>
-              <AppIcon name="hammer" size={11} color={THEME.primaryDark} />
+              <AppIcon name="hammer" size={11} color={THEME.primary} />
               <Text style={styles.tradeBadgeText}>{getCategoryLabel(mistri.category)}</Text>
             </View>
           )}
 
           <View style={styles.statsRow}>
             <View style={styles.ratingBox}>
-              <AppIcon name="star" size={13} color="#f59e0b" />
+              <AppIcon name="star" size={13} color="#F59E0B" />
               <Text style={styles.ratingText}>{toBengaliNumber(mistri.rating || 4.8)}</Text>
               <Text style={styles.reviewCount}>({toBengaliNumber(mistri.reviewCount || 10)})</Text>
             </View>
@@ -75,49 +76,40 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
 
       <View style={styles.detailsRow}>
         <View style={styles.locationBlock}>
-          <AppIcon name="location" size={14} color="#64748b" />
+          <AppIcon name="location" size={13} color="#64748B" />
           <Text style={styles.locationText} numberOfLines={1}>
             {mistri.location?.area || 'ঢাকা'}{mistri.location?.city && mistri.location.city.toLowerCase() !== 'dhaka' && mistri.location.city.toLowerCase() !== (mistri.location.area || '').toLowerCase() ? `, ${mistri.location.city}` : ''}
           </Text>
         </View>
 
         {mistri.isDirectAreaMatch ? (
-          <View style={[styles.distanceBadge, { backgroundColor: '#dcfce7', borderColor: '#86efac', borderWidth: 1 }]}>
-            <AppIcon name="location" size={12} color="#15803d" />
-            <Text style={[styles.distanceText, { color: '#15803d', fontWeight: '700' }]}>এই এলাকাতেই</Text>
+          <View style={[styles.distanceBadge, { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', borderWidth: 1 }]}>
+            <AppIcon name="checkmark-circle" size={11} color="#15803D" />
+            <Text style={[styles.distanceText, { color: '#15803D', fontWeight: '700' }]}>এই এলাকাতেই</Text>
           </View>
         ) : distanceText ? (
           <View style={styles.distanceBadge}>
-            <AppIcon name="navigate" size={12} color={THEME.primaryDark} />
+            <AppIcon name="navigate" size={11} color={THEME.primary} />
             <Text style={styles.distanceText}>{distanceText} কাছে</Text>
           </View>
         ) : null}
       </View>
 
+      {/* Footer: Bold Daily Rate in Deep Navy on Left, Single Forest Green CTA on Right */}
       <View style={styles.cardFooter}>
-        <View>
+        <View style={styles.rateBlock}>
           <Text style={styles.rateLabel}>দৈনিক মজুরি</Text>
-          <Text style={styles.rateValue}>{formatTaka(mistri.dailyRate)} / দিন</Text>
+          <Text style={styles.rateValue}>{formatTaka(mistri.dailyRate)} <Text style={styles.rateUnit}>/ দিন</Text></Text>
         </View>
 
-        <View style={styles.btnRow}>
-          <TouchableOpacity
-            style={styles.detailBtn}
-            onPress={() => onSelect(mistri)}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.detailBtnText}>বিস্তারিত</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.hireBtn}
-            onPress={() => onBookNow(mistri)}
-            activeOpacity={0.8}
-          >
-            <AppIcon name="calendar" size={14} color="#fff" />
-            <Text style={styles.hireBtnText}>বুক করুন</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.hireBtn}
+          onPress={() => onBookNow(mistri)}
+          activeOpacity={0.85}
+        >
+          <AppIcon name="calendar" size={14} color="#FFFFFF" />
+          <Text style={styles.hireBtnText}>বুক করুন</Text>
+        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
@@ -125,18 +117,18 @@ export default function MistriCard({ mistri, onSelect, onBookNow }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 14,
+    padding: 15,
     marginHorizontal: 16,
-    marginBottom: 14,
-    elevation: 3,
-    shadowColor: '#0f172a',
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#E5E7EB',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -147,31 +139,31 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#e2e8f0',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#E2E8F0',
   },
   avatarFallback: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#f1f5f9',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#F1F5F9',
     justifyContent: 'center',
     alignItems: 'center',
   },
   verifiedBadge: {
     position: 'absolute',
-    bottom: -2,
-    right: -2,
-    backgroundColor: '#10b981',
+    bottom: -1,
+    right: -1,
+    backgroundColor: THEME.primary, // Forest Green #146336
     width: 18,
     height: 18,
     borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: '#FFFFFF',
   },
   headerInfo: {
     flex: 1,
@@ -182,76 +174,66 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   name: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: '#142238',
     flex: 1,
   },
   availableTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ecfdf5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 12,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 10,
     gap: 4,
   },
   onlineDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10b981',
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: '#10B981',
   },
   availableText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
     color: '#059669',
   },
   busyTag: {
-    backgroundColor: '#fef2f2',
+    backgroundColor: '#FEF2F2',
   },
   busyText: {
-    color: '#dc2626',
-  },
-  categoryBadge: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: THEME.primaryDark,
-    marginTop: 2,
+    color: '#DC2626',
   },
   tradeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#D1FAE5',
+    backgroundColor: '#E8F5EE',
     paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingVertical: 2.5,
     borderRadius: 6,
     alignSelf: 'flex-start',
-    marginTop: 2,
+    marginTop: 3,
   },
   tradeBadgeText: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '700',
-    color: THEME.primaryDark,
+    color: THEME.primary,
   },
   sordarBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 6,
     alignSelf: 'flex-start',
-    marginTop: 2,
+    marginTop: 3,
   },
   sordarBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
     color: '#92400E',
   },
@@ -269,30 +251,30 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#334155',
+    color: '#142238',
   },
   reviewCount: {
     fontSize: 11,
-    color: '#94a3b8',
+    color: '#64748B',
   },
   statDivider: {
     fontSize: 12,
-    color: '#cbd5e1',
+    color: '#CBD5E1',
   },
   expText: {
     fontSize: 11,
-    color: '#64748b',
+    color: '#64748B',
   },
   divider: {
     height: 1,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#E5E7EB', // Hairline 1px divider
     marginVertical: 10,
   },
   detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   locationBlock: {
     flexDirection: 'row',
@@ -301,66 +283,68 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   locationText: {
-    fontSize: 12,
-    color: '#64748b',
+    fontSize: 11.5,
+    color: '#64748B',
   },
   distanceBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.primaryLight,
+    backgroundColor: '#E8F5EE',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 6,
     gap: 4,
   },
   distanceText: {
     fontSize: 11,
     fontWeight: '700',
-    color: THEME.primaryDark,
+    color: THEME.primary,
   },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  rateBlock: {
+    justifyContent: 'center',
   },
   rateLabel: {
     fontSize: 10,
-    color: '#94a3b8',
+    color: '#94A3B8',
+    fontWeight: '600',
     textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   rateValue: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: THEME.secondary,
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#142238', // Deep Navy
   },
-  btnRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  detailBtn: {
-    backgroundColor: '#f1f5f9',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-  },
-  detailBtnText: {
-    fontSize: 12,
+  rateUnit: {
+    fontSize: 11,
     fontWeight: '600',
-    color: '#334155',
+    color: '#64748B',
   },
   hireBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.primary,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    backgroundColor: THEME.primary, // Forest Green CTA
+    paddingVertical: 9,
+    paddingHorizontal: 16,
     borderRadius: 10,
     gap: 6,
+    elevation: 2,
+    shadowColor: THEME.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
   },
   hireBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#ffffff',
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
 });

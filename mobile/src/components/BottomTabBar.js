@@ -51,14 +51,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#ffffff',
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#E5E7EB', // 1px hairline divider
     paddingVertical: 8,
     paddingBottom: 16,
-    elevation: 16,
-    shadowColor: '#000',
+    elevation: 12,
+    shadowColor: '#142238',
     shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
   },
   tabItem: {
     flex: 1,
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapper: {
-    width: 52,
+    width: 48,
     height: 28,
     justifyContent: 'center',
     alignItems: 'center',
@@ -74,16 +74,16 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   activeIconWrapper: {
-    backgroundColor: '#dcfce7',
+    backgroundColor: '#E8F5EE', // Soft Sage Green tint
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '600',
-    color: '#64748b',
+    color: '#64748B',
     marginTop: 1,
   },
   activeTabLabel: {
-    color: THEME.primaryDark,
+    color: THEME.primary, // Forest Green
     fontWeight: '800',
   },
 });

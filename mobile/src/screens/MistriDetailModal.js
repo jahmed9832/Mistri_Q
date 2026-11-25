@@ -172,13 +172,13 @@ export default function MistriDetailModal({
               <View style={styles.heroText}>
                 <View style={styles.nameRow}>
                   <Text style={styles.heroName}>{displayName}</Text>
-                  {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
-                    <AppIcon name="checkmark-circle" size={18} color="#10b981" />
+                  {(mistri.isVerified || Boolean(mistri.nidNumber && mistri.nidNumber.trim())) && (
+                    <AppIcon name="checkmark-circle" size={18} color={THEME.primary} />
                   )}
                 </View>
                 <Text style={styles.heroCategory}>{displayCategory}</Text>
                 <View style={styles.locationPill}>
-                  <AppIcon name="location" size={12} color="#64748b" />
+                  <AppIcon name="location" size={12} color="#64748B" />
                   <Text style={styles.heroLocation}>
                     {displayArea}{displayCity}
                   </Text>
@@ -188,9 +188,9 @@ export default function MistriDetailModal({
 
             {distanceText && (
               <View style={styles.distanceBanner}>
-                <AppIcon name="navigate-circle" size={16} color={THEME.primaryDark} />
+                <AppIcon name="navigate-circle" size={16} color={THEME.primary} />
                 <Text style={styles.distanceBannerText}>
-                  আপনার বর্তমান অবস্থান থেকে মাত্র {distanceText} দূরত্বে রয়েছেন
+                  আপনার নির্বাচিত এলাকা থেকে মাত্র {distanceText} দূরত্বে রয়েছেন
                 </Text>
               </View>
             )}
@@ -198,7 +198,10 @@ export default function MistriDetailModal({
             {/* Quick Stats Grid */}
             <View style={styles.statsGrid}>
               <View style={styles.statBox}>
-                <Text style={styles.statVal}>⭐ {toBengaliNumber(mistri.rating || 4.8)}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <AppIcon name="star" size={14} color="#F59E0B" />
+                  <Text style={styles.statVal}>{toBengaliNumber(mistri.rating || 4.8)}</Text>
+                </View>
                 <Text style={styles.statLbl}>{toBengaliNumber(mistri.reviewCount || 10)} রিভিউ</Text>
               </View>
               <View style={styles.statDivider} />

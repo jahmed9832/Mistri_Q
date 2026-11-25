@@ -16,6 +16,7 @@ import {
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
 import { ALL_LOCATIONS_LIST } from '../services/locationService';
+import { toBengaliNumber } from '../utils/formatters';
 
 export default function AreaSelectorModal({
   visible,
@@ -215,7 +216,7 @@ export default function AreaSelectorModal({
                   activeOpacity={0.8}
                 >
                   <Text style={[styles.filterTabText, activeFilterTab === 'all' && styles.filterTabTextActive]}>
-                    সব এলাকা ({ALL_LOCATIONS_LIST.length})
+                    সব এলাকা ({toBengaliNumber(ALL_LOCATIONS_LIST.length)})
                   </Text>
                 </TouchableOpacity>
 
@@ -359,8 +360,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   filterTabsContainer: {
-    height: 42,
-    marginBottom: 14,
+    paddingVertical: 4,
+    marginBottom: 10,
   },
   customAreaAddCard: {
     flexDirection: 'row',
@@ -396,11 +397,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingRight: 20,
-    height: 42,
+    paddingVertical: 2,
   },
   filterTab: {
     paddingHorizontal: 14,
-    height: 36,
+    paddingVertical: 8,
     borderRadius: 18,
     backgroundColor: '#f1f5f9',
     justifyContent: 'center',

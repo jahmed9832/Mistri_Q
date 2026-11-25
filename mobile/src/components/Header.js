@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Platform, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Platform } from 'react-native';
 import MistriLogo from './MistriLogo';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
@@ -15,28 +15,28 @@ export default function Header({
 }) {
   return (
     <View style={styles.headerContainer}>
-      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+      <StatusBar barStyle="light-content" backgroundColor="#142238" />
 
       <View style={styles.topRow}>
-        {/* Brand Logo - 100% SVG Vector Native (Never blank, never fails) */}
-        <MistriLogo size={34} />
+        {/* Brand Logo - Native High-Res Vector in Dark Theme */}
+        <MistriLogo size={36} theme="dark" />
 
-        {/* Right Actions: Location Pill + Notification Toggle + Login (if guest) */}
+        {/* Right Actions: Location Pill + Notification Bell + Login */}
         <View style={styles.rightGroup}>
-          {/* Quick Location Pill in Header */}
+          {/* Frosted Location Pill */}
           <TouchableOpacity
             style={styles.locationPill}
             onPress={onSelectArea}
             activeOpacity={0.75}
           >
-            <AppIcon name="location" size={13} color={THEME.primary} />
+            <AppIcon name="location" size={13} color="#10B981" />
             <Text style={styles.locationPillText} numberOfLines={1}>
               {currentArea || 'ঢাকা'}
             </Text>
-            <AppIcon name="chevron-down" size={10} color="#64748b" />
+            <AppIcon name="chevron-down" size={10} color="#94a3b8" />
           </TouchableOpacity>
 
-          {/* Quick Notification Settings Bell (Always accessible to toggle On/Off) */}
+          {/* Quick Notification Settings Bell */}
           <TouchableOpacity
             style={styles.bellBtn}
             onPress={onPressNotifications}
@@ -44,8 +44,8 @@ export default function Header({
           >
             <AppIcon
               name={notificationsEnabled ? 'bell' : 'notifications-off-outline'}
-              size={17}
-              color={notificationsEnabled ? '#1e293b' : '#94a3b8'}
+              size={16}
+              color={notificationsEnabled ? '#ffffff' : '#94a3b8'}
             />
             {notificationsEnabled ? (
               <View style={styles.bellBadge} />
@@ -71,17 +71,17 @@ export default function Header({
 
 const styles = StyleSheet.create({
   headerContainer: {
-    backgroundColor: '#ffffff',
-    paddingTop: Platform.OS === 'android' ? 8 : 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-    elevation: 2,
-    shadowColor: '#0A5C36',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    backgroundColor: '#142238', // Deep Navy Brand
+    paddingTop: Platform.OS === 'android' ? 10 : 12,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
+    elevation: 4,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
   },
   topRow: {
     flexDirection: 'row',
@@ -92,34 +92,33 @@ const styles = StyleSheet.create({
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginRight: 2,
+    gap: 8,
   },
   locationPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    gap: 3,
-    maxWidth: 115,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    gap: 4,
+    maxWidth: 125,
   },
   locationPillText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#1e293b',
-    maxWidth: 72,
+    color: '#ffffff',
+    maxWidth: 78,
   },
   bellBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -131,21 +130,16 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: THEME.primary,
+    backgroundColor: '#10B981',
   },
   loginPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.primary,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 18,
+    backgroundColor: THEME.primary, // Forest Green
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
     gap: 4,
-    elevation: 2,
-    shadowColor: THEME.primaryDark,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
   },
   loginPillText: {
     fontSize: 12,

@@ -242,8 +242,8 @@ function MainAppContent() {
   }
 
   return (
-    <SafeAreaView style={styles.safeContainer} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+    <SafeAreaView style={[styles.safeContainer, { backgroundColor: '#142238' }]} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor="#142238" />
 
       {/* Website-Style Brand Header */}
       <Header
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   },
   screenContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4F7F6',
   },
   splashContainer: {
     flex: 1,

@@ -302,10 +302,15 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                   </TouchableOpacity>
                 ) : (
                   <View style={styles.clientJobBadge}>
+                    <AppIcon
+                      name={item.applicantsCount > 0 ? 'people' : 'time-outline'}
+                      size={13}
+                      color={item.applicantsCount > 0 ? THEME.primary : '#D97706'}
+                    />
                     <Text style={styles.clientJobBadgeText}>
                       {item.applicantsCount > 0
-                        ? `👥 ${toBengaliNumber(item.applicantsCount)} জন কারিগর আবেদন করেছেন`
-                        : '⏳ কারিগরের অপেক্ষায়'}
+                        ? `${toBengaliNumber(item.applicantsCount)} জন আবেদন করেছেন`
+                        : 'কারিগরের অপেক্ষায়'}
                     </Text>
                   </View>
                 )}
@@ -515,6 +520,18 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
           </View>
         </Modal>
       )}
+
+      {/* Sticky Forest Green Pill Floating Action Button (FAB) at bottom-right */}
+      {isCustomer && (
+        <TouchableOpacity
+          style={styles.floatingPostJobBtn}
+          onPress={() => setShowPostModal(true)}
+          activeOpacity={0.88}
+        >
+          <AppIcon name="add" size={18} color="#FFFFFF" />
+          <Text style={styles.floatingPostJobBtnText}>কাজ পোস্ট করুন</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -522,7 +539,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F4F7F6', // Soft Cool Grey Canvas
   },
   banner: {
     flexDirection: 'row',
@@ -582,17 +599,43 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   clientJobBadge: {
-    backgroundColor: '#ecfdf5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5EE',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#a7f3d0',
+    borderColor: '#D1FAE5',
+    gap: 5,
   },
   clientJobBadgeText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: THEME.primaryDark,
+    color: THEME.primary,
+  },
+  floatingPostJobBtn: {
+    position: 'absolute',
+    bottom: 24,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: THEME.primary, // Forest Green #146336
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    gap: 6,
+    elevation: 6,
+    shadowColor: '#142238',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    zIndex: 99,
+  },
+  floatingPostJobBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#ffffff',
   },
   modalHeaderRow: {
     flexDirection: 'row',

@@ -23,12 +23,12 @@ import { toBengaliNumber } from '../utils/formatters';
 
 // 6 Top Popular Services in 3-Column spacious grid with professional vector icons
 const QUICK_SERVICES = [
-  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', icon: 'masonry', bg: '#ecfdf5', color: '#0A5C36' },
-  { name: 'Pipe Mistri', label: 'প্লাম্বার', icon: 'plumbing', bg: '#eff6ff', color: '#1d4ed8' },
-  { name: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', icon: 'flash', bg: '#fef3c7', color: '#d97706' },
-  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', icon: 'saw', bg: '#fdf2f8', color: '#db2777' },
-  { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', icon: 'paint-roller', bg: '#f5f3ff', color: '#7c3aed' },
-  { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', icon: 'snow', bg: '#e0f2fe', color: '#0284c7' },
+  { name: 'Raj Mistri', label: 'রাজ মিস্ত্রি', icon: 'masonry', bg: '#E8F5EE', color: '#146336' },
+  { name: 'Pipe Mistri', label: 'প্লাম্বার', icon: 'plumbing', bg: '#EFF6FF', color: '#1D4ED8' },
+  { name: 'Electric Mistri', label: 'ইলেকট্রিশিয়ান', icon: 'flash', bg: '#FEF3C7', color: '#D97706' },
+  { name: 'Kath Mistri', label: 'কাঠ মিস্ত্রি', icon: 'saw', bg: '#FDF2F8', color: '#DB2777' },
+  { name: 'Painter Mistri', label: 'রঙ মিস্ত্রি', icon: 'paint-roller', bg: '#F5F3FF', color: '#7C3AED' },
+  { name: 'AC Mistri', label: 'এসি ও ফ্রিজ', icon: 'snow', bg: '#E0F2FE', color: '#0284C7' },
 ];
 
 const getTomorrowString = () => {
@@ -96,10 +96,12 @@ export default function HomeScreen({
 
   // Search inputs
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchText, setSearchText] = useState('');
   const [locationInput, setLocationInput] = useState('');
   const [scheduledDate, setScheduledDate] = useState('');
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showFilterModal, setShowFilterModal] = useState(false);
 
   // Worker Availability Post state
   const [availDate, setAvailDate] = useState(getTomorrowString());
@@ -237,11 +239,34 @@ export default function HomeScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState('nearest');
 
-  const executeSearch = async (categoryOverride = null, isPull = false, sortOverride = null, areaOverride = null) => {
-    const catToUse = categoryOverride !== null ? categoryOverride : selectedCategory;
-    if (categoryOverride !== null) {
+  const executeSearch = async (
+    categoryOverride = null,
+    isPull = false,
+    sortOverride = null,
+    areaOverride = null,
+    textQueryOverride = null
+  ) => {
+    let catToUse = categoryOverride !== null ? categoryOverride : selectedCategory;
+    const queryText = (textQueryOverride !== null ? textQueryOverride : searchText).trim();
+
+    // Map Bangla/English user search query to category if matching
+    if (queryText && (!categoryOverride || categoryOverride === 'All')) {
+      const qLower = queryText.toLowerCase();
+      const matched = CATEGORIES.find(
+        (c) =>
+          c.name.toLowerCase().includes(qLower) ||
+          c.label.toLowerCase().includes(qLower) ||
+          qLower.includes(c.label.toLowerCase()) ||
+          qLower.includes(c.name.toLowerCase())
+      );
+      if (matched && matched.name !== 'All') {
+        catToUse = matched.name;
+        setSelectedCategory(matched.name);
+      }
+    } else if (categoryOverride !== null) {
       setSelectedCategory(categoryOverride);
     }
+
     const sortToUse = sortOverride !== null ? sortOverride : sortBy;
     if (sortOverride !== null) {
       setSortBy(sortOverride);
@@ -267,6 +292,10 @@ export default function HomeScreen({
         params.append('date', scheduledDate.trim());
       }
 
+      if (queryText) {
+        params.append('search', queryText);
+      }
+
       // Geo coordinates for nearest calculation from the selected area
       const areaCoords = areaQuery ? getCoordinatesForArea(areaQuery) : userCoords;
       if (areaCoords?.lat && areaCoords?.lng) {
@@ -290,6 +319,7 @@ export default function HomeScreen({
     setHasSearched(false);
     setMistris([]);
     setSelectedCategory('All');
+    setSearchText('');
     setLocationInput('');
     setScheduledDate('');
     setBudgetLimit('');
@@ -324,6 +354,8 @@ export default function HomeScreen({
     { key: 'experience', label: 'অভিজ্ঞতা', icon: 'ribbon' },
     { key: 'price_asc', label: 'কম মজুরি', icon: 'cash' },
   ];
+
+  const hasActiveFilters = Boolean(budgetLimit || scheduledDate || (locationInput && locationInput !== currentArea));
 
   return (
     <ScrollView
@@ -465,167 +497,56 @@ export default function HomeScreen({
             </TouchableOpacity>
           </View>
         ) : (
-          /* CLIENT VIEW: Search Card */
-          <>
-            <View style={styles.heroTextRow}>
-              <Text style={styles.heroTitle}>আপনার এলাকায় বিশ্বস্ত কারিগর</Text>
-              <Text style={styles.heroSubtitle}>যাচাইকৃত মিস্ত্রি • সরাসরি কল ও নিশ্চিত সেবা</Text>
-            </View>
-
-            {/* Clean, Modern Floating Search Card */}
-            <View style={styles.searchCard}>
-              {/* Row 1: Unified Category Selector with Vector Icon */}
+          /* CLIENT VIEW: Sleek Floating Search Bar */
+          <View style={styles.floatingSearchContainer}>
+            <View style={styles.floatingSearchBar}>
               <TouchableOpacity
-                style={styles.categoryPickerRow}
-                onPress={() => setShowCategoryModal(true)}
-                activeOpacity={0.75}
-              >
-                <View style={styles.catEmojiWrap}>
-                  <AppIcon name={selectedCategoryObj.icon || 'apps'} size={17} color={THEME.primary} />
-                </View>
-                <View style={styles.catTextWrap}>
-                  <Text style={styles.catSmallLabel}>পেশা / ক্যাটাগরি</Text>
-                  <Text style={styles.catSelectedText} numberOfLines={1}>
-                    {selectedCategoryObj.label}
-                  </Text>
-                </View>
-                <View style={styles.changeCategoryBadge}>
-                  <Text style={styles.changeCategoryText}>বাছাই</Text>
-                  <AppIcon name="chevron-down" size={11} color={THEME.primary} />
-                </View>
-              </TouchableOpacity>
-
-              {/* Row 2: Location Selector Pill */}
-              <TouchableOpacity
-                style={styles.searchLocationRow}
-                onPress={onSelectAreaModal}
-                activeOpacity={0.75}
-              >
-                <View style={styles.locationIconWrap}>
-                  <AppIcon name="location" size={16} color={THEME.primary} />
-                </View>
-                <View style={styles.catTextWrap}>
-                  <Text style={styles.catSmallLabel}>কাজের এলাকা বা জেলা</Text>
-                  <Text
-                    style={[
-                      styles.searchLocationDisplayText,
-                      !locationInput && { color: '#94a3b8', fontWeight: '500' },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {locationInput || 'সকল এলাকা (বাছাই করতে ট্যাপ করুন)'}
-                  </Text>
-                </View>
-                {locationInput ? (
-                  <TouchableOpacity
-                    onPress={() => setLocationInput('')}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    style={{ padding: 4 }}
-                  >
-                    <AppIcon name="close-circle" size={18} color="#94a3b8" />
-                  </TouchableOpacity>
-                ) : (
-                  <View style={styles.changeCategoryBadge}>
-                    <Text style={styles.changeCategoryText}>বাছাই</Text>
-                    <AppIcon name="chevron-down" size={11} color={THEME.primary} />
-                  </View>
-                )}
-              </TouchableOpacity>
-
-              {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
-              <View style={styles.timingChipsRow}>
-                <TouchableOpacity
-                  style={[styles.timingChip, !scheduledDate && styles.timingChipActive]}
-                  onPress={() => setScheduledDate('')}
-                  activeOpacity={0.8}
-                >
-                  <AppIcon name="flash" size={12} color={!scheduledDate ? '#ffffff' : THEME.primary} />
-                  <Text style={[styles.timingChipText, !scheduledDate && styles.timingChipTextActive]}>
-                    জরুরি / আজই সেবা
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.timingChip, !!scheduledDate && styles.timingChipActive]}
-                  onPress={() => setShowDatePicker(true)}
-                  activeOpacity={0.8}
-                >
-                  <AppIcon name="calendar-outline" size={13} color={!!scheduledDate ? '#ffffff' : '#64748b'} />
-                  <Text style={[styles.timingChipText, !!scheduledDate && styles.timingChipTextActive]} numberOfLines={1}>
-                    {scheduledDate ? `তারিখ: ${scheduledDate}` : 'নির্দিষ্ট তারিখ (ঐচ্ছিক)'}
-                  </Text>
-                  {scheduledDate ? (
-                    <TouchableOpacity onPress={() => setScheduledDate('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                      <AppIcon name="close-circle" size={13} color="#ffffff" />
-                    </TouchableOpacity>
-                  ) : null}
-                </TouchableOpacity>
-              </View>
-
-              {/* Row 4: Budget / Price Filter (Daily Budget limit) */}
-              <View style={styles.budgetSectionWrap}>
-                <View style={styles.budgetHeaderRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <AppIcon name="cash-outline" size={13} color={THEME.primary} />
-                    <Text style={styles.catSmallLabel}>সর্বোচ্চ দৈনিক বাজেট / রেট (ঐচ্ছিক)</Text>
-                  </View>
-                  {budgetLimit ? (
-                    <TouchableOpacity onPress={() => setBudgetLimit('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                      <Text style={styles.budgetClearText}>মুছুন</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-
-                {/* Quick Budget Chips */}
-                <View style={styles.budgetChipsRow}>
-                  {['৬০০', '৮০০', '১০০০', '১২০০', '১৫০০'].map((bVal) => {
-                    const numVal = bVal === '৬০০' ? '600' : bVal === '৮০০' ? '800' : bVal === '১০০০' ? '1000' : bVal === '১২০০' ? '1200' : '1500';
-                    const isSelected = budgetLimit === numVal;
-                    return (
-                      <TouchableOpacity
-                        key={bVal}
-                        style={[styles.budgetChip, isSelected && styles.budgetChipActive]}
-                        onPress={() => setBudgetLimit(isSelected ? '' : numVal)}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[styles.budgetChipText, isSelected && styles.budgetChipTextActive]}>
-                          {bVal}৳
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* Custom Budget Numeric Input */}
-                <View style={styles.customBudgetInputWrap}>
-                  <Text style={styles.takaSign}>৳</Text>
-                  <TextInput
-                    style={styles.customBudgetInput}
-                    placeholder="অন্য কোনো নির্দিষ্ট বাজেট লিখুন (যেমন: ৭৫০)"
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                    value={budgetLimit}
-                    onChangeText={setBudgetLimit}
-                  />
-                  {budgetLimit ? (
-                    <TouchableOpacity onPress={() => setBudgetLimit('')} style={{ padding: 4 }}>
-                      <AppIcon name="close-circle" size={16} color="#94a3b8" />
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-              </View>
-
-              {/* Row 5: Primary CTA Action Button */}
-              <TouchableOpacity
-                style={styles.searchSubmitBtn}
                 onPress={() => executeSearch()}
-                activeOpacity={0.85}
+                activeOpacity={0.7}
+                style={styles.searchIconBtn}
               >
-                <AppIcon name="search" size={17} color="#ffffff" />
-                <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
+                <AppIcon name="search" size={20} color="#142238" />
+              </TouchableOpacity>
+
+              <TextInput
+                style={styles.floatingSearchInput}
+                placeholder={
+                  selectedCategory !== 'All'
+                    ? `${selectedCategoryObj.label} খোঁজা হচ্ছে...`
+                    : "কোন কাজের মিস্ত্রি খুঁজছেন?"
+                }
+                placeholderTextColor="#94A3B8"
+                value={searchText}
+                onChangeText={setSearchText}
+                onSubmitEditing={() => executeSearch()}
+                returnKeyType="search"
+              />
+
+              {Boolean(searchText || selectedCategory !== 'All' || hasSearched) && (
+                <TouchableOpacity
+                  onPress={handleResetSearch}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.clearSearchIconBtn}
+                >
+                  <AppIcon name="close-circle" size={18} color="#94A3B8" />
+                </TouchableOpacity>
+              )}
+
+              {/* Filter Button (Opens Bottom Sheet for Area, Budget, Timing) */}
+              <TouchableOpacity
+                style={[styles.filterActionBtn, hasActiveFilters && styles.filterActionBtnActive]}
+                onPress={() => setShowFilterModal(true)}
+                activeOpacity={0.8}
+              >
+                <AppIcon
+                  name="options-outline"
+                  size={18}
+                  color={hasActiveFilters ? '#FFFFFF' : '#142238'}
+                />
+                {hasActiveFilters && <View style={styles.filterActiveDot} />}
               </TouchableOpacity>
             </View>
-          </>
+          </View>
         )}
       </View>
 
@@ -1122,6 +1043,162 @@ export default function HomeScreen({
         }}
       />
 
+      {/* Filter Bottom Sheet Modal */}
+      <Modal
+        visible={showFilterModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowFilterModal(false)}
+      >
+        <View style={styles.filterModalRoot}>
+          <TouchableOpacity
+            style={styles.filterBackdrop}
+            activeOpacity={1}
+            onPress={() => setShowFilterModal(false)}
+          />
+          <View style={styles.filterSheetContainer}>
+            <View style={styles.filterHandle} />
+            <View style={styles.filterSheetHeader}>
+              <View>
+                <Text style={styles.filterSheetTitle}>ফিল্টার ও বাজেট</Text>
+                <Text style={styles.filterSheetSub}>আপনার সুবিধাজনক সময়ে ও বাজেটে কারিগর খুঁজুন</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowFilterModal(false)}
+                style={styles.filterCloseBtn}
+              >
+                <AppIcon name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
+              {/* Section 1: Area Selection */}
+              <View style={styles.filterSection}>
+                <Text style={styles.filterSectionLabel}>কাজের এলাকা বা জেলা</Text>
+                <TouchableOpacity
+                  style={styles.filterLocationBtn}
+                  onPress={() => {
+                    setShowFilterModal(false);
+                    onSelectAreaModal();
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <AppIcon name="location" size={16} color={THEME.primary} />
+                    <Text style={styles.filterLocationText} numberOfLines={1}>
+                      {locationInput || currentArea || 'সকল এলাকা (বাছাই করতে ট্যাপ করুন)'}
+                    </Text>
+                  </View>
+                  <AppIcon name="chevron-forward" size={14} color="#94A3B8" />
+                </TouchableOpacity>
+              </View>
+
+              {/* Section 2: Timing / Date */}
+              <View style={styles.filterSection}>
+                <Text style={styles.filterSectionLabel}>কাজের তারিখ / সময়</Text>
+                <View style={styles.filterTimingRow}>
+                  <TouchableOpacity
+                    style={[styles.timingChip, !scheduledDate && styles.timingChipActive]}
+                    onPress={() => setScheduledDate('')}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="flash" size={12} color={!scheduledDate ? '#FFFFFF' : THEME.primary} />
+                    <Text style={[styles.timingChipText, !scheduledDate && styles.timingChipTextActive]}>
+                      জরুরি / আজই সেবা
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.timingChip, !!scheduledDate && styles.timingChipActive]}
+                    onPress={() => setShowDatePicker(true)}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="calendar-outline" size={13} color={!!scheduledDate ? '#FFFFFF' : '#64748B'} />
+                    <Text style={[styles.timingChipText, !!scheduledDate && styles.timingChipTextActive]} numberOfLines={1}>
+                      {scheduledDate ? `তারিখ: ${scheduledDate}` : 'নির্দিষ্ট তারিখ'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Section 3: Daily Rate / Budget Limit */}
+              <View style={styles.filterSection}>
+                <View style={styles.budgetHeaderRow}>
+                  <Text style={styles.filterSectionLabel}>সর্বোচ্চ দৈনিক বাজেট / রেট</Text>
+                  {budgetLimit ? (
+                    <TouchableOpacity onPress={() => setBudgetLimit('')}>
+                      <Text style={styles.budgetClearText}>মুছুন</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                <View style={styles.budgetChipsRow}>
+                  {['৬০০', '৮০০', '১০০০', '১২০০', '১৫০০'].map((bVal) => {
+                    const numVal = bVal === '৬০০' ? '600' : bVal === '৮০০' ? '800' : bVal === '১০০০' ? '1000' : bVal === '১২০০' ? '1200' : '1500';
+                    const isSelected = budgetLimit === numVal;
+                    return (
+                      <TouchableOpacity
+                        key={bVal}
+                        style={[styles.budgetChip, isSelected && styles.budgetChipActive]}
+                        onPress={() => setBudgetLimit(isSelected ? '' : numVal)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.budgetChipText, isSelected && styles.budgetChipTextActive]}>
+                          {bVal}৳
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.customBudgetInputWrap}>
+                  <Text style={styles.takaSign}>৳</Text>
+                  <TextInput
+                    style={styles.customBudgetInput}
+                    placeholder="অন্য কোনো নির্দিষ্ট বাজেট (যেমন: ৭৫০)"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="numeric"
+                    value={budgetLimit}
+                    onChangeText={setBudgetLimit}
+                  />
+                  {budgetLimit ? (
+                    <TouchableOpacity onPress={() => setBudgetLimit('')} style={{ padding: 4 }}>
+                      <AppIcon name="close-circle" size={16} color="#94A3B8" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+            </ScrollView>
+
+            {/* Filter Action Buttons */}
+            <View style={styles.filterActionsRow}>
+              <TouchableOpacity
+                style={styles.filterResetBtn}
+                onPress={() => {
+                  setBudgetLimit('');
+                  setScheduledDate('');
+                  setLocationInput('');
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.filterResetText}>রিসেট</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.filterApplyBtn}
+                onPress={() => {
+                  setShowFilterModal(false);
+                  executeSearch();
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.filterApplyText}>ফিল্টার প্রয়োগ করুন</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <View style={{ height: 30 }} />
     </ScrollView>
   );
@@ -1130,15 +1207,189 @@ export default function HomeScreen({
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4F7F6', // Soft Cool Grey Canvas
   },
   heroWrapper: {
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 14,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 6,
+  },
+  floatingSearchContainer: {
+    width: '100%',
+  },
+  floatingSearchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'ios' ? 10 : 6,
+    elevation: 3,
+    shadowColor: '#142238',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  searchIconBtn: {
+    padding: 4,
+    marginRight: 6,
+  },
+  floatingSearchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#142238',
+    paddingVertical: 4,
+  },
+  clearSearchIconBtn: {
+    padding: 6,
+  },
+  filterActionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#F4F7F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 6,
+    position: 'relative',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  filterActionBtnActive: {
+    backgroundColor: THEME.primary,
+    borderColor: THEME.primary,
+  },
+  filterActiveDot: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#F59E0B',
+  },
+  filterModalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+  },
+  filterBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  filterSheetContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+    maxHeight: '85%',
+  },
+  filterHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#CBD5E1',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  filterSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#dcfce7',
+    borderBottomColor: '#F3F4F6',
+    paddingBottom: 10,
+  },
+  filterSheetTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#142238',
+  },
+  filterSheetSub: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  filterCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterSection: {
+    marginBottom: 16,
+  },
+  filterSectionLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#142238',
+    marginBottom: 8,
+  },
+  filterLocationBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F4F7F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  filterLocationText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#142238',
+  },
+  filterTimingRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  filterResetBtn: {
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterResetText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  filterApplyBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: THEME.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: THEME.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  filterApplyText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   heroTextRow: {
     marginBottom: 8,
@@ -1154,118 +1405,6 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 2,
     fontWeight: '500',
-  },
-  searchCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 10,
-    elevation: 3,
-    shadowColor: '#0A5C36',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  categoryPickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    paddingVertical: 7,
-    paddingHorizontal: 9,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    marginBottom: 8,
-  },
-  catEmojiWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#ecfdf5',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  catTextWrap: {
-    flex: 1,
-    paddingHorizontal: 8,
-  },
-  catSmallLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#94a3b8',
-  },
-  catSelectedText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  changeCategoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ecfdf5',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 3,
-  },
-  changeCategoryText: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: THEME.primaryDark,
-  },
-  searchLocationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    marginBottom: 8,
-    gap: 6,
-  },
-  locationIconWrap: {
-    width: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  searchLocationInput: {
-    flex: 1,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#0f172a',
-    padding: 0,
-    margin: 0,
-  },
-  searchLocationDisplayText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0f172a',
-  },
-  gpsActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ecfdf5',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-  },
-  gpsActionBtnActive: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
-  },
-  gpsActionText: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: THEME.primaryDark,
-  },
-  gpsActionTextActive: {
-    color: '#ffffff',
   },
   timingChipsRow: {
     flexDirection: 'row',
