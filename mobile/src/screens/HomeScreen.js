@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   Animated,
   Alert,
+  Platform,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
