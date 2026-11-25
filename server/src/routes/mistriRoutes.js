@@ -418,19 +418,15 @@ router.get('/', async (req, res) => {
     let originLng = null;
     let searchedResolved = null;
 
-    if (area && area !== 'All') {
+    // Prioritize explicit GPS coordinates if user provided them
+    if (userLat && userLng) {
+      originLat = Number(userLat);
+      originLng = Number(userLng);
+    } else if (area && area !== 'All') {
       searchedResolved = resolveCoordinates(area);
       if (searchedResolved) {
         originLat = searchedResolved.lat;
         originLng = searchedResolved.lng;
-      }
-    }
-
-    // Fall back to client GPS coordinates if no specific area was resolved
-    if (!originLat || !originLng) {
-      if (userLat && userLng) {
-        originLat = Number(userLat);
-        originLng = Number(userLng);
       }
     }
 
@@ -453,33 +449,25 @@ router.get('/', async (req, res) => {
         );
       }
 
-      // Check direct area match (in English or Bengali)
+      // Check direct area match:
+      // Direct match ONLY applies if the specific area truly matches AND distance is very close
       let isDirectAreaMatch = false;
-      if (area && area !== 'All') {
-        const cleanSearch = area.toLowerCase().trim();
+      if (area && area !== 'All' && (!userLat || !userLng)) {
+        const cleanSearch = area.toLowerCase().trim().replace(/(district|division|জেলা|বিভাগ)/gi, '').trim();
         const mArea = (m.location?.area || '').toLowerCase().trim();
-        const mCity = (m.location?.city || '').toLowerCase().trim();
-        const mAddr = (m.location?.address || '').toLowerCase().trim();
-
-        if (
-          (cleanSearch && mArea && (mArea.includes(cleanSearch) || cleanSearch.includes(mArea))) ||
-          (cleanSearch && mCity && (mCity.includes(cleanSearch) || cleanSearch.includes(mCity))) ||
-          (cleanSearch && mAddr && mAddr.includes(cleanSearch)) ||
-          (searchedResolved &&
-            (mArea.includes(searchedResolved.nameEn.toLowerCase()) ||
-              cleanSearch.includes(searchedResolved.nameEn.toLowerCase()) ||
-              mArea.includes(searchedResolved.nameBn) ||
-              mCity.includes(searchedResolved.nameEn.toLowerCase()) ||
-              mCity.includes(searchedResolved.nameBn)))
-        ) {
-          isDirectAreaMatch = true;
-          distanceKm = 0;
+        if (mArea && (mArea === cleanSearch || mArea.includes(cleanSearch) || cleanSearch.includes(mArea))) {
+          if (distanceKm === null || distanceKm <= 5) {
+            isDirectAreaMatch = true;
+          }
         }
+      } else if (distanceKm !== null && distanceKm <= 2.5) {
+        // Within 2.5 km of client GPS is considered in immediate local area
+        isDirectAreaMatch = true;
       }
 
       return {
         ...m,
-        distanceKm: distanceKm !== null ? distanceKm : 0,
+        distanceKm: distanceKm !== null ? distanceKm : null,
         isDirectAreaMatch,
       };
     });
@@ -492,9 +480,12 @@ router.get('/', async (req, res) => {
       if (a.isDirectAreaMatch && !b.isDirectAreaMatch) return -1;
       if (!a.isDirectAreaMatch && b.isDirectAreaMatch) return 1;
 
-      if (a.distanceKm !== b.distanceKm) {
+      if (a.distanceKm !== null && b.distanceKm !== null && a.distanceKm !== b.distanceKm) {
         return a.distanceKm - b.distanceKm;
       }
+      if (a.distanceKm !== null && b.distanceKm === null) return -1;
+      if (a.distanceKm === null && b.distanceKm !== null) return 1;
+
       return (b.rating || 0) - (a.rating || 0);
     });
 

@@ -145,14 +145,14 @@ function MainAppContent() {
     }
   };
 
-  const handleSelectArea = async (area) => {
-    setCurrentArea(area);
-    const coords = getCoordinatesForArea(area);
-    if (coords) {
-      setUserCoords(coords);
-    }
-    await savePersistedArea(area, coords);
+  const handleSelectArea = (area, coords) => {
     setShowAreaModal(false);
+    setCurrentArea(area);
+    const targetCoords = coords || getCoordinatesForArea(area);
+    if (targetCoords) {
+      setUserCoords(targetCoords);
+    }
+    savePersistedArea(area, targetCoords).catch(() => {});
   };
 
   const handleSelectGPSFromModal = async () => {

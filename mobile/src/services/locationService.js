@@ -250,3 +250,25 @@ export async function getCurrentCoordinates() {
     };
   }
 }
+
+// Real Road Driving Distance & Duration using Open Source Routing Machine (OSRM)
+export async function getRoadDistance(originCoords, destCoords) {
+  if (!originCoords?.lat || !originCoords?.lng || !destCoords?.lat || !destCoords?.lng) {
+    return null;
+  }
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${originCoords.lng},${originCoords.lat};${destCoords.lng},${destCoords.lat}?overview=false`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.routes && data.routes.length > 0) {
+      const route = data.routes[0];
+      return {
+        distanceKm: Number((route.distance / 1000).toFixed(1)),
+        durationMin: Math.round(route.duration / 60),
+      };
+    }
+  } catch (err) {
+    // Return null on offline or network issue
+  }
+  return null;
+}
