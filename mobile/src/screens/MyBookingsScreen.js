@@ -185,52 +185,98 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
           }
           renderItem={({ item }) => {
             const badge = getStatusBadge(item.status);
+            const targetName = isWorker
+              ? item.customerName || 'সম্মানিত গ্রাহক'
+              : item.mistriName || 'খোলা আবেদন (Waiting List)';
+            const initialChar = (targetName.replace(/^(গ্রাহক:\s*|কারিগর:\s*)/, '').trim().charAt(0) || 'ম').toUpperCase();
+
             return (
               <View style={styles.bookingCard}>
-                <View style={styles.cardTop}>
-                  <View style={styles.mistriInfo}>
-                    <Text style={styles.mistriName}>
-                      {isWorker
-                        ? `গ্রাহক: ${item.customerName || 'সম্মানিত গ্রাহক'}`
-                        : `কারিগর: ${item.mistriName || 'খোলা আবেদন (Waiting List)'}`}
+                {/* 1. Header Row: Avatar + Name/Trade + Status Pill */}
+                <View style={styles.cardHeaderRow}>
+                  <View style={styles.avatarCircle}>
+                    <Text style={styles.avatarText}>{initialChar}</Text>
+                  </View>
+                  <View style={styles.headerInfoCol}>
+                    <Text style={styles.targetNameText} numberOfLines={1}>
+                      {isWorker ? `গ্রাহক: ${targetName}` : targetName}
                     </Text>
-                    <Text style={styles.categoryText}>{getCategoryLabel(item.category)}</Text>
+                    <View style={styles.categoryPill}>
+                      <Text style={styles.categoryPillText} numberOfLines={1}>
+                        {getCategoryLabel(item.category)}
+                      </Text>
+                    </View>
                   </View>
                   <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
-                    <AppIcon name={badge.icon} size={13} color={badge.text} />
+                    <AppIcon name={badge.icon} size={12} color={badge.text} />
                     <Text style={[styles.statusText, { color: badge.text }]}>{badge.label}</Text>
                   </View>
                 </View>
 
+                {/* 2. Compact 2x2 Details Grid Box */}
+                <View style={styles.detailsGridBox}>
+                  <View style={styles.gridRow}>
+                    <View style={styles.gridCell}>
+                      <View style={styles.gridCellIconWrap}>
+                        <AppIcon name="calendar-outline" size={12} color={THEME.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridLabel}>কাজের তারিখ</Text>
+                        <Text style={styles.gridValue} numberOfLines={1}>{item.scheduledDate || 'আজকেই'}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.gridCell}>
+                      <View style={styles.gridCellIconWrap}>
+                        <AppIcon name="time-outline" size={12} color="#0284c7" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridLabel}>শিফট</Text>
+                        <Text style={styles.gridValue} numberOfLines={1}>
+                          {item.scheduledShift ? item.scheduledShift.split('(')[0].trim() : 'ফুল ডে'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={[styles.gridRow, { marginTop: 6 }]}>
+                    <View style={styles.gridCell}>
+                      <View style={styles.gridCellIconWrap}>
+                        <AppIcon name="cash-outline" size={12} color="#059669" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridLabel}>চুক্তি রেট / মজুরি</Text>
+                        <Text style={[styles.gridValue, styles.gridValueWage]} numberOfLines={1}>
+                          {formatTaka(item.agreedRate)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.gridCell}>
+                      <View style={styles.gridCellIconWrap}>
+                        <AppIcon name="location-outline" size={12} color="#dc2626" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gridLabel}>কাজের এলাকা</Text>
+                        <Text style={styles.gridValue} numberOfLines={1} ellipsizeMode="tail">
+                          {item.location || 'ঢাকা'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+
+                {/* 3. Description Note (If provided) */}
                 {item.workDescription ? (
-                  <Text style={styles.descText} numberOfLines={2}>
-                    {item.workDescription}
-                  </Text>
+                  <View style={styles.descBox}>
+                    <AppIcon name="document-text-outline" size={12} color="#64748b" style={{ marginTop: 2 }} />
+                    <Text style={styles.descText} numberOfLines={2}>
+                      {item.workDescription}
+                    </Text>
+                  </View>
                 ) : null}
 
-                <View style={styles.divider} />
-
-                <View style={styles.infoRow}>
-                  <View style={styles.infoCol}>
-                    <Text style={styles.infoLabel}>কাজের তারিখ</Text>
-                    <Text style={styles.infoVal}>{item.scheduledDate}</Text>
-                  </View>
-                  <View style={styles.infoCol}>
-                    <Text style={styles.infoLabel}>শিফট</Text>
-                    <Text style={styles.infoVal}>{item.scheduledShift?.split('(')[0]}</Text>
-                  </View>
-                  <View style={styles.infoCol}>
-                    <Text style={styles.infoLabel}>মজুরি</Text>
-                    <Text style={styles.infoVal}>{formatTaka(item.agreedRate)}</Text>
-                  </View>
-                </View>
-
-                <View style={styles.locationRow}>
-                  <AppIcon name="location" size={14} color="#64748b" />
-                  <Text style={styles.locationText}>{item.location}</Text>
-                </View>
-
-                {/* 3-Step Live Booking Tracker */}
+                {/* 4. 3-Step Live Booking Tracker */}
                 <View style={styles.trackerContainer}>
                   <View style={styles.trackerStep}>
                     <View style={[styles.trackerDot, item.status === 'waiting' ? styles.trackerDotActive : styles.trackerDotDone]}>
@@ -258,13 +304,13 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                 {item.status === 'completed' && (
                   <View style={styles.completedRatingBadge}>
                     <AppIcon name="star" size={13} color="#f59e0b" />
-                    <Text style={styles.completedRatingBadgeText}>
-                      রেটিং: {item.completionRating || 5}/5 {item.completionReview ? `("${item.completionReview}")` : '• কাজ সম্পন্ন'}
+                    <Text style={styles.completedRatingBadgeText} numberOfLines={1}>
+                      রেটিং: {item.completionRating || 5}/5 {item.completionReview ? `("${item.completionReview}")` : '• কাজ সফল'}
                     </Text>
                   </View>
                 )}
 
-                {/* Applicants List for Customers: Clients can see which mistris/sordars applied! */}
+                {/* Applicants List for Customers: Clients can see which mistris applied */}
                 {!isWorker && item.applicants && item.applicants.length > 0 && (
                   <View style={styles.applicantsBox}>
                     <View style={styles.applicantsHeader}>
@@ -279,8 +325,8 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                           <Text style={styles.applicantAvatarText}>{(app.name || 'ক').charAt(0)}</Text>
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.applicantName}>{app.name}</Text>
-                          {app.note ? <Text style={styles.applicantNote}>"{app.note}"</Text> : null}
+                          <Text style={styles.applicantName} numberOfLines={1}>{app.name}</Text>
+                          {app.note ? <Text style={styles.applicantNote} numberOfLines={1}>"{app.note}"</Text> : null}
                           <Text style={styles.applicantTime}>
                             {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString('bn-BD') : 'সম্প্রতি'}
                           </Text>
@@ -293,7 +339,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                 {/* If Customer posted waiting job and no applicants yet */}
                 {!isWorker && item.status === 'waiting' && (!item.applicants || item.applicants.length === 0) && (
                   <View style={styles.waitingNotice}>
-                    <Text style={styles.waitingNoticeText}>
+                    <Text style={styles.waitingNoticeText} numberOfLines={2}>
                       ⏳ এলাকার কারিগরদের আবেদনের জন্য অপেক্ষমান... কারিগর আবেদন করলে এখানে দেখা যাবে।
                     </Text>
                   </View>
@@ -303,12 +349,13 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                 {isWorker && (
                   <View style={styles.workerNotice}>
                     <AppIcon name="information-circle-outline" size={13} color={THEME.primaryDark} />
-                    <Text style={styles.workerNoticeText}>
+                    <Text style={styles.workerNoticeText} numberOfLines={2}>
                       অ্যাডমিন প্যানেল থেকে শিডিউল কনফার্মেশন ও প্রয়োজনীয় দিকনির্দেশনা দেওয়া হবে।
                     </Text>
                   </View>
                 )}
 
+                {/* 5. Card Bottom Action Buttons */}
                 <View style={styles.cardActionRow}>
                   {/* Customer Mark Complete & Rate button when confirmed */}
                   {!isWorker && (item.status === 'confirmed' || item.status === 'in_progress') && (
@@ -322,7 +369,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                       activeOpacity={0.85}
                     >
                       <AppIcon name="star" size={13} color="#ffffff" />
-                      <Text style={styles.markCompleteBtnText}>কাজ সম্পন্ন হয়েছে (রেটিং দিন)</Text>
+                      <Text style={styles.markCompleteBtnText}>কাজ সম্পন্ন হয়েছে (রেটিং)</Text>
                     </TouchableOpacity>
                   )}
 
@@ -332,7 +379,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                       onPress={() => handleCancelBooking(item._id)}
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.cancelBtnText}>বুকিং বাতিল করুন</Text>
+                      <Text style={styles.cancelBtnText}>বাতিল করুন</Text>
                     </TouchableOpacity>
                   )}
 
@@ -341,7 +388,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                     onPress={() => handleDeleteBooking(item._id)}
                     activeOpacity={0.8}
                   >
-                    <AppIcon name="trash-outline" size={13} color="#ef4444" />
+                    <AppIcon name="trash-outline" size={12} color="#ef4444" />
                     <Text style={styles.deleteRecordText}>সরিয়ে দিন</Text>
                   </TouchableOpacity>
                 </View>
@@ -465,106 +512,133 @@ const styles = StyleSheet.create({
   bookingCard: {
     backgroundColor: '#ffffff',
     borderRadius: 16,
-    padding: 16,
+    padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    borderColor: '#e2e8f0',
+    elevation: 3,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    overflow: 'hidden',
   },
-  cardTop: {
+  cardHeaderRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 8,
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
   },
-  mistriInfo: {
-    flex: 1,
-    paddingRight: 6,
+  avatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  mistriName: {
+  avatarText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#0f172a',
-    lineHeight: 21,
+    color: '#059669',
   },
-  categoryText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: THEME.primaryDark,
+  headerInfoCol: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  targetNameText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  categoryPill: {
+    backgroundColor: '#f1f5f9',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
     marginTop: 2,
+  },
+  categoryPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: THEME.primaryDark,
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
     gap: 4,
     flexShrink: 0,
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
   },
-  divider: {
-    height: 1,
-    backgroundColor: '#f1f5f9',
-    marginVertical: 10,
+  detailsGridBox: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
   },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  infoCol: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontSize: 10,
-    color: '#94a3b8',
-    textTransform: 'uppercase',
-  },
-  infoVal: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#334155',
-    marginTop: 2,
-  },
-  locationRow: {
+  gridRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
+    gap: 8,
   },
-  locationText: {
-    fontSize: 12,
-    color: '#64748b',
-  },
-  privacyRow: {
+  gridCell: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ecfdf5',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    marginTop: 10,
   },
-  privacyText: {
-    fontSize: 11.5,
+  gridCellIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  gridLabel: {
+    fontSize: 9.5,
     fontWeight: '600',
-    color: '#047857',
+    color: '#94a3b8',
+  },
+  gridValue: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 1,
+  },
+  gridValueWage: {
+    color: '#0A5C36',
+    fontWeight: '800',
+  },
+  descBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    backgroundColor: '#fdf4ff',
+    borderRadius: 8,
+    padding: 8,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#fae8ff',
   },
   descText: {
-    fontSize: 12.5,
-    color: '#475569',
-    marginTop: 6,
-    lineHeight: 18,
+    flex: 1,
+    fontSize: 11.5,
+    color: '#701a75',
+    lineHeight: 16,
   },
   applicantsBox: {
     backgroundColor: '#f8fafc',

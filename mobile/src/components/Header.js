@@ -10,6 +10,8 @@ export default function Header({
   onSelectArea,
   onOpenLogin,
   onOpenBookings,
+  notificationsEnabled = true,
+  onPressNotifications,
 }) {
   return (
     <View style={styles.headerContainer}>
@@ -19,7 +21,7 @@ export default function Header({
         {/* Brand Logo - 100% SVG Vector Native (Never blank, never fails) */}
         <MistriLogo size={34} />
 
-        {/* Right Actions: Current Location Pill + Notification Bell or Login */}
+        {/* Right Actions: Location Pill + Notification Toggle + Login (if guest) */}
         <View style={styles.rightGroup}>
           {/* Quick Location Pill in Header */}
           <TouchableOpacity
@@ -34,23 +36,30 @@ export default function Header({
             <AppIcon name="chevron-down" size={10} color="#64748b" />
           </TouchableOpacity>
 
-          {/* Right Action: Notification Bell (for logged in) or Login Button */}
-          {user ? (
-            <TouchableOpacity
-              style={styles.bellBtn}
-              onPress={onOpenBookings}
-              activeOpacity={0.75}
-            >
-              <AppIcon name="bell" size={18} color="#334155" />
+          {/* Quick Notification Settings Bell (Always accessible to toggle On/Off) */}
+          <TouchableOpacity
+            style={styles.bellBtn}
+            onPress={onPressNotifications}
+            activeOpacity={0.75}
+          >
+            <AppIcon
+              name={notificationsEnabled ? 'bell' : 'notifications-off-outline'}
+              size={17}
+              color={notificationsEnabled ? '#1e293b' : '#94a3b8'}
+            />
+            {notificationsEnabled ? (
               <View style={styles.bellBadge} />
-            </TouchableOpacity>
-          ) : (
+            ) : null}
+          </TouchableOpacity>
+
+          {/* If Guest: Login Button */}
+          {!user && (
             <TouchableOpacity
               style={styles.loginPill}
               onPress={onOpenLogin}
               activeOpacity={0.85}
             >
-              <AppIcon name="log-in" size={14} color="#ffffff" />
+              <AppIcon name="log-in" size={13} color="#ffffff" />
               <Text style={styles.loginPillText}>লগইন</Text>
             </TouchableOpacity>
           )}

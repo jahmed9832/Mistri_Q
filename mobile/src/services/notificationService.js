@@ -2,7 +2,11 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiRequest } from './api';
+
+const STORAGE_KEY_NOTIF_ENABLED = '@mistriq_notifications_enabled';
+const STORAGE_KEY_NOTIF_PROMPTED = '@mistriq_notification_prompt_shown';
 
 // Set up how notifications should be displayed when the app is OPEN/FOREGROUND
 try {
@@ -17,10 +21,52 @@ try {
   // Silent fallback
 }
 
+export async function getNotificationSettings() {
+  try {
+    const val = await AsyncStorage.getItem(STORAGE_KEY_NOTIF_ENABLED);
+    return val !== 'false'; // default true
+  } catch (e) {
+    return true;
+  }
+}
+
+export async function setNotificationSettings(enabled) {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY_NOTIF_ENABLED, enabled ? 'true' : 'false');
+    if (enabled) {
+      await registerForPushNotificationsAsync();
+    }
+  } catch (e) {
+    console.log('Error saving notification settings:', e);
+  }
+}
+
+export async function hasShownNotificationPrompt() {
+  try {
+    const val = await AsyncStorage.getItem(STORAGE_KEY_NOTIF_PROMPTED);
+    return val === 'true';
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function markNotificationPromptShown() {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY_NOTIF_PROMPTED, 'true');
+  } catch (e) {
+    // silent
+  }
+}
+
 export async function registerForPushNotificationsAsync() {
   let token = null;
 
   try {
+    const isEnabled = await getNotificationSettings();
+    if (!isEnabled) {
+      return null;
+    }
+
     // 1. Check if running inside Expo Go client
     // Remote push notifications are removed from Expo Go since SDK 53.
     // They work seamlessly in standalone Android APK / Development build.

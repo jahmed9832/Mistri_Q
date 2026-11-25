@@ -19,6 +19,7 @@ import { THEME, CATEGORIES } from '../config';
 import MistriCard from '../components/MistriCard';
 import { apiRequest } from '../services/api';
 import { getCoordinatesForArea } from '../services/locationService';
+import { toBengaliNumber } from '../utils/formatters';
 
 // 6 Top Popular Services in 3-Column spacious grid with professional vector icons
 const QUICK_SERVICES = [
@@ -112,42 +113,17 @@ export default function HomeScreen({
 
   // Client Feed: Live available workers
   const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
-  const [showRateCardModal, setShowRateCardModal] = useState(false);
-  const [marketRates, setMarketRates] = useState([]);
-
-  const DEFAULT_MARKET_RATES = [
-    { trade: 'রাজ মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,০০০ ৳', type: 'প্রতি দিন', sub: 'ইট গাঁথুনি, প্লাস্টার, আরসিসি ঢালাই' },
-    { trade: 'প্লাম্বার (পাইপ মিস্ত্রি)', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'পাইপ লিক, মোটর ফিটিং, স্যানিটারি' },
-    { trade: 'ইলেকট্রিশিয়ান', avg: 'গড় ৬৫০ ৳ / কাজ', rate: '৫০০ - ৮০০ ৳', type: 'প্রতি ভিজিট/কাজ', sub: 'ওয়্যারিং, ফ্যান, সুইচ-বোর্ড মেরামত' },
-    { trade: 'কাঠ মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'দরজা-জানালা, ফার্নিচার, ক্যাবিনেট' },
-    { trade: 'রঙ মিস্ত্রি', avg: 'গড় ৮০০ ৳ / দিন', rate: '৭০০ - ৯০০ ৳', type: 'প্রতি দিন', sub: 'দেয়াল রং, পুটি ও ডেকোরেশন' },
-    { trade: 'এসি ও ফ্রিজ টেকনিশিয়ান', avg: 'গড় ৮০০ ৳ / কাজ', rate: '৬০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'মাস্টার ওয়াশ, গ্যাস রিফিল, মেরামত' },
-    { trade: 'টাইলস ও মার্বেল মিস্ত্রি', avg: 'গড় ১,০০০ ৳ / দিন', rate: '৮০০ - ১,২০০ ৳', type: 'প্রতি দিন', sub: 'মেঝে ও দেয়াল টাইলস ফিটিং' },
-    { trade: 'ওয়েল্ডার ও গ্রিল মিস্ত্রি', avg: 'গড় ৯০০ ৳ / দিন', rate: '৮০০ - ১,১০০ ৳', type: 'প্রতি দিন', sub: 'গ্রিল, কলাপসিবল গেট, মেটাল কাজ' },
-    { trade: 'দিনমজুর ও নির্মাণ সহকারী', avg: 'গড় ৬৫০ ৳ / দিন', rate: '৬০০ - ৭৫০ ৳', type: 'প্রতি দিন', sub: 'মালামাল বহন, মাটি কাটা, লোডিং' },
-    { trade: 'গাড়ি ও মোটর মেকানিক', avg: 'গড় ৭৫০ ৳ / কাজ', rate: '৫০০ - ১,০০০ ৳', type: 'প্রতি সার্ভিস', sub: 'ইঞ্জিন টিউন-আপ, সাসপেনশন, ব্রেক' },
-  ];
+  // Maximum daily budget filter
+  const [budgetLimit, setBudgetLimit] = useState('');
 
   // Load initial data
   useEffect(() => {
-    fetchMarketRates();
     if (isWorker) {
       fetchMyAvailabilityPosts();
     } else {
       fetchAvailableWorkersFeed();
     }
   }, [isWorker]);
-
-  const fetchMarketRates = async () => {
-    try {
-      const data = await apiRequest('/api/mistris/market-rates');
-      if (Array.isArray(data) && data.length > 0) {
-        setMarketRates(data);
-      }
-    } catch (e) {
-      // fallback to default
-    }
-  };
 
   const fetchMyAvailabilityPosts = async () => {
     try {
@@ -316,6 +292,7 @@ export default function HomeScreen({
     setSelectedCategory('All');
     setLocationInput('');
     setScheduledDate('');
+    setBudgetLimit('');
   };
 
   // Pull-to-refresh: resets any active search, clears search history, returns to home page, re-fetches live data without logging out
@@ -324,7 +301,7 @@ export default function HomeScreen({
       setRefreshing(true);
       handleResetSearch();
 
-      const promises = [fetchMarketRates()];
+      const promises = [];
       if (isWorker) {
         promises.push(fetchMyAvailabilityPosts());
       } else {
@@ -585,7 +562,60 @@ export default function HomeScreen({
                 </TouchableOpacity>
               </View>
 
-              {/* Row 4: Primary CTA Action Button */}
+              {/* Row 4: Budget / Price Filter (Daily Budget limit) */}
+              <View style={styles.budgetSectionWrap}>
+                <View style={styles.budgetHeaderRow}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <AppIcon name="cash-outline" size={13} color={THEME.primary} />
+                    <Text style={styles.catSmallLabel}>সর্বোচ্চ দৈনিক বাজেট / রেট (ঐচ্ছিক)</Text>
+                  </View>
+                  {budgetLimit ? (
+                    <TouchableOpacity onPress={() => setBudgetLimit('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Text style={styles.budgetClearText}>মুছুন</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                {/* Quick Budget Chips */}
+                <View style={styles.budgetChipsRow}>
+                  {['৬০০', '৮০০', '১০০০', '১২০০', '১৫০০'].map((bVal) => {
+                    const numVal = bVal === '৬০০' ? '600' : bVal === '৮০০' ? '800' : bVal === '১০০০' ? '1000' : bVal === '১২০০' ? '1200' : '1500';
+                    const isSelected = budgetLimit === numVal;
+                    return (
+                      <TouchableOpacity
+                        key={bVal}
+                        style={[styles.budgetChip, isSelected && styles.budgetChipActive]}
+                        onPress={() => setBudgetLimit(isSelected ? '' : numVal)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.budgetChipText, isSelected && styles.budgetChipTextActive]}>
+                          {bVal}৳
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Custom Budget Numeric Input */}
+                <View style={styles.customBudgetInputWrap}>
+                  <Text style={styles.takaSign}>৳</Text>
+                  <TextInput
+                    style={styles.customBudgetInput}
+                    placeholder="অন্য কোনো নির্দিষ্ট বাজেট লিখুন (যেমন: ৭৫০)"
+                    placeholderTextColor="#94a3b8"
+                    keyboardType="numeric"
+                    value={budgetLimit}
+                    onChangeText={setBudgetLimit}
+                  />
+                  {budgetLimit ? (
+                    <TouchableOpacity onPress={() => setBudgetLimit('')} style={{ padding: 4 }}>
+                      <AppIcon name="close-circle" size={16} color="#94a3b8" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+
+              {/* Row 5: Primary CTA Action Button */}
               <TouchableOpacity
                 style={styles.searchSubmitBtn}
                 onPress={() => executeSearch()}
@@ -594,16 +624,6 @@ export default function HomeScreen({
                 <AppIcon name="search" size={17} color="#ffffff" />
                 <Text style={styles.searchSubmitText}>কারিগর খুঁজুন</Text>
               </TouchableOpacity>
-
-              {/* Rate Card Transparency Link */}
-              <TouchableOpacity
-                style={styles.rateCardPillBtn}
-                onPress={() => setShowRateCardModal(true)}
-                activeOpacity={0.8}
-              >
-                <AppIcon name="receipt-outline" size={13} color={THEME.primary} />
-                <Text style={styles.rateCardPillText}>📊 স্বচ্ছ বাজারদর ও রেট কার্ড দেখুন</Text>
-              </TouchableOpacity>
             </View>
           </>
         )}
@@ -611,78 +631,135 @@ export default function HomeScreen({
 
       {/* 2. SEARCH RESULTS (Shown when search is active) */}
       {hasSearched ? (
-        <View style={styles.resultsSection}>
-          <View style={styles.resultsHeader}>
-            <View>
-              <Text style={styles.resultsTitle}>অনুসন্ধান ফলাফল</Text>
-              <Text style={styles.resultsSubtitle}>
-                {mistris.length > 0
-                  ? `${mistris.length} জন দক্ষ কারিগর উপলব্ধ`
-                  : 'কোনো কারিগর মেলেনি'}
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.clearSearchBtn} onPress={handleResetSearch}>
-              <AppIcon name="close-circle" size={14} color="#64748b" />
-              <Text style={styles.clearSearchText}>সার্চ মুছুন</Text>
-            </TouchableOpacity>
-          </View>
+        (() => {
+          const numBudget = budgetLimit ? Number(budgetLimit) : null;
+          const exactBudgetMatches = numBudget
+            ? mistris.filter((m) => (m.dailyRate || 800) <= numBudget)
+            : mistris;
+          const nearbyHigherMatches = numBudget
+            ? mistris
+                .filter((m) => (m.dailyRate || 800) > numBudget)
+                .sort((a, b) => (a.dailyRate || 800) - (b.dailyRate || 800))
+            : [];
+          const isBudgetMiss = !!(numBudget && exactBudgetMatches.length === 0 && nearbyHigherMatches.length > 0);
+          const displayedMistris = isBudgetMiss ? nearbyHigherMatches : exactBudgetMatches;
 
-          {/* Sort Pills */}
-          {mistris.length > 0 && (
-            <View style={styles.sortPillsRow}>
-              {sortOptions.map((opt) => {
-                const isSelected = sortBy === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={[styles.sortPill, isSelected && styles.selectedSortPill]}
-                    onPress={() => executeSearch(null, false, opt.key)}
-                  >
-                    <AppIcon
-                      name={opt.icon}
-                      size={12}
-                      color={isSelected ? '#ffffff' : '#64748b'}
-                    />
-                    <Text
-                      style={[
-                        styles.sortPillText,
-                        isSelected && styles.selectedSortPillText,
-                      ]}
-                    >
-                      {opt.label}
-                    </Text>
+          return (
+            <View style={styles.resultsSection}>
+              <View style={styles.resultsHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.resultsTitle}>অনুসন্ধান ফলাফল</Text>
+                  <Text style={styles.resultsSubtitle}>
+                    {displayedMistris.length > 0
+                      ? isBudgetMiss
+                        ? `বাজেটের কাছাকাছি ${displayedMistris.length} জন কারিগর`
+                        : `${displayedMistris.length} জন দক্ষ কারিগর উপলব্ধ`
+                      : 'কোনো কারিগর মেলেনি'}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.clearSearchBtn} onPress={handleResetSearch}>
+                  <AppIcon name="close-circle" size={14} color="#64748b" />
+                  <Text style={styles.clearSearchText}>সার্চ মুছুন</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Sort Pills */}
+              {displayedMistris.length > 0 && (
+                <View style={styles.sortPillsRow}>
+                  {sortOptions.map((opt) => {
+                    const isSelected = sortBy === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[styles.sortPill, isSelected && styles.selectedSortPill]}
+                        onPress={() => executeSearch(null, false, opt.key)}
+                      >
+                        <AppIcon
+                          name={opt.icon}
+                          size={12}
+                          color={isSelected ? '#ffffff' : '#64748b'}
+                        />
+                        <Text
+                          style={[
+                            styles.sortPillText,
+                            isSelected && styles.selectedSortPillText,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+
+              {/* Budget Match or Notice Card */}
+              {numBudget && !loading && exactBudgetMatches.length > 0 ? (
+                <View style={styles.budgetResultBanner}>
+                  <AppIcon name="checkmark-circle" size={16} color="#059669" />
+                  <Text style={styles.budgetResultBannerText} numberOfLines={1}>
+                    ৳{toBengaliNumber(numBudget)} বাজেটের মধ্যে {toBengaliNumber(exactBudgetMatches.length)} জন প্রস্তুত
+                  </Text>
+                  <TouchableOpacity onPress={() => setBudgetLimit('')} style={styles.budgetBannerClearBtn}>
+                    <Text style={styles.budgetBannerClearText}>সকল রেট</Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
+                </View>
+              ) : null}
 
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={THEME.primary} />
-              <Text style={styles.loadingText}>নিকটতম কারিগর খোঁজা হচ্ছে...</Text>
+              {isBudgetMiss && !loading ? (
+                <View style={styles.budgetNoticeCard}>
+                  <View style={styles.budgetNoticeHeader}>
+                    <View style={styles.budgetWarningIconWrap}>
+                      <AppIcon name="alert-circle" size={20} color="#d97706" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.budgetNoticeTitle}>
+                        ৳{toBengaliNumber(numBudget)} বাজেটে কারিগর মেলেনি
+                      </Text>
+                      <Text style={styles.budgetNoticeSub}>
+                        আপনার নির্ধারিত বাজেটে সরাসরি কোনো কারিগর পাওয়া যায়নি। কাছাকাছি রেটে নিচের দক্ষ কারিগরগণ উপলব্ধ রয়েছেন:
+                      </Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.budgetClearBigBtn}
+                    onPress={() => setBudgetLimit('')}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="refresh" size={13} color={THEME.primaryDark} />
+                    <Text style={styles.budgetClearBigBtnText}>সকল রেটের কারিগর দেখুন (বাজেট মুছুন)</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+
+              {loading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="large" color={THEME.primary} />
+                  <Text style={styles.loadingText}>নিকটতম কারিগর খোঁজা হচ্ছে...</Text>
+                </View>
+              ) : displayedMistris.length > 0 ? (
+                displayedMistris.map((item) => (
+                  <MistriCard
+                    key={item._id}
+                    mistri={item}
+                    onSelect={onOpenMistriDetail}
+                    onBookNow={onOpenBooking}
+                  />
+                ))
+              ) : (
+                <View style={styles.noResultsBox}>
+                  <AppIcon name="search" size={38} color="#94a3b8" />
+                  <Text style={styles.noResultsTitle}>
+                    বর্তমানে এই এলাকায় কোনো কারিগর উপলব্ধ নেই
+                  </Text>
+                  <Text style={styles.noResultsSubtitle}>
+                    অন্য এলাকা বা জেলা নির্বাচন করে অথবা বাজেট বাড়িয়ে পুনরায় সার্চ করুন।
+                  </Text>
+                </View>
+              )}
             </View>
-          ) : mistris.length > 0 ? (
-            mistris.map((item) => (
-              <MistriCard
-                key={item._id}
-                mistri={item}
-                onSelect={onOpenMistriDetail}
-                onBookNow={onOpenBooking}
-              />
-            ))
-          ) : (
-            <View style={styles.noResultsBox}>
-              <AppIcon name="search" size={38} color="#94a3b8" />
-              <Text style={styles.noResultsTitle}>
-                বর্তমানে এই এলাকায় কোনো কারিগর উপলব্ধ নেই
-              </Text>
-              <Text style={styles.noResultsSubtitle}>
-                অন্য এলাকা বা জেলা নির্বাচন করে পুনরায় সার্চ করুন।
-              </Text>
-            </View>
-          )}
-        </View>
+          );
+        })()
       ) : (
         /* 3. SHOWCASE SECTION (Role-specific: Workers see their posts; Clients see categories + available workers feed) */
         <View style={styles.showcaseSection}>
@@ -1044,78 +1121,6 @@ export default function HomeScreen({
           setShowAvailDatePicker(false);
         }}
       />
-
-      {/* Market Rate Card Transparency Modal */}
-      <Modal
-        visible={showRateCardModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowRateCardModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          {/* Top backdrop touch area - closes modal when clicked outside */}
-          <TouchableOpacity
-            style={{ flex: 1, width: '100%' }}
-            activeOpacity={1}
-            onPress={() => setShowRateCardModal(false)}
-          />
-          <View style={styles.rateCardModalCard}>
-            <View style={styles.catModalHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.catModalTitle}>📊 স্বচ্ছ বাজারদর ও রেট কার্ড</Text>
-                <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                  সারাদেশের গড় বাজারদর ও নির্ভরযোগ্য পারিশ্রমিক তালিকা
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setShowRateCardModal(false)}
-                style={styles.catModalClose}
-              >
-                <AppIcon name="close" size={18} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.rateCardHelpBanner}>
-              <AppIcon name="information-circle" size={15} color="#059669" />
-              <Text style={styles.rateCardHelpText}>
-                এখানে প্রদত্ত রেট সমগ্র বাংলাদেশের বিভিন্ন জেলা যাচাই করে নির্ধারিত গড় মান।
-              </Text>
-            </View>
-
-            <ScrollView 
-              style={styles.rateCardScrollView} 
-              contentContainerStyle={{ paddingBottom: 60 }}
-              showsVerticalScrollIndicator={true}
-              nestedScrollEnabled={true}
-              keyboardShouldPersistTaps="handled"
-              bounces={true}
-            >
-              {(marketRates.length > 0 ? marketRates : DEFAULT_MARKET_RATES).map((item, idx) => (
-                <View key={idx} style={styles.rateCardItem}>
-                  <View style={{ flex: 1, paddingRight: 8 }}>
-                    <Text style={styles.rateCardTrade}>{item.trade}</Text>
-                    <Text style={styles.rateCardSub}>{item.sub}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                      <View style={styles.avgBadgePill}>
-                        <Text style={styles.avgBadgeText}>{item.avg}</Text>
-                      </View>
-                      {item.isRealtime && item.count > 0 ? (
-                        <View style={styles.realtimeBadgePill}>
-                          <Text style={styles.realtimeBadgeText}>🟢 {item.count} জন কারিগরের মজুরির গড়</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
-                    <Text style={styles.rateCardPrice}>{item.rate}</Text>
-                    <Text style={styles.rateCardType}>{item.type}</Text>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
 
       <View style={{ height: 30 }} />
     </ScrollView>
@@ -1939,104 +1944,148 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  /* RATE CARD STYLES */
-  rateCardModalCard: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 20,
-    height: '82%',
-    maxHeight: '86%',
-    width: '100%',
+  /* BUDGET & PRICE FILTER STYLES */
+  budgetSectionWrap: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
-  rateCardHelpBanner: {
+  budgetHeaderRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#ecfdf5',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    marginTop: 10,
     marginBottom: 8,
   },
-  rateCardHelpText: {
+  budgetClearText: {
     fontSize: 11,
-    color: '#065f46',
-    fontWeight: '500',
-    flex: 1,
-  },
-  rateCardScrollView: {
-    flex: 1,
-    marginTop: 4,
-  },
-  avgBadgePill: {
-    backgroundColor: '#dcfce7',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  avgBadgeText: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: '#047857',
-  },
-  realtimeBadgePill: {
-    backgroundColor: '#eff6ff',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  realtimeBadgeText: {
-    fontSize: 10,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: '#ef4444',
   },
-  rateCardPillBtn: {
+  budgetChipsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
+  budgetChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
+  budgetChipActive: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#059669',
+  },
+  budgetChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  budgetChipTextActive: {
+    color: '#059669',
+    fontWeight: '800',
+  },
+  customBudgetInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 8,
+    height: 36,
+  },
+  takaSign: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: THEME.primary,
+    marginRight: 6,
+  },
+  customBudgetInput: {
+    flex: 1,
+    fontSize: 12,
+    color: '#1e293b',
+    paddingVertical: 0,
+  },
+  budgetResultBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ecfdf5',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#86efac',
+    gap: 6,
+  },
+  budgetResultBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#065f46',
+  },
+  budgetBannerClearBtn: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#86efac',
+  },
+  budgetBannerClearText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#059669',
+  },
+  budgetNoticeCard: {
+    backgroundColor: '#fffbeb',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#fde68a',
+  },
+  budgetNoticeHeader: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+  },
+  budgetWarningIconWrap: {
+    marginTop: 2,
+  },
+  budgetNoticeTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#92400e',
+  },
+  budgetNoticeSub: {
+    fontSize: 11,
+    color: '#b45309',
+    marginTop: 3,
+    lineHeight: 16,
+  },
+  budgetClearBigBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 7,
-    marginTop: 8,
+    backgroundColor: '#ffffff',
     borderRadius: 8,
-    backgroundColor: '#ecfdf5',
+    paddingVertical: 7,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#fcd34d',
+    gap: 6,
   },
-  rateCardPillText: {
+  budgetClearBigBtnText: {
     fontSize: 11.5,
-    fontWeight: '700',
-    color: THEME.primaryDark,
-  },
-  rateCardItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  rateCardTrade: {
-    fontSize: 13.5,
     fontWeight: '800',
-    color: '#0f172a',
-  },
-  rateCardSub: {
-    fontSize: 11,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  rateCardPrice: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#059669',
-  },
-  rateCardType: {
-    fontSize: 10.5,
-    color: '#94a3b8',
-    marginTop: 2,
+    color: '#92400e',
   },
 });

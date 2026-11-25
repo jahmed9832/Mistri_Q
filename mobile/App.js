@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated, TouchableOpacity, Modal, Linking } from 'react-native';
+import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated, TouchableOpacity, Modal, Linking, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
 import BottomTabBar from './src/components/BottomTabBar';
 import AreaSelectorModal from './src/components/AreaSelectorModal';
+import AppIcon from './src/components/AppIcon';
 
 import HomeScreen from './src/screens/HomeScreen';
 import JobBoardScreen from './src/screens/JobBoardScreen';
@@ -23,7 +24,13 @@ import {
   getCoordinatesForArea,
 } from './src/services/locationService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { registerForPushNotificationsAsync } from './src/services/notificationService';
+import {
+  registerForPushNotificationsAsync,
+  getNotificationSettings,
+  setNotificationSettings,
+  hasShownNotificationPrompt,
+  markNotificationPromptShown,
+} from './src/services/notificationService';
 import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
 
@@ -56,6 +63,11 @@ function MainAppContent() {
   // In-App APK Update State (Allows seamless update outside Google Play Store)
   const [updateInfo, setUpdateInfo] = useState(null);
 
+  // Push Notification Permission & Settings state
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [showNotifPromptModal, setShowNotifPromptModal] = useState(false);
+  const [showNotifSettingsModal, setShowNotifSettingsModal] = useState(false);
+
   // Professional Launch Splash Screen state
   const [isSplashScreen, setIsSplashScreen] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -76,12 +88,41 @@ function MainAppContent() {
         if (savedGuest === 'true') {
           setIsGuestMode(true);
         }
+
+        // Initialize Notification state & prompt check
+        const enabled = await getNotificationSettings();
+        setNotificationsEnabled(enabled);
+
+        const hasPrompted = await hasShownNotificationPrompt();
+        if (!hasPrompted) {
+          setTimeout(() => {
+            setShowNotifPromptModal(true);
+          }, 2400);
+        }
       } catch (e) {
         // silent
       }
     }
     initSavedData();
   }, []);
+
+  const handleDismissNotifPrompt = async () => {
+    setShowNotifPromptModal(false);
+    await markNotificationPromptShown();
+  };
+
+  const handleAcceptNotifPrompt = async () => {
+    setShowNotifPromptModal(false);
+    await markNotificationPromptShown();
+    await setNotificationSettings(true);
+    setNotificationsEnabled(true);
+    await registerForPushNotificationsAsync();
+  };
+
+  const handleToggleNotificationSetting = async (val) => {
+    setNotificationsEnabled(val);
+    await setNotificationSettings(val);
+  };
 
   // Check for app update silently on launch
   useEffect(() => {
@@ -211,6 +252,8 @@ function MainAppContent() {
         onSelectArea={() => setShowAreaModal(true)}
         onOpenLogin={() => setShowLogin(true)}
         onOpenBookings={() => setActiveTab('bookings')}
+        notificationsEnabled={notificationsEnabled}
+        onPressNotifications={() => setShowNotifSettingsModal(true)}
       />
 
       {/* Screen Views */}
@@ -406,6 +449,111 @@ function MainAppContent() {
           </View>
         </Modal>
       )}
+
+      {/* 1. In-App Notification Permission Dialog Modal (Shown on Launch) */}
+      <Modal
+        visible={showNotifPromptModal}
+        transparent
+        animationType="fade"
+        onRequestClose={handleDismissNotifPrompt}
+      >
+        <View style={styles.updateModalOverlay}>
+          <View style={styles.notifPromptCard}>
+            <View style={styles.notifPromptIconWrap}>
+              <AppIcon name="notifications" size={28} color="#059669" />
+            </View>
+            <Text style={styles.notifPromptTitle}>পুশ নোটিফিকেশন চালু করুন</Text>
+            <Text style={styles.notifPromptDesc}>
+              নতুন কাজের অর্ডার, কারিগরের আবেদন ও বুকিং সংক্রান্ত জরুরি আপডেট দ্রুত পেতে নোটিফিকেশন চালু রাখুন।
+            </Text>
+
+            <TouchableOpacity
+              style={styles.notifAcceptBtn}
+              onPress={handleAcceptNotifPrompt}
+              activeOpacity={0.85}
+            >
+              <AppIcon name="checkmark-circle" size={16} color="#ffffff" />
+              <Text style={styles.notifAcceptBtnText}>চালু করুন (অনুমতি দিন)</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.notifDismissBtn}
+              onPress={handleDismissNotifPrompt}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.notifDismissBtnText}>পরে করব</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 2. Top Header Notification Settings Quick Sheet / Modal */}
+      <Modal
+        visible={showNotifSettingsModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowNotifSettingsModal(false)}
+      >
+        <View style={styles.updateModalOverlay}>
+          <TouchableOpacity
+            style={{ flex: 1, width: '100%' }}
+            activeOpacity={1}
+            onPress={() => setShowNotifSettingsModal(false)}
+          />
+          <View style={styles.notifSettingsCard}>
+            <View style={styles.notifSettingsHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={styles.notifSmallIcon}>
+                  <AppIcon name="notifications" size={18} color="#059669" />
+                </View>
+                <Text style={styles.notifSettingsTitle}>নোটিফিকেশন সেটিংস</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowNotifSettingsModal(false)}
+                style={styles.notifCloseBtn}
+              >
+                <AppIcon name="close" size={18} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.notifToggleRow}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={styles.notifToggleTitle}>পুশ নোটিফিকেশন</Text>
+                <Text style={styles.notifToggleSub}>
+                  বুকিং নিশ্চিতকরণ ও নতুন কাজের জরুরি বার্তা
+                </Text>
+              </View>
+              <Switch
+                value={notificationsEnabled}
+                onValueChange={handleToggleNotificationSetting}
+                trackColor={{ false: '#cbd5e1', true: '#86efac' }}
+                thumbColor={notificationsEnabled ? '#0A5C36' : '#f4f3f4'}
+              />
+            </View>
+
+            <View style={[styles.notifStatusBanner, notificationsEnabled ? styles.notifStatusBannerOn : styles.notifStatusBannerOff]}>
+              <AppIcon
+                name={notificationsEnabled ? 'checkmark-circle' : 'information-circle'}
+                size={14}
+                color={notificationsEnabled ? '#059669' : '#64748b'}
+              />
+              <Text style={[styles.notifStatusBannerText, { color: notificationsEnabled ? '#065f46' : '#475569' }]}>
+                {notificationsEnabled
+                  ? 'নোটিফিকেশন সক্রিয়: ফোনে তাৎক্ষণিক বুকিং আপডেট পাবেন।'
+                  : 'নোটিফিকেশন বন্ধ: ফোনে কোনো পুশ নোটিফিকেশন আসবে না।'}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.notifSettingsDoneBtn}
+              onPress={() => setShowNotifSettingsModal(false)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.notifSettingsDoneBtnText}>সম্পন্ন</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -554,5 +702,155 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#94a3b8',
+  },
+  /* NOTIFICATION PROMPT MODAL STYLES */
+  notifPromptCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    padding: 24,
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  notifPromptIconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 2,
+    borderColor: '#a7f3d0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  notifPromptTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  notifPromptDesc: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 20,
+  },
+  notifAcceptBtn: {
+    width: '100%',
+    backgroundColor: '#059669',
+    borderRadius: 12,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#059669',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  notifAcceptBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  notifDismissBtn: {
+    marginTop: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+  },
+  notifDismissBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94a3b8',
+  },
+  /* NOTIFICATION SETTINGS SHEET STYLES */
+  notifSettingsCard: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    width: '100%',
+  },
+  notifSettingsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  notifSmallIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#ecfdf5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notifSettingsTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  notifCloseBtn: {
+    padding: 4,
+  },
+  notifToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#f8fafc',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  notifToggleTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1e293b',
+  },
+  notifToggleSub: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  notifStatusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 12,
+  },
+  notifStatusBannerOn: {
+    backgroundColor: '#ecfdf5',
+  },
+  notifStatusBannerOff: {
+    backgroundColor: '#f1f5f9',
+  },
+  notifStatusBannerText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    flex: 1,
+  },
+  notifSettingsDoneBtn: {
+    backgroundColor: THEME.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  notifSettingsDoneBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#ffffff',
   },
 });
