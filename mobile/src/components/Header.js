@@ -73,10 +73,10 @@ const styles = StyleSheet.create({
   headerContainer: {
     backgroundColor: '#142238', // Deep Navy Brand
     paddingTop: Platform.OS === 'android' ? 10 : 12,
-    paddingBottom: 26,
+    paddingBottom: 14,
     paddingHorizontal: 16,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
     elevation: 4,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },

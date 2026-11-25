@@ -18,151 +18,121 @@ export default function AuthGateScreen({
   onExploreGuest,
 }) {
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#142238" />
+    <SafeAreaView style={styles.safeContainer} edges={['top', 'bottom', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor="#F4F7F6" />
 
-      {/* Top Deep Navy (#142238) Curved Hero Backdrop */}
-      <View style={styles.curvedBackdrop}>
-        <View style={styles.backdropInner}>
-          <Text style={styles.backdropTag}>সারাদেশে বিশ্বস্ত কারিগর প্ল্যাটফর্ম</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        {/* Brand Hero */}
+        <View style={styles.brandHero}>
+          <View style={styles.logoCircle}>
+            <MistriQMark size={48} color="#146336" ringColor="#146336" />
+          </View>
+          <Text style={styles.brandTitle}>Mistri Q</Text>
+          <Text style={styles.brandTagline}>কোয়ালিটি কারিগর ও নির্ভরযোগ্য সেবা</Text>
         </View>
-      </View>
 
-      <SafeAreaView style={styles.safeContainer} edges={['bottom', 'left', 'right']}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
-          {/* Floating Brand Hero overlapping curved top */}
-          <View style={styles.brandHero}>
-            <View style={styles.logoCircle}>
-              <MistriQMark size={48} color="#146336" ringColor="#146336" />
+        {/* Minimalist Welcome Card */}
+        <View style={styles.authCard}>
+          <Text style={styles.cardTitle}>লগইন করে এগিয়ে চলুন</Text>
+          <Text style={styles.cardSub}>
+            অভিজ্ঞ কারিগর খোঁজা ও সরাসরি নিশ্চিত বুকিং সুবিধা উপভোগ করুন
+          </Text>
+
+          {/* Value Badges */}
+          <View style={styles.badgeRow}>
+            <View style={styles.badgePill}>
+              <AppIcon name="shield-checkmark" size={13} color="#146336" />
+              <Text style={styles.badgeText}>যাচাইকৃত কারিগর</Text>
             </View>
-            <Text style={styles.brandTitle}>Mistri Q</Text>
-            <Text style={styles.brandTagline}>কোয়ালিটি কারিগর ও নির্ভরযোগ্য সেবা</Text>
-          </View>
-
-          {/* Minimalist Welcome Card */}
-          <View style={styles.authCard}>
-            <Text style={styles.cardTitle}>লগইন করে এগিয়ে চলুন</Text>
-            <Text style={styles.cardSub}>
-              অভিজ্ঞ কারিগর খোঁজা ও সরাসরি নিশ্চিত বুকিং সুবিধা উপভোগ করুন
-            </Text>
-
-            {/* Value Badges */}
-            <View style={styles.badgeRow}>
-              <View style={styles.badgePill}>
-                <AppIcon name="shield-checkmark" size={13} color="#146336" />
-                <Text style={styles.badgeText}>যাচাইকৃত কারিগর</Text>
-              </View>
-              <View style={styles.badgePill}>
-                <AppIcon name="flash" size={13} color="#146336" />
-                <Text style={styles.badgeText}>সরাসরি বুকিং</Text>
-              </View>
+            <View style={styles.badgePill}>
+              <AppIcon name="flash" size={13} color="#146336" />
+              <Text style={styles.badgeText}>সরাসরি বুকিং</Text>
             </View>
-
-            {/* Primary Action: Login */}
-            <TouchableOpacity
-              style={styles.primaryLoginBtn}
-              onPress={onOpenLogin}
-              activeOpacity={0.85}
-            >
-              <AppIcon name="log-in" size={18} color="#ffffff" />
-              <Text style={styles.primaryLoginText}>লগইন করুন</Text>
-            </TouchableOpacity>
-
-            {/* Secondary Action: Register */}
-            <TouchableOpacity
-              style={styles.secondaryRegisterBtn}
-              onPress={onOpenRegister}
-              activeOpacity={0.85}
-            >
-              <AppIcon name="person-add" size={17} color={THEME.primary} />
-              <Text style={styles.secondaryRegisterText}>নতুন অ্যাকাউন্ট খুলুন</Text>
-            </TouchableOpacity>
-
-            {/* Guest Exploration (Modern Pill, No Underline) */}
-            {onExploreGuest && (
-              <TouchableOpacity
-                style={styles.guestLinkBtn}
-                onPress={onExploreGuest}
-                activeOpacity={0.75}
-              >
-                <Text style={styles.guestLinkText}>লগইন ছাড়া অ্যাপ ঘুরে দেখুন →</Text>
-              </TouchableOpacity>
-            )}
           </View>
 
-          {/* Minimal Trust Footer with Verified Shield */}
-          <View style={styles.footerNote}>
-            <AppIcon name="shield-checkmark" size={13} color="#146336" />
-            <Text style={styles.footerNoteText}>
-              ১০০% নিরাপদ ও সুরক্ষিত প্ল্যাটফর্ম
-            </Text>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+          {/* Primary Action: Login */}
+          <TouchableOpacity
+            style={styles.primaryLoginBtn}
+            onPress={onOpenLogin}
+            activeOpacity={0.85}
+          >
+            <AppIcon name="log-in" size={18} color="#ffffff" />
+            <Text style={styles.primaryLoginText}>লগইন করুন</Text>
+          </TouchableOpacity>
+
+          {/* Secondary Action: Register */}
+          <TouchableOpacity
+            style={styles.secondaryRegisterBtn}
+            onPress={onOpenRegister}
+            activeOpacity={0.85}
+          >
+            <AppIcon name="person-add" size={17} color={THEME.primary} />
+            <Text style={styles.secondaryRegisterText}>নতুন অ্যাকাউন্ট খুলুন</Text>
+          </TouchableOpacity>
+
+          {/* Guest Exploration (Modern Pill, No Underline) */}
+          {onExploreGuest && (
+            <TouchableOpacity
+              style={styles.guestLinkBtn}
+              onPress={onExploreGuest}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.guestLinkText}>লগইন ছাড়া অ্যাপ ঘুরে দেখুন →</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Minimal Trust Footer with Verified Shield */}
+        <View style={styles.footerNote}>
+          <AppIcon name="shield-checkmark" size={13} color="#146336" />
+          <Text style={styles.footerNoteText}>
+            ১০০% নিরাপদ ও সুরক্ষিত প্ল্যাটফর্ম
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeContainer: {
     flex: 1,
     backgroundColor: '#F4F7F6', // Soft Cool Grey Canvas
   },
-  curvedBackdrop: {
-    height: 140,
-    backgroundColor: '#142238', // Deep Navy Brand Color
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 10,
-  },
-  backdropInner: {
-    opacity: 0.85,
-  },
-  backdropTag: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.5,
-  },
-  safeContainer: {
-    flex: 1,
-  },
   scrollContent: {
     paddingHorizontal: 22,
-    paddingTop: 0,
+    paddingTop: 36,
     paddingBottom: 28,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: '100%',
   },
   brandHero: {
     alignItems: 'center',
-    marginTop: -42, // Floating 3D Overlap on Deep Navy header
     marginBottom: 20,
   },
   logoCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+    width: 86,
+    height: 86,
+    borderRadius: 43,
     backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#ffffff',
-    shadowColor: '#142238',
+    borderWidth: 2,
+    borderColor: '#e2e8f0',
+    shadowColor: '#146336',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 10,
-    elevation: 6,
-    marginBottom: 10,
+    elevation: 4,
+    marginBottom: 12,
   },
   brandTitle: {
-    fontSize: 27,
+    fontSize: 28,
     fontWeight: '900',
     color: '#142238', // Deep Navy
     letterSpacing: 0.5,

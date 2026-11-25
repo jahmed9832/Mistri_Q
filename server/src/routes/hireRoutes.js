@@ -123,6 +123,34 @@ router.post('/post-job', requireAuth, async (req, res) => {
       applicants: [],
     });
 
+    // Alert mistris in that category/area via push notifications
+    (async () => {
+      try {
+        const areaRegex = new RegExp(location.trim(), 'i');
+        const relevantMistris = await MistriProfile.find({
+          category,
+          $or: [
+            { 'location.area': areaRegex },
+            { 'location.city': areaRegex },
+            { 'location.address': areaRegex },
+          ],
+        }).populate('user', 'pushToken name').limit(15);
+
+        for (const m of relevantMistris) {
+          if (m.user && m.user.pushToken) {
+            sendPushNotification({
+              pushToken: m.user.pushToken,
+              title: '💼 নতুন উন্মুক্ত কাজের রিকোয়েস্ট!',
+              body: `${location} এলাকায় ${category} কাজের রিকোয়েস্ট এসেছে। দৈনিক মজুরি ৳${agreedRate}। দ্রুত কাজের বোর্ডে আবেদন করুন!`,
+              data: { hireId: hire._id, type: 'open_job' },
+            }).catch(() => {});
+          }
+        }
+      } catch (err) {
+        console.error('Job alert push notification error:', err);
+      }
+    })();
+
     res.status(201).json({
       message: 'আপনার কাজের রিকোয়েস্ট সফলভাবে পোস্ট করা হয়েছে! মিস্ত্রিরা আবেদন করলে আপনি দেখতে পারবেন।',
       hire,

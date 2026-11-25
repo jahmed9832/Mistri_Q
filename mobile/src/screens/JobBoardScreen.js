@@ -403,7 +403,18 @@ export default function JobBoardScreen({
                 <AppIcon name="add-circle" size={16} color="#ffffff" />
                 <Text style={styles.postActionBtnText}>+ কাজের প্রস্তুতি বা ফ্রি সময় পোস্ট করুন</Text>
               </TouchableOpacity>
-            ) : null
+            ) : (
+              <TouchableOpacity
+                style={styles.customerNoticePill}
+                onPress={() => setShowPostModal(true)}
+                activeOpacity={0.85}
+              >
+                <AppIcon name="paper-plane" size={14} color="#146336" />
+                <Text style={styles.customerNoticePillText}>
+                  মিস্ত্রি পছন্দ না করে উন্মুক্ত রিকোয়েস্ট পোস্ট করতে চান? এখানে ট্যাপ করুন →
+                </Text>
+              </TouchableOpacity>
+            )
           }
           renderItem={({ item }) => {
             const isOwnPost = currentUser && item.user?.toString() === currentUser._id?.toString();
@@ -541,7 +552,7 @@ export default function JobBoardScreen({
                 activeOpacity={0.85}
               >
                 <AppIcon name="paper-plane" size={15} color="#ffffff" />
-                <Text style={styles.postActionBtnText}>+ নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+                <Text style={styles.postActionBtnText}>+ উন্মুক্ত কাজের রিকোয়েস্ট পোস্ট করুন (মিস্ত্রি নির্বাচনের প্রয়োজন নেই)</Text>
               </TouchableOpacity>
             ) : null
           }
@@ -711,13 +722,13 @@ export default function JobBoardScreen({
           <View style={styles.modalOverlay}>
             <View style={[styles.modalCard, { maxHeight: '88%' }]}>
               <View style={styles.modalHeaderRow}>
-                <Text style={styles.modalTitle}>নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+                <Text style={styles.modalTitle}>উন্মুক্ত কাজের রিকোয়েস্ট পোস্ট</Text>
                 <TouchableOpacity onPress={() => setShowPostModal(false)}>
                   <AppIcon name="close" size={20} color="#64748b" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.modalSubtitle}>
-                আপনার এলাকার রেজিস্টার্ড কারিগর ও এরিয়া সর্দাররা এতে আবেদন করবেন।
+                নির্দিষ্ট কোনো মিস্ত্রি বেছে নেওয়ার প্রয়োজন নেই। কাজের রিকোয়েস্ট পোস্ট করুন, আপনার এলাকার রেজিস্টার্ড কারিগর ও সর্দাররা এতে আবেদন করবেন।
               </Text>
 
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }}>
@@ -1094,6 +1105,24 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
+  },
+  customerNoticePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5EE',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  customerNoticePillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#146336',
+    flex: 1,
   },
   postActionBtnText: {
     fontSize: 13,

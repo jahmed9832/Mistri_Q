@@ -116,8 +116,8 @@ export default function HomeScreen({
   const [myAvailPosts, setMyAvailPosts] = useState([]);
   const [showAvailDatePicker, setShowAvailDatePicker] = useState(false);
 
-  // Client Feed: Top nearby mistris for home preview
-  const [topMistris, setTopMistris] = useState([]);
+  // Client Feed: Live available workers
+  const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
   // Maximum daily budget filter
   const [budgetLimit, setBudgetLimit] = useState('');
 
@@ -125,26 +125,8 @@ export default function HomeScreen({
   useEffect(() => {
     if (isWorker) {
       fetchMyAvailabilityPosts();
-    } else {
-      fetchTopMistris();
     }
-  }, [isWorker, currentArea]);
-
-  const fetchTopMistris = async () => {
-    try {
-      const params = new URLSearchParams();
-      if (currentArea && currentArea !== 'All') {
-        params.append('area', currentArea);
-      }
-      params.append('limit', '8');
-      const data = await apiRequest(`/api/mistris?${params.toString()}`);
-      if (Array.isArray(data)) {
-        setTopMistris(data.slice(0, 8));
-      }
-    } catch (e) {
-      console.log('Error fetching top mistris:', e);
-    }
-  };
+  }, [isWorker]);
 
   const fetchMyAvailabilityPosts = async () => {
     try {
@@ -843,74 +825,6 @@ export default function HomeScreen({
                   <AppIcon name="arrow-forward" size={13} color="#146336" />
                 </View>
               </TouchableOpacity>
-
-              {/* Nearby Top Mistris Horizontal Scroll */}
-              {topMistris.length > 0 && (
-                <View style={styles.topMistrisSection}>
-                  <View style={styles.popularCategoryHeader}>
-                    <View style={styles.popularHeaderTitleWrap}>
-                      <View style={[styles.popularHeaderDot, { backgroundColor: '#146336' }]} />
-                      <Text style={styles.popularCategoryTitle}>কাছাকাছি সেরা কারিগর</Text>
-                    </View>
-                    <Text style={styles.nearbyAreaPillText}>
-                      📍 {currentArea && currentArea !== 'All' ? currentArea : 'সারাদেশ'}
-                    </Text>
-                  </View>
-
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.topMistrisScroll}
-                  >
-                    {topMistris.map((m) => (
-                      <TouchableOpacity
-                        key={m._id}
-                        style={styles.topMistriCard}
-                        onPress={() => onOpenMistriDetail(m)}
-                        activeOpacity={0.88}
-                      >
-                        <View style={styles.topMistriHeader}>
-                          <View style={styles.topMistriAvatarWrap}>
-                            {m.avatar ? (
-                              <Image source={{ uri: m.avatar }} style={styles.topMistriImg} />
-                            ) : (
-                              <View style={styles.topMistriPlaceholder}>
-                                <AppIcon name="person" size={18} color="#142238" />
-                              </View>
-                            )}
-                            {m.isVerified && (
-                              <View style={styles.topMistriVerifiedBadge}>
-                                <AppIcon name="shield-checkmark" size={8} color="#FFFFFF" />
-                              </View>
-                            )}
-                          </View>
-                          <View style={styles.topMistriRating}>
-                            <AppIcon name="star" size={10} color="#F59E0B" />
-                            <Text style={styles.topMistriRatingText}>{m.rating?.toFixed(1) || '4.9'}</Text>
-                          </View>
-                        </View>
-
-                        <Text style={styles.topMistriName} numberOfLines={1}>{m.name}</Text>
-                        <Text style={styles.topMistriTrade} numberOfLines={1}>{getCategoryLabel(m.category)}</Text>
-
-                        <View style={styles.topMistriFooter}>
-                          <View>
-                            <Text style={styles.topMistriRateLabel}>দৈনিক মজুরি</Text>
-                            <Text style={styles.topMistriRateVal}>৳{toBengaliNumber(m.dailyRate || 800)}</Text>
-                          </View>
-                          <TouchableOpacity
-                            style={styles.topMistriBookBtn}
-                            onPress={() => onOpenBooking(m)}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={styles.topMistriBookBtnText}>বুক</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
             </>
           )}
 
@@ -1225,27 +1139,25 @@ const styles = StyleSheet.create({
   heroWrapper: {
     backgroundColor: 'transparent',
     paddingHorizontal: 16,
-    paddingTop: 0,
-    paddingBottom: 6,
+    paddingTop: 14,
+    paddingBottom: 4,
   },
   floatingSearchContainer: {
     width: '100%',
-    marginTop: -26, // Exact -26 3D Overlap over Deep Navy Header
-    zIndex: 10,
-    elevation: 6,
+    marginTop: 0,
   },
   floatingSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    height: 52,
+    borderRadius: 14,
+    height: 50,
     paddingHorizontal: 12,
-    elevation: 6,
+    elevation: 2,
     shadowColor: '#142238',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
