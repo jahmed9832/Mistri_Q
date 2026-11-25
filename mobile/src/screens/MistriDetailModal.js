@@ -33,15 +33,29 @@ export default function MistriDetailModal({
   // Form states
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
-  const [location, setLocation] = useState(mistri.location?.area || mistri.area || 'মিরপুর, ঢাকা');
+  const [location, setLocation] = useState(currentUser?.area || mistri.location?.area || mistri.area || '');
   const [scheduledShift, setScheduledShift] = useState(mistri.scheduledShift || SHIFTS[0]);
   const [scheduledDate, setScheduledDate] = useState(mistri.scheduledDate || new Date().toISOString().split('T')[0]);
   const [workDescription, setWorkDescription] = useState('');
 
+  // Robust field fallbacks for reliable UI display
+  const displayName = (mistri.name || mistri.mistriName || 'দক্ষ কারিগর').trim() || 'দক্ষ কারিগর';
+  const displayCategory = getCategoryLabel(mistri.category) || 'দক্ষ কারিগর';
+  const rawRate = Number(mistri.dailyRate !== undefined && mistri.dailyRate !== null ? mistri.dailyRate : mistri.rate);
+  const displayDailyRate = (rawRate && !isNaN(rawRate) && rawRate > 0) ? rawRate : 800;
+  const displayArea = mistri.location?.area || mistri.area || 'ঢাকা';
+  const displayCity = mistri.location?.city && mistri.location.city.toLowerCase() !== 'dhaka' && mistri.location.city.toLowerCase() !== displayArea.toLowerCase()
+    ? `, ${mistri.location.city}`
+    : '';
+
+  const skillList = (Array.isArray(mistri.skills) && mistri.skills.filter((s) => Boolean(s && String(s).trim())).length > 0)
+    ? mistri.skills.filter((s) => Boolean(s && String(s).trim()))
+    : [displayCategory];
+
   // Re-sync states whenever a new mistri or mode is selected
   React.useEffect(() => {
     if (mistri) {
-      setLocation(mistri.location?.area || mistri.area || 'মিরপুর, ঢাকা');
+      setLocation(currentUser?.area || mistri.location?.area || mistri.area || '');
       if (mistri.scheduledShift) setScheduledShift(mistri.scheduledShift);
       if (mistri.scheduledDate) setScheduledDate(mistri.scheduledDate);
     }
@@ -157,16 +171,16 @@ export default function MistriDetailModal({
               )}
               <View style={styles.heroText}>
                 <View style={styles.nameRow}>
-                  <Text style={styles.heroName}>{mistri.name || mistri.mistriName || 'দক্ষ কারিগর'}</Text>
+                  <Text style={styles.heroName}>{displayName}</Text>
                   {mistri.isVerified && Boolean(mistri.nidNumber && mistri.nidNumber.trim()) && (
                     <AppIcon name="checkmark-circle" size={18} color="#10b981" />
                   )}
                 </View>
-                <Text style={styles.heroCategory}>{getCategoryLabel(mistri.category)}</Text>
+                <Text style={styles.heroCategory}>{displayCategory}</Text>
                 <View style={styles.locationPill}>
                   <AppIcon name="location" size={12} color="#64748b" />
                   <Text style={styles.heroLocation}>
-                    {mistri.location?.area || mistri.area || 'ঢাকা'}{mistri.location?.city && mistri.location.city.toLowerCase() !== 'dhaka' && mistri.location.city.toLowerCase() !== (mistri.location?.area || mistri.area || '').toLowerCase() ? `, ${mistri.location.city}` : ''}
+                    {displayArea}{displayCity}
                   </Text>
                 </View>
               </View>
@@ -200,13 +214,13 @@ export default function MistriDetailModal({
             </View>
           </View>
 
-          {/* Pricing Banner */}
+          {/* Pricing Banner - Clean Mint Modern Card */}
           <View style={styles.pricingCard}>
             <View>
               <Text style={styles.pricingTitle}>দৈনিক মজুরি হার</Text>
               <Text style={styles.pricingSub}>ফুল ডে (সকাল ৮টা - বিকাল ৫টা)</Text>
             </View>
-            <Text style={styles.priceAmount}>{formatTaka(mistri.dailyRate || mistri.rate || 800)}</Text>
+            <Text style={styles.priceAmount}>{formatTaka(displayDailyRate)}</Text>
           </View>
 
           {!isHiring ? (
@@ -216,7 +230,7 @@ export default function MistriDetailModal({
               <View style={styles.infoCard}>
                 <Text style={styles.sectionHeader}>পরিচিতি ও অভিজ্ঞতা</Text>
                 <Text style={styles.bioText}>
-                  {mistri.bio || 'দক্ষ ও দায়িত্বশীল কারিগর। সততা এবং সুনামের সাথে কাজ সম্পন্ন করেন।'}
+                  {mistri.bio || `${displayName} একজন দক্ষ ও দায়িত্বশীল কারিগর। সততা এবং সুনামের সাথে কাজ সম্পন্ন করেন।`}
                 </Text>
               </View>
 
@@ -224,7 +238,7 @@ export default function MistriDetailModal({
               <View style={styles.infoCard}>
                 <Text style={styles.sectionHeader}>কাজের দক্ষতাসমূহ</Text>
                 <View style={styles.skillsWrapper}>
-                  {(mistri.skills || [mistri.category]).map((s, idx) => (
+                  {skillList.map((s, idx) => (
                     <View key={idx} style={styles.skillChip}>
                       <AppIcon name="build-outline" size={12} color={THEME.primaryDark} />
                       <Text style={styles.skillChipText}>{s}</Text>
@@ -527,7 +541,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: THEME.secondary,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1.5,
+    borderColor: '#a7f3d0',
     padding: 16,
     borderRadius: 16,
     marginBottom: 14,
@@ -535,17 +551,17 @@ const styles = StyleSheet.create({
   pricingTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#ffffff',
+    color: '#065f46',
   },
   pricingSub: {
     fontSize: 11,
-    color: '#94a3b8',
+    color: '#047857',
     marginTop: 2,
   },
   priceAmount: {
     fontSize: 20,
     fontWeight: '900',
-    color: THEME.primary,
+    color: '#0A5C36',
   },
   infoCard: {
     backgroundColor: '#ffffff',

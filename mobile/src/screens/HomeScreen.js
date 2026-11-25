@@ -243,6 +243,22 @@ export default function HomeScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [sortBy, setSortBy] = useState('nearest');
 
+  // Coverage radius: Mistris within 20 km are local/nearby; >20 km are distant
+  const COVERAGE_RADIUS_KM = 20;
+
+  const { nearbyMistris, distantMistris } = React.useMemo(() => {
+    const nearby = [];
+    const distant = [];
+    for (const m of mistris) {
+      if (m.isDirectAreaMatch || (m.distanceKm !== null && m.distanceKm <= COVERAGE_RADIUS_KM)) {
+        nearby.push(m);
+      } else {
+        distant.push(m);
+      }
+    }
+    return { nearbyMistris: nearby, distantMistris: distant };
+  }, [mistris]);
+
   const executeSearch = async (categoryOverride = null, isPull = false, sortOverride = null, areaOverride = null) => {
     const catToUse = categoryOverride !== null ? categoryOverride : selectedCategory;
     if (categoryOverride !== null) {
@@ -610,15 +626,113 @@ export default function HomeScreen({
               <ActivityIndicator size="large" color={THEME.primary} />
               <Text style={styles.loadingText}>নিকটতম কারিগর খোঁজা হচ্ছে...</Text>
             </View>
-          ) : mistris.length > 0 ? (
-            mistris.map((item) => (
-              <MistriCard
-                key={item._id}
-                mistri={item}
-                onSelect={onOpenMistriDetail}
-                onBookNow={onOpenBooking}
-              />
-            ))
+          ) : nearbyMistris.length > 0 ? (
+            <>
+              <View style={styles.nearbySuccessBanner}>
+                <AppIcon name="checkmark-circle" size={16} color="#059669" />
+                <Text style={styles.nearbySuccessText}>
+                  {locationInput || currentArea} ও সংলগ্ন ২০ কি.মি. এর মধ্যে {nearbyMistris.length} জন কারিগর প্রস্তুত
+                </Text>
+              </View>
+              {nearbyMistris.map((item) => (
+                <MistriCard
+                  key={item._id}
+                  mistri={item}
+                  onSelect={onOpenMistriDetail}
+                  onBookNow={onOpenBooking}
+                />
+              ))}
+
+              {/* Distant mistris outside 20km */}
+              {distantMistris.length > 0 && (
+                <View style={styles.distantSection}>
+                  <View style={styles.distantHeaderWrap}>
+                    <AppIcon name="globe-outline" size={16} color="#64748b" />
+                    <Text style={styles.distantHeaderTitle}>
+                      অন্যান্য দূরবর্তী এলাকার কারিগরগণ ({distantMistris.length} জন)
+                    </Text>
+                  </View>
+                  <Text style={styles.distantHeaderSub}>
+                    এই কারিগরগণ ২০ কি.মি. সীমার বাইরে অবস্থিত
+                  </Text>
+                  {distantMistris.map((item) => (
+                    <MistriCard
+                      key={item._id}
+                      mistri={item}
+                      onSelect={onOpenMistriDetail}
+                      onBookNow={onOpenBooking}
+                    />
+                  ))}
+                </View>
+              )}
+            </>
+          ) : distantMistris.length > 0 ? (
+            /* Uncovered Area: No mistris within 20km */
+            <View>
+              <View style={styles.uncoveredNoticeCard}>
+                <View style={styles.uncoveredIconCircle}>
+                  <AppIcon name="alert-circle" size={32} color="#d97706" />
+                </View>
+                <View style={styles.uncoveredBadge}>
+                  <Text style={styles.uncoveredBadgeText}>২০ কি.মি. কভারেজ সীমার বাইরে</Text>
+                </View>
+                <Text style={styles.uncoveredTitle}>
+                  "{locationInput || currentArea}" এলাকায় এখনও সেবা চালু হয়নি
+                </Text>
+                <Text style={styles.uncoveredDesc}>
+                  আপনার নির্বাচিত এলাকার ২০ কি.মি. ব্যাসার্ধের মধ্যে বর্তমানে কোনো সক্রিয় কারিগর নেই। Mistri Q এর কার্যক্রম বর্তমানে ঢাকা ও চাঁদপুর জেলায় ব্যাপকভাবে চালু রয়েছে এবং খুব শীঘ্রই আপনার এলাকায় আসছে।
+                </Text>
+
+                <View style={styles.uncoveredBtnRow}>
+                  <TouchableOpacity
+                    style={styles.uncoveredAreaBtn}
+                    onPress={onSelectAreaModal}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="location" size={15} color="#ffffff" />
+                    <Text style={styles.uncoveredAreaBtnText}>অন্য এলাকা বেছে নিন</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.uncoveredJoinBtn}
+                    onPress={() => {
+                      Alert.alert(
+                        'কারিগর হিসেবে যুক্ত হোন',
+                        'আপনার এলাকায় Mistri Q-এর ভেরিফাইড কারিগর হতে প্রোফাইল খুলুন।',
+                        [
+                          { text: 'ঠিক আছে', style: 'default' },
+                        ]
+                      );
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="hammer" size={15} color="#0A5C36" />
+                    <Text style={styles.uncoveredJoinBtnText}>এই এলাকায় কারিগর হতে চান?</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Show distant mistris clearly labeled */}
+              <View style={styles.distantSection}>
+                <View style={styles.distantHeaderWrap}>
+                  <AppIcon name="globe-outline" size={16} color="#64748b" />
+                  <Text style={styles.distantHeaderTitle}>
+                    দূরবর্তী অন্যান্য জেলার কারিগরগণ ({distantMistris.length} জন)
+                  </Text>
+                </View>
+                <Text style={styles.distantHeaderSub}>
+                  ⚠️ সতর্কতা: এই কারিগরগণ আপনার এলাকা থেকে ২০ কি.মি.-এর বেশি দূরে অবস্থিত।
+                </Text>
+                {distantMistris.map((item) => (
+                  <MistriCard
+                    key={item._id}
+                    mistri={item}
+                    onSelect={onOpenMistriDetail}
+                    onBookNow={onOpenBooking}
+                  />
+                ))}
+              </View>
+            </View>
           ) : (
             <View style={styles.noResultsBox}>
               <AppIcon name="search" size={38} color="#94a3b8" />
@@ -1986,5 +2100,128 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     color: '#94a3b8',
     marginTop: 2,
+  },
+  uncoveredNoticeCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 22,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#fef3c7',
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: '#f59e0b',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+  },
+  uncoveredIconCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#fef3c7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  uncoveredBadge: {
+    backgroundColor: '#fef3c7',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  uncoveredBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#b45309',
+  },
+  uncoveredTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0f172a',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  uncoveredDesc: {
+    fontSize: 12.5,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: 18,
+  },
+  uncoveredBtnRow: {
+    width: '100%',
+    gap: 10,
+  },
+  uncoveredAreaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: THEME.primary,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  uncoveredAreaBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  uncoveredJoinBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1.5,
+    borderColor: '#a7f3d0',
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+  uncoveredJoinBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#065f46',
+  },
+  nearbySuccessBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  nearbySuccessText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#065f46',
+    flex: 1,
+  },
+  distantSection: {
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+  },
+  distantHeaderWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  distantHeaderTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  distantHeaderSub: {
+    fontSize: 11.5,
+    color: '#94a3b8',
+    marginBottom: 12,
   },
 });

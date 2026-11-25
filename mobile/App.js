@@ -130,8 +130,8 @@ function MainAppContent() {
     savePersistedArea(area, targetCoords).catch(() => {});
   };
 
-  // 1. Full-screen Launch Splash Branding
-  if (isSplashScreen) {
+  // 1. Full-screen Launch Splash Branding (stays active until session is loaded from AsyncStorage)
+  if (isSplashScreen || loading) {
     return (
       <Animated.View style={[styles.splashContainer, { opacity: fadeAnim }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />

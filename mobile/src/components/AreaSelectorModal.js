@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -62,15 +62,70 @@ export default function AreaSelectorModal({
     });
   }, [searchQuery, activeFilterTab]);
 
-  const handleSelect = (item) => {
+  const handleSelect = useCallback((item) => {
     onSelectArea(item.nameBn, { lat: item.lat, lng: item.lng });
     setSearchQuery('');
-  };
+  }, [onSelectArea]);
+
+  const handleCustomAreaSelect = useCallback(() => {
+    if (!searchQuery.trim()) return;
+    onSelectArea(searchQuery.trim(), null);
+    setSearchQuery('');
+  }, [searchQuery, onSelectArea]);
 
   const handleClose = () => {
     setSearchQuery('');
     onClose();
   };
+
+  const renderItem = useCallback(
+    ({ item }) => {
+      const cleanSelected = (selectedArea || '').toLowerCase().trim();
+      const isSelected =
+        cleanSelected === item.nameBn.toLowerCase() ||
+        cleanSelected === item.nameEn.toLowerCase() ||
+        cleanSelected === item.id.toLowerCase() ||
+        item.nameBn.toLowerCase().includes(cleanSelected);
+
+      return (
+        <TouchableOpacity
+          style={[styles.areaItem, isSelected && styles.selectedAreaItem]}
+          onPress={() => handleSelect(item)}
+          activeOpacity={0.7}
+        >
+          <View style={styles.areaLeft}>
+            <View style={[styles.locationIconWrap, isSelected && styles.locationIconWrapActive]}>
+              <AppIcon
+                name={item.type === 'district' ? 'business' : 'location'}
+                size={16}
+                color={isSelected ? '#ffffff' : '#64748b'}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.areaName, isSelected && styles.selectedAreaName]}>
+                {item.nameBn}
+              </Text>
+              <Text style={styles.areaEnglish}>
+                {item.nameEn} • {item.division} বিভাগ
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.areaRight}>
+            <View style={[styles.typeBadge, item.type === 'district' ? styles.districtBadge : styles.upazilaBadge]}>
+              <Text style={[styles.typeBadgeText, item.type === 'district' ? styles.districtBadgeText : styles.upazilaBadgeText]}>
+                {item.type === 'district' ? 'জেলা' : item.type === 'upazila' ? 'উপজেলা' : 'এলাকা'}
+              </Text>
+            </View>
+            {isSelected && (
+              <AppIcon name="checkmark-circle" size={18} color={THEME.primary} style={{ marginLeft: 6 }} />
+            )}
+          </View>
+        </TouchableOpacity>
+      );
+    },
+    [selectedArea, handleSelect]
+  );
 
   return (
     <Modal
@@ -124,6 +179,28 @@ export default function AreaSelectorModal({
                 </TouchableOpacity>
               )}
             </View>
+
+            {/* If user types custom area, show custom selection card */}
+            {Boolean(searchQuery.trim()) && (
+              <TouchableOpacity
+                style={styles.customAreaAddCard}
+                onPress={handleCustomAreaSelect}
+                activeOpacity={0.8}
+              >
+                <View style={styles.customAreaIcon}>
+                  <AppIcon name="add-circle" size={18} color="#059669" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.customAreaTitle} numberOfLines={1}>
+                    "{searchQuery.trim()}" এলাকা হিসেবে ব্যবহার করুন
+                  </Text>
+                  <Text style={styles.customAreaSub}>
+                    তালিকায় না থাকলেও এই কাস্টম ইউনিয়ন বা এলাকা দিয়ে খুঁজুন
+                  </Text>
+                </View>
+                <AppIcon name="chevron-forward" size={16} color="#059669" />
+              </TouchableOpacity>
+            )}
 
             {/* Quick Filter Category Chips */}
             <View style={styles.filterTabsContainer}>
@@ -180,9 +257,10 @@ export default function AreaSelectorModal({
               keyExtractor={(item) => item.id}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              initialNumToRender={14}
-              maxToRenderPerBatch={10}
+              initialNumToRender={12}
+              maxToRenderPerBatch={8}
               windowSize={5}
+              getItemLayout={(data, index) => ({ length: 64, offset: 64 * index, index })}
               removeClippedSubviews={Platform.OS === 'android'}
               onScrollEndDrag={(e) => {
                 if (e.nativeEvent.contentOffset.y < -50) {
@@ -193,55 +271,13 @@ export default function AreaSelectorModal({
               ListEmptyComponent={() => (
                 <View style={styles.emptyWrap}>
                   <AppIcon name="location-outline" size={32} color="#cbd5e1" />
-                  <Text style={styles.emptyTitle}>কোনো এলাকা পাওয়া যায়নি</Text>
-                  <Text style={styles.emptySubtitle}>বানান চেক করে পুনরায় সার্চ করুন</Text>
+                  <Text style={styles.emptyTitle}>তালিকায় পাওয়া যায়নি</Text>
+                  <Text style={styles.emptySubtitle}>
+                    ওপরের "{searchQuery.trim()}" ব্যবহার করুন বাটনে চাপ দিয়ে যেকোনো কাস্টম এলাকা সিলেক্ট করতে পারেন।
+                  </Text>
                 </View>
               )}
-              renderItem={({ item }) => {
-                const cleanSelected = (selectedArea || '').toLowerCase().trim();
-                const isSelected =
-                  cleanSelected === item.nameBn.toLowerCase() ||
-                  cleanSelected === item.nameEn.toLowerCase() ||
-                  cleanSelected === item.id.toLowerCase() ||
-                  item.nameBn.toLowerCase().includes(cleanSelected);
-
-                return (
-                  <TouchableOpacity
-                    style={[styles.areaItem, isSelected && styles.selectedAreaItem]}
-                    onPress={() => handleSelect(item)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.areaLeft}>
-                      <View style={[styles.locationIconWrap, isSelected && styles.locationIconWrapActive]}>
-                        <AppIcon
-                          name={item.type === 'district' ? 'business' : 'location'}
-                          size={16}
-                          color={isSelected ? '#ffffff' : '#64748b'}
-                        />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.areaName, isSelected && styles.selectedAreaName]}>
-                          {item.nameBn}
-                        </Text>
-                        <Text style={styles.areaEnglish}>
-                          {item.nameEn} • {item.division} বিভাগ
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.areaRight}>
-                      <View style={[styles.typeBadge, item.type === 'district' ? styles.districtBadge : styles.upazilaBadge]}>
-                        <Text style={[styles.typeBadgeText, item.type === 'district' ? styles.districtBadgeText : styles.upazilaBadgeText]}>
-                          {item.type === 'district' ? 'জেলা' : item.type === 'upazila' ? 'উপজেলা' : 'এলাকা'}
-                        </Text>
-                      </View>
-                      {isSelected && (
-                        <AppIcon name="checkmark-circle" size={18} color={THEME.primary} style={{ marginLeft: 6 }} />
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
+              renderItem={renderItem}
             />
           </View>
         </KeyboardAvoidingView>
@@ -325,6 +361,35 @@ const styles = StyleSheet.create({
   filterTabsContainer: {
     height: 42,
     marginBottom: 14,
+  },
+  customAreaAddCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1.5,
+    borderColor: '#a7f3d0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  customAreaIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#d1fae5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  customAreaTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#065f46',
+  },
+  customAreaSub: {
+    fontSize: 11,
+    color: '#047857',
+    marginTop: 2,
   },
   filterTabsScroll: {
     flexDirection: 'row',

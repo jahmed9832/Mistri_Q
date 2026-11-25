@@ -944,7 +944,7 @@ router.get('/availability-posts', optionalAuth, async (req, res) => {
     const mistriIds = posts.map((p) => p.mistri?._id || p.mistri).filter(Boolean);
     const activeHires = await Hire.find({
       mistri: { $in: mistriIds },
-      status: { $in: ['pending', 'confirmed', 'in_progress'] },
+      status: { $in: ['waiting', 'pending', 'confirmed', 'in_progress'] },
     }).select('mistri scheduledDate').lean();
 
     const activeSet = new Set(

@@ -281,13 +281,17 @@ export default function RegisterModal({
                   </View>
                 </View>
 
-                <Text style={styles.label}>এলাকা (ঢাকা)</Text>
+                <Text style={styles.label}>কাজের এলাকা, জেলা বা উপজেলা *</Text>
                 <TextInput
                   style={styles.input}
                   value={area}
                   onChangeText={setArea}
-                  placeholder="যেমন: Mirpur, Dhanmondi, Uttara"
+                  placeholder="যেমন: চাঁদপুর সদর, খাগড়াছড়ি, মিরপুর বা আপনার যেকোনো এলাকা"
+                  placeholderTextColor="#94a3b8"
                 />
+                <Text style={{ fontSize: 11, color: '#64748b', marginTop: -4, marginBottom: 8 }}>
+                  তালিকায় না থাকলেও আপনি যেকোনো জেলা, উপজেলা বা ইউনিয়ন/গ্রামের নাম লিখতে পারেন।
+                </Text>
 
                 <Text style={styles.label}>দক্ষতাসমূহ (কমা দিয়ে আলাদা করুন)</Text>
                 <TextInput
