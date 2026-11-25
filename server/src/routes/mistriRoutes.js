@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { sanitizeMistriProfile } from './authRoutes.js';
+import { sendPushNotification } from '../services/pushNotificationService.js';
 
 const router = express.Router();
 
@@ -640,6 +641,32 @@ router.post('/:id/hire', requireAuth, async (req, res) => {
     mistri.totalHires = (mistri.totalHires || 0) + 1;
     await mistri.save();
 
+    // Trigger Push Notifications for both Mistri and Customer
+    try {
+      if (mistri.user) {
+        const mistriUser = await User.findById(mistri.user);
+        if (mistriUser && mistriUser.pushToken) {
+          sendPushNotification({
+            to: mistriUser.pushToken,
+            title: 'Mistri_Q: নতুন বুকিং রিকোয়েস্ট! 🔔',
+            body: `${finalCustomerName} আপনার ${mistri.category} কাজের জন্য বুকিং দিয়েছেন (${scheduledDate})। অ্যাডমিন নিশ্চিতকরণের অপেক্ষায় রয়েছে।`,
+            data: { hireId: String(hire._id), status: 'waiting' },
+          });
+        }
+      }
+
+      if (req.user && req.user.pushToken) {
+        sendPushNotification({
+          to: req.user.pushToken,
+          title: 'Mistri_Q: বুকিং রিকোয়েস্ট জমা হয়েছে',
+          body: `${mistri.name}-এর জন্য আপনার বুকিং জমা হয়েছে। অ্যাডমিন খুব শীঘ্রই যোগাযোগ করবেন।`,
+          data: { hireId: String(hire._id), status: 'waiting' },
+        });
+      }
+    } catch (notifErr) {
+      console.log('Hire notification error:', notifErr.message);
+    }
+
     // Direct phone number is NEVER shown directly to user!
     // Admin mediates the booking call.
     return res.status(201).json({
@@ -768,11 +795,28 @@ router.put('/me', requireAuth, async (req, res) => {
 // GET /api/mistris/jobs/available
 // Mistris and Area Agents / Sordars can search for client requests waiting for workers
 // Direct contact numbers are masked / hidden for privacy!
-router.get('/jobs/available', async (req, res) => {
+router.get('/jobs/available', optionalAuth, async (req, res) => {
   try {
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    // Auto-expire past waiting bookings so time over = auto-delete
+    await Hire.updateMany(
+      {
+        status: 'waiting',
+        scheduledDate: { $lt: todayStr },
+      },
+      {
+        status: 'not_approved',
+        actionTaken: 'সময়সীমা অতিক্রান্ত হওয়ায় স্বয়ংক্রিয়ভাবে অনুমোদিত হয়নি (Auto-expired)',
+      }
+    );
+
     const { area, category, search } = req.query;
 
-    const query = { status: 'waiting' };
+    const query = {
+      status: 'waiting',
+      scheduledDate: { $gte: todayStr },
+    };
 
     if (area && area !== 'All') {
       query.location = new RegExp(area.trim(), 'i');
@@ -788,6 +832,7 @@ router.get('/jobs/available', async (req, res) => {
         { category: searchRegex },
         { location: searchRegex },
         { workDescription: searchRegex },
+        { mistriName: searchRegex },
       ];
     }
 
@@ -799,6 +844,8 @@ router.get('/jobs/available', async (req, res) => {
       const maskedPhone = phone.length > 5 
         ? `${phone.slice(0, 3)}****${phone.slice(-3)}` 
         : '*** গোপন নম্বর ***';
+
+      const isDirectBooking = Boolean(h.mistri);
 
       return {
         _id: h._id,
@@ -814,6 +861,9 @@ router.get('/jobs/available', async (req, res) => {
         isTeamRequest: Boolean(h.isTeamRequest),
         requestedTeamSize: h.requestedTeamSize || 1,
         status: h.status,
+        isDirectBooking,
+        mistriName: h.mistriName,
+        bookedMistriId: h.mistri,
         createdAt: h.createdAt,
         applicantsCount: (h.applicants || []).length,
         hasApplied: req.user ? (h.applicants || []).some((a) => a.user?.toString() === req.user._id?.toString()) : false,
@@ -862,6 +912,23 @@ router.post('/jobs/:hireId/apply', requireAuth, async (req, res) => {
     });
 
     await hire.save();
+
+    // Trigger Push Notification to Customer
+    try {
+      if (hire.customer) {
+        const customerUser = await User.findById(hire.customer);
+        if (customerUser && customerUser.pushToken) {
+          sendPushNotification({
+            to: customerUser.pushToken,
+            title: 'Mistri_Q: নতুন কারিগরের আবেদন! 🛠️',
+            body: `${mistriProfile?.name || req.user.name} আপনার কাজের জন্য আবেদন করেছেন। বিস্তারিত দেখতে ট্যাপ করুন।`,
+            data: { hireId: String(hire._id) },
+          });
+        }
+      }
+    } catch (notifErr) {
+      console.log('Apply notification error:', notifErr.message);
+    }
 
     res.json({
       message: 'কাজের জন্য আবেদন সফলভাবে সম্পন্ন হয়েছে! অ্যাডমিন আপনার সাথে এবং গ্রাহকের সাথে যোগাযোগ করে কনফার্ম করবেন।',
@@ -956,13 +1023,21 @@ router.post('/availability-posts', requireAuth, async (req, res) => {
 // GET /api/mistris/availability-posts (Clients and workers see available mistri posts sorted by rating & reviews)
 router.get('/availability-posts', optionalAuth, async (req, res) => {
   try {
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    // Auto-delete / expire past availability posts: "time over hoye gele oi post ar dekhabe na auto delete hoye jabe"
+    await AvailabilityPost.deleteMany({ date: { $lt: todayStr } });
+
     const { area, date, category } = req.query;
-    const query = { status: 'active' };
+    const query = {
+      status: 'active',
+      date: { $gte: todayStr },
+    };
 
     if (area && area !== 'All') {
       query.area = new RegExp(area.trim(), 'i');
     }
-    if (date) {
+    if (date && date >= todayStr) {
       query.date = date.trim();
     }
     if (category && category !== 'All') {

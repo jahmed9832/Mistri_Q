@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,20 +11,36 @@ import {
   TextInput,
   Modal,
   ScrollView,
+  Platform,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
-import { THEME, AREAS, CATEGORIES, SHIFTS } from '../config';
-import { formatTaka, toBengaliNumber, getCategoryLabel } from '../utils/formatters';
+import { THEME, CATEGORIES, SHIFTS } from '../config';
+import { formatTaka, toBengaliNumber, getCategoryLabel, translateShift } from '../utils/formatters';
 import { apiRequest } from '../services/api';
 
-export default function JobBoardScreen({ currentUser, onRequireLogin }) {
+const QUICK_AREAS = ['All', 'ঢাকা', 'চাঁদপুর', 'চট্টগ্রাম', 'খাগড়াছড়ি', 'সিলেট', 'রাজশাহী', 'কুমিল্লা'];
+
+export default function JobBoardScreen({
+  currentUser,
+  currentArea = 'All',
+  onSelectAreaModal,
+  onOpenBooking,
+  onRequireLogin,
+}) {
   const isWorker = currentUser?.role === 'mistri' || currentUser?.role === 'agent';
   const isCustomer = !currentUser || currentUser?.role === 'customer';
 
+  // Sub-tab: 'workers' (⚡ প্রস্তুত কারিগর) vs 'jobs' (💼 কাজের রিকোয়েস্ট)
+  const [activeSubTab, setActiveSubTab] = useState(isWorker ? 'jobs' : 'workers');
+  const [selectedArea, setSelectedArea] = useState(currentArea || 'All');
+
+  // Data states
+  const [availableWorkers, setAvailableWorkers] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedArea, setSelectedArea] = useState('All');
+
+  // Worker apply state
   const [applyingJob, setApplyingJob] = useState(null);
   const [applyNote, setApplyNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -42,30 +58,64 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
   const [postTeamSize, setPostTeamSize] = useState('5');
   const [posting, setPosting] = useState(false);
 
-  const fetchJobs = async (isPull = false) => {
+  // Mistri Post Availability State
+  const [showAvailModal, setShowAvailModal] = useState(false);
+  const [availDate, setAvailDate] = useState(new Date().toISOString().split('T')[0]);
+  const [availShift, setAvailShift] = useState('Full Day (8 AM - 5 PM)');
+  const [availArea, setAvailArea] = useState('');
+  const [availNote, setAvailNote] = useState('');
+  const [postingAvail, setPostingAvail] = useState(false);
+
+  // Sync selectedArea when parent currentArea changes (e.g. from navbar area selector)
+  useEffect(() => {
+    if (currentArea && currentArea !== 'All') {
+      setSelectedArea(currentArea);
+    }
+  }, [currentArea]);
+
+  const fetchData = useCallback(async (isPull = false) => {
     try {
       if (isPull) setRefreshing(true);
       else setLoading(true);
 
-      const params = new URLSearchParams();
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      // Fetch ready workers
+      const availParams = new URLSearchParams();
       if (selectedArea && selectedArea !== 'All') {
-        params.append('area', selectedArea);
+        availParams.append('area', selectedArea);
+      }
+      const availRes = await apiRequest(`/api/mistris/availability-posts?${availParams.toString()}`);
+      if (Array.isArray(availRes)) {
+        // Enforce auto-delete / auto-filter of past dates
+        const activeWorkers = availRes.filter((w) => !w.date || w.date >= todayStr);
+        setAvailableWorkers(activeWorkers);
       }
 
-      const data = await apiRequest(`/api/mistris/jobs/available?${params.toString()}`);
-      setJobs(Array.isArray(data) ? data : []);
+      // Fetch jobs and waiting bookings
+      const jobParams = new URLSearchParams();
+      if (selectedArea && selectedArea !== 'All') {
+        jobParams.append('area', selectedArea);
+      }
+      const jobsRes = await apiRequest(`/api/mistris/jobs/available?${jobParams.toString()}`);
+      if (Array.isArray(jobsRes)) {
+        // Enforce auto-filter of past dates
+        const activeJobs = jobsRes.filter((j) => !j.scheduledDate || j.scheduledDate >= todayStr);
+        setJobs(activeJobs);
+      }
     } catch (err) {
-      console.error('Fetch jobs error:', err);
+      console.error('Fetch job board data error:', err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    fetchJobs();
   }, [selectedArea]);
 
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Apply to Job
   const handleApplyPress = (job) => {
     if (!currentUser) {
       Alert.alert(
@@ -100,7 +150,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
 
       Alert.alert('আবেদন সফল!', res.message || 'আপনার কাজের আবেদন সফলভাবে গৃহীত হয়েছে!');
       setApplyingJob(null);
-      fetchJobs(true);
+      fetchData(true);
     } catch (err) {
       Alert.alert('আবেদনে সমস্যা', err.message || 'আবেদন করতে ব্যর্থ হয়েছে।');
     } finally {
@@ -108,6 +158,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
     }
   };
 
+  // Client creates job post
   const handleCreateJobPost = async () => {
     if (!currentUser) {
       Alert.alert('লগইন প্রয়োজন', 'কাজের রিকোয়েস্ট পোস্ট করতে দয়া করে অ্যাকাউন্টে লগইন করুন।', [
@@ -147,7 +198,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
       );
       setShowPostModal(false);
       setPostDesc('');
-      fetchJobs(true);
+      fetchData(true);
     } catch (err) {
       Alert.alert('পোস্ট ব্যর্থ', err.message || 'কাজের রিকোয়েস্ট পোস্ট করা সম্ভব হয়নি।');
     } finally {
@@ -155,9 +206,78 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
     }
   };
 
+  // Mistri/Sordar posts availability
+  const handleCreateAvailability = async () => {
+    if (!currentUser) {
+      Alert.alert('লগইন প্রয়োজন', 'কাজের প্রস্তুতি পোস্ট করতে লগইন করুন।', [
+        { text: 'বাতিল', style: 'cancel' },
+        { text: 'লগইন করুন', onPress: onRequireLogin },
+      ]);
+      return;
+    }
+
+    const area = availArea.trim() || (selectedArea !== 'All' ? selectedArea : 'ঢাকা');
+
+    try {
+      setPostingAvail(true);
+      await apiRequest('/api/mistris/availability-posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: availDate,
+          shift: availShift,
+          area: area,
+          note: availNote.trim() || `${availDate} তারিখে কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছি।`,
+        }),
+      });
+
+      Alert.alert('পোস্ট সফল হয়েছে!', 'আপনার কাজের প্রস্তুতি বোর্ডের তালিকাভুক্ত হয়েছে। গ্রাহকরা আপনাকে সরাসরি বুক করতে পারবেন।');
+      setShowAvailModal(false);
+      setAvailNote('');
+      fetchData(true);
+    } catch (err) {
+      Alert.alert('পোস্ট ব্যর্থ', err.message || 'প্রস্তুতি পোস্ট করা সম্ভব হয়নি।');
+    } finally {
+      setPostingAvail(false);
+    }
+  };
+
+  // Delete own availability post
+  const handleDeletePost = (postId) => {
+    Alert.alert(
+      'পোস্ট মুছবেন?',
+      'আপনি কি এই প্রস্তুতি পোস্টটি মুছে ফেলতে চান?',
+      [
+        { text: 'বাতিল', style: 'cancel' },
+        {
+          text: 'হ্যাঁ, মুছুন',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await apiRequest(`/api/mistris/availability-posts/${postId}`, { method: 'DELETE' });
+              Alert.alert('সফল', 'পোস্টটি মুছে ফেলা হয়েছে।');
+              fetchData(true);
+            } catch (e) {
+              Alert.alert('সমস্যা', e.message || 'মুছে ফেলা সম্ভব হয়নি।');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Build combined area list ensuring currentArea and selectedArea are present
+  const displayAreas = Array.from(
+    new Set([
+      'All',
+      selectedArea !== 'All' ? selectedArea : null,
+      currentArea !== 'All' ? currentArea : null,
+      ...QUICK_AREAS,
+    ].filter(Boolean))
+  );
+
   return (
     <View style={styles.container}>
-      {/* Header Info Banner */}
+      {/* Header Banner */}
       <View style={styles.banner}>
         <View style={styles.bannerIcon}>
           <AppIcon name="briefcase" size={22} color="#ffffff" />
@@ -168,31 +288,71 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
           </Text>
           <Text style={styles.bannerSubtitle}>
             {isWorker
-              ? 'আপনার এলাকার গ্রাহকদের কাজের রিকোয়েস্টে আবেদন করুন। অ্যাডমিন মধ্যস্থতায় নিশ্চিত কাজ।'
-              : 'এলাকার অপেক্ষমান কাজের তালিকা দেখুন অথবা সরাসরি নতুন কাজের রিকোয়েস্ট পোস্ট করুন।'}
+              ? 'এলাকার অপেক্ষমান গ্রাহকদের কাজের রিকোয়েস্টে আবেদন করুন অথবা নিজের প্রাপ্যতা পোস্ট করুন।'
+              : 'কাজের জন্য প্রস্তুত কারিগরদের সরাসরি বুক করুন অথবা নতুন কাজের রিকোয়েস্ট পোস্ট করুন।'}
           </Text>
         </View>
       </View>
 
-      {/* Customer Action Button: Post a new job request */}
-      {isCustomer && (
+      {/* Dual Segmented Sub-Tabs */}
+      <View style={styles.subTabContainer}>
         <TouchableOpacity
-          style={styles.postJobBannerBtn}
-          onPress={() => setShowPostModal(true)}
-          activeOpacity={0.85}
+          style={[styles.subTabItem, activeSubTab === 'workers' && styles.subTabItemActive]}
+          onPress={() => setActiveSubTab('workers')}
+          activeOpacity={0.8}
         >
-          <AppIcon name="paper-plane" size={15} color="#ffffff" />
-          <Text style={styles.postJobBannerBtnText}>+ নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+          <AppIcon
+            name="flash"
+            size={14}
+            color={activeSubTab === 'workers' ? THEME.primary : '#64748b'}
+          />
+          <Text
+            style={[styles.subTabText, activeSubTab === 'workers' && styles.subTabTextActive]}
+          >
+            প্রস্তুত কারিগর ({toBengaliNumber(availableWorkers.length)})
+          </Text>
         </TouchableOpacity>
-      )}
 
-      {/* Area Filter */}
-      <View style={styles.filterRow}>
-        <Text style={styles.filterTitle}>এলাকা বাছাই:</Text>
+        <TouchableOpacity
+          style={[styles.subTabItem, activeSubTab === 'jobs' && styles.subTabItemActive]}
+          onPress={() => setActiveSubTab('jobs')}
+          activeOpacity={0.8}
+        >
+          <AppIcon
+            name="briefcase-outline"
+            size={14}
+            color={activeSubTab === 'jobs' ? THEME.primary : '#64748b'}
+          />
+          <Text
+            style={[styles.subTabText, activeSubTab === 'jobs' && styles.subTabTextActive]}
+          >
+            কাজের রিকোয়েস্ট ({toBengaliNumber(jobs.length)})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Area Selector Banner & Quick Chips */}
+      <View style={styles.filterSection}>
+        <View style={styles.filterHeaderRow}>
+          <Text style={styles.filterTitle}>এলাকা বাছাই:</Text>
+          {onSelectAreaModal && (
+            <TouchableOpacity
+              style={styles.openFullAreaBtn}
+              onPress={onSelectAreaModal}
+              activeOpacity={0.7}
+            >
+              <AppIcon name="location" size={13} color={THEME.primary} />
+              <Text style={styles.openFullAreaText}>
+                {selectedArea === 'All' ? 'সারাদেশ (সকল জেলা)' : selectedArea} • পরিবর্তন
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
         <FlatList
           horizontal
           showsHorizontalScrollIndicator={false}
-          data={AREAS}
+          data={displayAreas}
           keyExtractor={(item) => item}
           contentContainerStyle={styles.areaPills}
           renderItem={({ item }) => {
@@ -212,31 +372,183 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
         />
       </View>
 
-      {/* Jobs List */}
+      {/* Content Feed */}
       {loading ? (
         <View style={styles.centerLoading}>
           <ActivityIndicator size="large" color={THEME.primary} />
-          <Text style={styles.loadingText}>উপলব্ধ কাজ লোড করা হচ্ছে...</Text>
+          <Text style={styles.loadingText}>তথ্য লোড করা হচ্ছে...</Text>
         </View>
+      ) : activeSubTab === 'workers' ? (
+        /* TAB 1: READY WORKERS */
+        <FlatList
+          data={availableWorkers}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => fetchData(true)}
+              colors={[THEME.primary]}
+              tintColor={THEME.primary}
+            />
+          }
+          ListHeaderComponent={
+            isWorker ? (
+              <TouchableOpacity
+                style={styles.postActionBtn}
+                onPress={() => setShowAvailModal(true)}
+                activeOpacity={0.85}
+              >
+                <AppIcon name="add-circle" size={16} color="#ffffff" />
+                <Text style={styles.postActionBtnText}>+ কাজের প্রস্তুতি বা ফ্রি সময় পোস্ট করুন</Text>
+              </TouchableOpacity>
+            ) : null
+          }
+          renderItem={({ item }) => {
+            const isOwnPost = currentUser && item.user?.toString() === currentUser._id?.toString();
+            return (
+              <View style={styles.workerCard}>
+                <View style={styles.workerCardHeader}>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <Text style={styles.workerName}>{item.mistriName || 'দক্ষ কারিগর'}</Text>
+                      {item.isSordar ? (
+                        <View style={styles.sordarBadge}>
+                          <Text style={styles.sordarBadgeText}>সর্দার ({toBengaliNumber(item.teamSize || 1)} জন)</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={styles.workerTrade}>{getCategoryLabel(item.category)}</Text>
+                  </View>
+
+                  <View style={styles.ratingBadge}>
+                    <AppIcon name="star" size={12} color="#f59e0b" />
+                    <Text style={styles.ratingText}>
+                      {item.rating?.toFixed(1) || '4.8'}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Details Row */}
+                <View style={styles.metaRow}>
+                  <View style={styles.metaItem}>
+                    <AppIcon name="calendar-outline" size={13} color="#146336" />
+                    <Text style={styles.metaText}>{item.date} ({translateShift(item.shift)})</Text>
+                  </View>
+                  <View style={styles.metaItem}>
+                    <AppIcon name="location-outline" size={13} color="#64748b" />
+                    <Text style={styles.metaText}>{item.area}</Text>
+                  </View>
+                </View>
+
+                {item.note ? (
+                  <Text style={styles.workerNote}>"{item.note}"</Text>
+                ) : null}
+
+                {/* Footer */}
+                <View style={styles.workerFooter}>
+                  <View>
+                    <Text style={styles.rateLabel}>দৈনিক মজুরি</Text>
+                    <Text style={styles.rateValue}>
+                      {formatTaka(item.dailyRate || 800)}
+                      <Text style={styles.rateUnit}> /দিন</Text>
+                    </Text>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    {isOwnPost ? (
+                      <TouchableOpacity
+                        style={styles.deletePostBtn}
+                        onPress={() => handleDeletePost(item._id)}
+                        activeOpacity={0.8}
+                      >
+                        <AppIcon name="trash-outline" size={14} color="#dc2626" />
+                        <Text style={styles.deletePostBtnText}>মুছুন</Text>
+                      </TouchableOpacity>
+                    ) : null}
+
+                    <TouchableOpacity
+                      style={styles.bookWorkerBtn}
+                      onPress={() => {
+                        const mistriObj = {
+                          ...(item.mistri && typeof item.mistri === 'object' ? item.mistri : {}),
+                          _id: (item.mistri && typeof item.mistri === 'object' ? item.mistri._id : item.mistri) || item._id,
+                          name: (item.mistri && typeof item.mistri === 'object' && item.mistri.name) || item.mistriName || 'দক্ষ কারিগর',
+                          category: (item.mistri && typeof item.mistri === 'object' && item.mistri.category) || item.category,
+                          dailyRate: Number(item.dailyRate || (item.mistri && item.mistri.dailyRate) || 800),
+                          hourlyRate: Number((item.mistri && item.mistri.hourlyRate) || 100),
+                          rating: Number((item.mistri && item.mistri.rating) || item.rating || 4.8),
+                          reviewCount: Number((item.mistri && item.mistri.reviewCount) || item.reviewsCount || 10),
+                          experienceYears: Number((item.mistri && item.mistri.experienceYears) || 2),
+                          location: {
+                            area: item.area || (item.mistri && item.mistri.location && item.mistri.location.area) || 'ঢাকা',
+                            city: (item.mistri && item.mistri.location && item.mistri.location.city) || item.area || 'Dhaka',
+                            address: (item.mistri && item.mistri.location && item.mistri.location.address) || `${item.area || 'ঢাকা'}, বাংলাদেশ`,
+                          },
+                          avatar: (item.mistri && item.mistri.avatar) || null,
+                          bio: item.note || (item.mistri && item.mistri.bio) || `${item.mistriName || 'দক্ষ কারিগর'} কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছেন।`,
+                          skills: (item.mistri && item.mistri.skills) || [item.category],
+                          scheduledDate: item.date,
+                          scheduledShift: item.shift,
+                        };
+                        if (onOpenBooking) {
+                          onOpenBooking(mistriObj);
+                        } else {
+                          Alert.alert('বুকিং', 'কারিগর প্রোফাইল থেকে বুক করুন।');
+                        }
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <AppIcon name="call" size={13} color="#ffffff" />
+                      <Text style={styles.bookWorkerBtnText}>সরাসরি বুক বা কল দিন</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            );
+          }}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <AppIcon name="people-outline" size={48} color="#94a3b8" />
+              <Text style={styles.emptyTitle}>এই এলাকায় প্রস্তুত কোনো কারিগর নেই</Text>
+              <Text style={styles.emptySubtitle}>
+                অন্য জেলা বা এলাকা বেছে নিন অথবা নিচে থেকে কাজের রিকোয়েস্ট পোস্ট করুন।
+              </Text>
+            </View>
+          }
+        />
       ) : (
+        /* TAB 2: CLIENT JOBS & WAITING BOOKINGS */
         <FlatList
           data={jobs}
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => fetchJobs(true)}
+              onRefresh={() => fetchData(true)}
               colors={[THEME.primary]}
               tintColor={THEME.primary}
             />
           }
+          ListHeaderComponent={
+            isCustomer ? (
+              <TouchableOpacity
+                style={styles.postActionBtn}
+                onPress={() => setShowPostModal(true)}
+                activeOpacity={0.85}
+              >
+                <AppIcon name="paper-plane" size={15} color="#ffffff" />
+                <Text style={styles.postActionBtnText}>+ নতুন কাজের রিকোয়েস্ট পোস্ট করুন</Text>
+              </TouchableOpacity>
+            ) : null
+          }
           renderItem={({ item }) => (
             <View style={styles.jobCard}>
               <View style={styles.jobHeader}>
-                <View>
+                <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <Text style={styles.jobCategory}>{getCategoryLabel(item.category)}</Text>
                     {item.isUrgent && (
@@ -248,15 +560,24 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                     {item.isTeamRequest && (
                       <View style={styles.teamBadge}>
                         <AppIcon name="people" size={10} color="#1d4ed8" />
-                        <Text style={styles.teamBadgeText}>টিম ({item.requestedTeamSize || 5} জন)</Text>
+                        <Text style={styles.teamBadgeText}>টিম ({toBengaliNumber(item.requestedTeamSize || 5)} জন)</Text>
                       </View>
                     )}
                   </View>
                   <Text style={styles.customerName}>গ্রাহক: {item.customerName || 'সম্মানিত গ্রাহক'}</Text>
                 </View>
-                <View style={styles.waitingBadge}>
-                  <Text style={styles.waitingBadgeText}>অপেক্ষমান</Text>
-                </View>
+
+                {item.isDirectBooking ? (
+                  <View style={styles.directBookingBadge}>
+                    <Text style={styles.directBookingBadgeText}>
+                      সরাসরি বুকিং • {item.mistriName || 'কারিগর'}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.waitingBadge}>
+                    <Text style={styles.waitingBadgeText}>অপেক্ষমান</Text>
+                  </View>
+                )}
               </View>
 
               <Text style={styles.descriptionText} numberOfLines={2}>
@@ -265,16 +586,16 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
 
               <View style={styles.metaGrid}>
                 <View style={styles.metaItem}>
-                  <AppIcon name="location-outline" size={14} color="#64748b" />
+                  <AppIcon name="location-outline" size={13} color="#64748b" />
                   <Text style={styles.metaText}>{item.location || 'ঢাকা'}</Text>
                 </View>
                 <View style={styles.metaItem}>
-                  <AppIcon name="calendar-outline" size={14} color="#64748b" />
+                  <AppIcon name="calendar-outline" size={13} color="#64748b" />
                   <Text style={styles.metaText}>{item.scheduledDate}</Text>
                 </View>
                 <View style={styles.metaItem}>
-                  <AppIcon name="time-outline" size={14} color="#64748b" />
-                  <Text style={styles.metaText}>{item.scheduledShift?.split('(')[0]}</Text>
+                  <AppIcon name="time-outline" size={13} color="#64748b" />
+                  <Text style={styles.metaText}>{translateShift(item.scheduledShift)}</Text>
                 </View>
               </View>
 
@@ -293,7 +614,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                   >
                     <AppIcon
                       name={item.hasApplied ? 'checkmark-circle' : 'send-outline'}
-                      size={15}
+                      size={14}
                       color="#ffffff"
                     />
                     <Text style={styles.applyBtnText}>
@@ -327,7 +648,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
         />
       )}
 
-      {/* Apply Modal for Workers */}
+      {/* Worker Apply Modal */}
       {applyingJob && (
         <Modal
           visible={true}
@@ -379,7 +700,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
         </Modal>
       )}
 
-      {/* Post Job Modal for Customers */}
+      {/* Customer Post Job Modal */}
       {showPostModal && (
         <Modal
           visible={true}
@@ -427,7 +748,7 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
                   style={styles.modalInput}
                   value={postLocation}
                   onChangeText={setPostLocation}
-                  placeholder={selectedArea !== 'All' ? selectedArea : 'যেমন: মিরপুর ১০, ঢাকা'}
+                  placeholder={selectedArea !== 'All' ? selectedArea : 'যেমন: চাঁদপুর সদর, চাঁদপুর'}
                   placeholderTextColor="#94a3b8"
                 />
 
@@ -521,7 +842,108 @@ export default function JobBoardScreen({ currentUser, onRequireLogin }) {
         </Modal>
       )}
 
-      {/* Sticky Forest Green Pill Floating Action Button (FAB) at bottom-right */}
+      {/* Mistri Post Availability Modal */}
+      {showAvailModal && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowAvailModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalCard, { maxHeight: '88%' }]}>
+              <View style={styles.modalHeaderRow}>
+                <Text style={styles.modalTitle}>কাজের প্রস্তুতি পোস্ট করুন</Text>
+                <TouchableOpacity onPress={() => setShowAvailModal(false)}>
+                  <AppIcon name="close" size={20} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.modalSubtitle}>
+                আপনি কোন দিন কোন এলাকায় কাজের জন্য ফ্রি আছেন তা গ্রাহকদের জানান।
+              </Text>
+
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }}>
+                {/* Date */}
+                <Text style={styles.inputLabel}>কাজের তারিখ (YYYY-MM-DD)</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={availDate}
+                  onChangeText={setAvailDate}
+                  placeholder="যেমন: 2026-11-26"
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* Shift */}
+                <Text style={styles.inputLabel}>শিফট নির্ধারণ</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {SHIFTS.map((sh) => {
+                      const isSel = availShift === sh;
+                      return (
+                        <TouchableOpacity
+                          key={sh}
+                          style={[styles.catPickChip, isSel && styles.catPickChipActive]}
+                          onPress={() => setAvailShift(sh)}
+                        >
+                          <Text style={[styles.catPickText, isSel && styles.catPickTextActive]}>
+                            {translateShift(sh)}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+
+                {/* Area */}
+                <Text style={styles.inputLabel}>কাজের এলাকা বা থানা</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={availArea}
+                  onChangeText={setAvailArea}
+                  placeholder={selectedArea !== 'All' ? selectedArea : 'যেমন: চাঁদপুর'}
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* Personal note */}
+                <Text style={styles.inputLabel}>আপনার বার্তা বা বিশেষ যোগ্যতা (ঐচ্ছিক)</Text>
+                <TextInput
+                  style={[styles.modalInput, { height: 75 }]}
+                  value={availNote}
+                  onChangeText={setAvailNote}
+                  placeholder="যেমন: উক্ত তারিখে কাজের জন্য সম্পূর্ণ ফ্রি আছি, অবিলম্বে যোগাযোগ করুন।"
+                  placeholderTextColor="#94a3b8"
+                  multiline
+                  numberOfLines={3}
+                />
+              </ScrollView>
+
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setShowAvailModal(false)}
+                  disabled={postingAvail}
+                >
+                  <Text style={styles.modalCancelText}>বাতিল</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalSubmitBtn}
+                  onPress={handleCreateAvailability}
+                  disabled={postingAvail}
+                >
+                  {postingAvail ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.modalSubmitText}>প্রস্তুতি পোস্ট করুন</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
+
+      {/* Floating Action Button for Customers */}
       {isCustomer && (
         <TouchableOpacity
           style={styles.floatingPostJobBtn}
@@ -544,7 +966,7 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.secondary,
+    backgroundColor: '#142238', // Deep Navy Brand Color
     padding: 16,
     marginHorizontal: 16,
     marginTop: 12,
@@ -555,7 +977,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: THEME.primary,
+    backgroundColor: '#146336', // Forest Green Accent
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -563,112 +985,77 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bannerTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#ffffff',
   },
   bannerSubtitle: {
     fontSize: 11,
     color: '#94a3b8',
-    marginTop: 2,
+    marginTop: 3,
     lineHeight: 16,
   },
-  filterRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  postJobBannerBtn: {
+  subTabContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: THEME.primary,
+    backgroundColor: '#ffffff',
     marginHorizontal: 16,
     marginTop: 10,
-    paddingVertical: 11,
     borderRadius: 12,
-    gap: 6,
-    elevation: 2,
-    shadowColor: THEME.primaryDark,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-  },
-  postJobBannerBtnText: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  clientJobBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E8F5EE',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#D1FAE5',
-    gap: 5,
-  },
-  clientJobBadgeText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: THEME.primary,
-  },
-  floatingPostJobBtn: {
-    position: 'absolute',
-    bottom: 24,
-    right: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: THEME.primary, // Forest Green #146336
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 24,
-    gap: 6,
-    elevation: 6,
-    shadowColor: '#142238',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    zIndex: 99,
-  },
-  floatingPostJobBtnText: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  catPickChip: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    padding: 4,
     borderWidth: 1,
     borderColor: '#e2e8f0',
   },
-  catPickChipActive: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
+  subTabItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 9,
+    gap: 6,
   },
-  catPickText: {
+  subTabItemActive: {
+    backgroundColor: '#E8F5EE', // Light Forest Green Tint
+  },
+  subTabText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  catPickTextActive: {
-    color: '#ffffff',
     fontWeight: '700',
+    color: '#64748b',
+  },
+  subTabTextActive: {
+    color: '#146336', // Forest Green
+    fontWeight: '800',
+  },
+  filterSection: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  filterHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
   },
   filterTitle: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#64748b',
-    marginBottom: 6,
+    fontWeight: '700',
+    color: '#142238',
+  },
+  openFullAreaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    gap: 4,
+  },
+  openFullAreaText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#146336',
   },
   areaPills: {
     gap: 6,
@@ -682,8 +1069,8 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   selectedAreaPill: {
-    backgroundColor: THEME.primary,
-    borderColor: THEME.primary,
+    backgroundColor: '#146336',
+    borderColor: '#146336',
   },
   areaPillText: {
     fontSize: 12,
@@ -693,9 +1080,29 @@ const styles = StyleSheet.create({
   selectedAreaPillText: {
     color: '#ffffff',
   },
+  postActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#146336',
+    marginBottom: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    gap: 6,
+    elevation: 2,
+    shadowColor: '#146336',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+  },
+  postActionBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 20,
+    paddingBottom: 80,
   },
   centerLoading: {
     flex: 1,
@@ -707,6 +1114,138 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748b',
   },
+  workerCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  workerCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  workerName: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#142238',
+  },
+  workerTrade: {
+    fontSize: 12,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  sordarBadge: {
+    backgroundColor: '#E8F5EE',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  sordarBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#146336',
+  },
+  ratingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#fffbeb',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#fde68a',
+  },
+  ratingText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#b45309',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#f1f5f9',
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaText: {
+    fontSize: 12,
+    color: '#64748b',
+  },
+  workerNote: {
+    fontSize: 12,
+    color: '#475569',
+    fontStyle: 'italic',
+    marginBottom: 8,
+  },
+  workerFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  rateLabel: {
+    fontSize: 10,
+    color: '#94a3b8',
+    textTransform: 'uppercase',
+  },
+  rateValue: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#142238',
+  },
+  rateUnit: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  bookWorkerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#146336',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+    gap: 6,
+  },
+  bookWorkerBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  deletePostBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#fee2e2',
+    gap: 4,
+  },
+  deletePostBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#dc2626',
+  },
   jobCard: {
     backgroundColor: '#ffffff',
     borderRadius: 16,
@@ -716,9 +1255,9 @@ const styles = StyleSheet.create({
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowRadius: 5,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
   },
   jobHeader: {
     flexDirection: 'row',
@@ -726,9 +1265,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   jobCategory: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#142238',
   },
   customerName: {
     fontSize: 12,
@@ -741,12 +1280,25 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: THEME.primaryBorder,
+    borderColor: '#fed7aa',
   },
   waitingBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: THEME.primaryDark,
+    color: '#c2410c',
+  },
+  directBookingBadge: {
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  directBookingBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#1D4ED8',
   },
   descriptionText: {
     fontSize: 13,
@@ -764,46 +1316,66 @@ const styles = StyleSheet.create({
     borderColor: '#f1f5f9',
     marginVertical: 4,
   },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: 12,
-    color: '#64748b',
-  },
   jobFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 10,
   },
-  rateLabel: {
-    fontSize: 10,
-    color: '#94a3b8',
-    textTransform: 'uppercase',
-  },
-  rateValue: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: THEME.secondary,
-  },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.primary,
+    backgroundColor: '#146336',
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 10,
     gap: 6,
   },
   appliedBtn: {
-    backgroundColor: '#10b981',
+    backgroundColor: '#059669',
   },
   applyBtnText: {
     fontSize: 12,
     fontWeight: '700',
+    color: '#ffffff',
+  },
+  clientJobBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5EE',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    gap: 5,
+  },
+  clientJobBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#146336',
+  },
+  floatingPostJobBtn: {
+    position: 'absolute',
+    bottom: 24,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#146336',
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    gap: 6,
+    elevation: 6,
+    shadowColor: '#142238',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    zIndex: 99,
+  },
+  floatingPostJobBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
     color: '#ffffff',
   },
   emptyContainer: {
@@ -820,6 +1392,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#94a3b8',
     marginTop: 4,
+    textAlign: 'center',
+    paddingHorizontal: 20,
+    lineHeight: 18,
   },
   modalOverlay: {
     flex: 1,
@@ -832,17 +1407,22 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 20,
   },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#0f172a',
+    color: '#142238',
   },
   modalSubtitle: {
     fontSize: 12,
-    color: THEME.primaryDark,
-    fontWeight: '600',
+    color: '#64748b',
     marginTop: 2,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   inputLabel: {
     fontSize: 12,
@@ -858,13 +1438,13 @@ const styles = StyleSheet.create({
     padding: 12,
     fontSize: 13,
     color: '#0f172a',
-    height: 80,
-    textAlignVertical: 'top',
-    marginBottom: 16,
+    height: 48,
+    marginBottom: 14,
   },
   modalBtnRow: {
     flexDirection: 'row',
     gap: 10,
+    marginTop: 10,
   },
   modalCancelBtn: {
     flex: 1,
@@ -881,7 +1461,7 @@ const styles = StyleSheet.create({
   modalSubmitBtn: {
     flex: 2,
     paddingVertical: 12,
-    backgroundColor: THEME.primary,
+    backgroundColor: '#146336',
     borderRadius: 10,
     alignItems: 'center',
   },
@@ -921,6 +1501,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: '#1d4ed8',
+  },
+  catPickChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  catPickChipActive: {
+    backgroundColor: '#146336',
+    borderColor: '#146336',
+  },
+  catPickText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  catPickTextActive: {
+    color: '#ffffff',
+    fontWeight: '700',
   },
   typeChip: {
     flexDirection: 'row',

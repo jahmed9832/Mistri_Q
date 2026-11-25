@@ -45,7 +45,19 @@ router.get('/my-hires', requireAuth, async (req, res) => {
 
     if (req.user.role === 'customer') {
       query.customer = req.user._id;
-    } else if (req.user.role === 'mistri' || req.user.role === 'agent') {
+    } else if (req.user.role === 'agent') {
+      // Area Manager / Sordar sees their team mistri bookings + direct applications + team requests
+      const teamMistris = await MistriProfile.find({ agent: req.user._id }).select('_id');
+      const teamMistriIds = teamMistris.map((m) => m._id);
+      const ownProfile = await MistriProfile.findOne({ user: req.user._id });
+      if (ownProfile) teamMistriIds.push(ownProfile._id);
+
+      query.$or = [
+        { mistri: { $in: teamMistriIds } },
+        { 'applicants.user': req.user._id },
+        { isTeamRequest: true },
+      ];
+    } else if (req.user.role === 'mistri') {
       const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
       query.$or = [
         { mistri: mistriProfile ? mistriProfile._id : null },

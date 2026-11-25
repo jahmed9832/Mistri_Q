@@ -289,6 +289,23 @@ function MainAppContent() {
         {activeTab === 'jobs' && (
           <JobBoardScreen
             currentUser={user}
+            currentArea={currentArea}
+            onSelectAreaModal={() => setShowAreaModal(true)}
+            onOpenBooking={(mistri) => {
+              if (!user) {
+                Alert.alert(
+                  'লগইন প্রয়োজন',
+                  'মিস্ত্রি বুক করার জন্য অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।',
+                  [
+                    { text: 'বাতিল', style: 'cancel' },
+                    { text: 'লগইন / রেজিস্টার', onPress: () => setShowLogin(true) },
+                  ]
+                );
+                return;
+              }
+              setOpenInBookingMode(true);
+              setSelectedMistri(mistri);
+            }}
             onRequireLogin={() => setShowLogin(true)}
           />
         )}
