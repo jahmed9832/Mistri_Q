@@ -152,10 +152,24 @@ export function getCoordinatesForArea(areaName) {
   if (!areaName || areaName === 'All') return null;
   const clean = areaName.toLowerCase().trim();
 
-  // Exact or partial dictionary check
-  for (const [key, data] of Object.entries(BANGLADESH_LOCATIONS)) {
-    if (clean === key || clean.includes(key) || key.includes(clean)) {
-      return { lat: data.lat, lng: data.lng };
+  // 1. Exact match
+  if (BANGLADESH_LOCATIONS[clean]) {
+    return { lat: BANGLADESH_LOCATIONS[clean].lat, lng: BANGLADESH_LOCATIONS[clean].lng };
+  }
+
+  // 2. Token match (e.g. "Savar" from "Savar, Dhaka")
+  const tokens = clean.split(/[,–—\(\)\/]+/).map((t) => t.trim()).filter(Boolean);
+  for (const token of tokens) {
+    if (BANGLADESH_LOCATIONS[token]) {
+      return { lat: BANGLADESH_LOCATIONS[token].lat, lng: BANGLADESH_LOCATIONS[token].lng };
+    }
+  }
+
+  // 3. Longest substring match (specific area matches before broad)
+  const sortedKeys = Object.keys(BANGLADESH_LOCATIONS).sort((a, b) => b.length - a.length);
+  for (const key of sortedKeys) {
+    if (clean.includes(key) || key.includes(clean)) {
+      return { lat: BANGLADESH_LOCATIONS[key].lat, lng: BANGLADESH_LOCATIONS[key].lng };
     }
   }
 

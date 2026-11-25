@@ -7,7 +7,6 @@ import { THEME } from '../config';
 export default function Header({
   user,
   currentArea,
-  isDetectingLocation,
   onSelectArea,
   onOpenLogin,
   onOpenBookings,

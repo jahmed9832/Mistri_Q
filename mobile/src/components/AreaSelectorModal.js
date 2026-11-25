@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  PanResponder,
 } from 'react-native';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
@@ -21,11 +22,22 @@ export default function AreaSelectorModal({
   onClose,
   selectedArea,
   onSelectArea,
-  onUseGPS,
-  isDetectingGPS,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilterTab, setActiveFilterTab] = useState('all'); // 'all', 'district', 'upazila', 'dhaka'
+
+  // Drag / Swipe Down to Dismiss PanResponder
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gestureState) => gestureState.dy > 8,
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dy > 45 || gestureState.vy > 0.4) {
+          handleClose();
+        }
+      },
+    })
+  ).current;
 
   // Instant Real-Time Filter
   const filteredLocations = useMemo(() => {
@@ -51,7 +63,6 @@ export default function AreaSelectorModal({
   }, [searchQuery, activeFilterTab]);
 
   const handleSelect = (item) => {
-    // Return friendly name (e.g. "Chandpur" or "চাঁদপুর")
     onSelectArea(item.nameBn, { lat: item.lat, lng: item.lng });
     setSearchQuery('');
   };
@@ -79,17 +90,20 @@ export default function AreaSelectorModal({
           style={styles.sheetWrap}
         >
           <View style={styles.sheetContainer}>
-            <View style={styles.handleBar} />
+            {/* Swipe / Drag Handle Bar */}
+            <View style={styles.swipeHeaderArea} {...panResponder.panHandlers}>
+              <View style={styles.handleBar} />
 
-            {/* Modal Header */}
-            <View style={styles.header}>
-              <View>
-                <Text style={styles.title}>আপনার এলাকা নির্বাচন করুন</Text>
-                <Text style={styles.subtitle}>নিকটতম সেরা মিস্ত্রি পেতে জেলা বা উপজেলা বেছে নিন</Text>
+              {/* Modal Header */}
+              <View style={styles.header}>
+                <View>
+                  <Text style={styles.title}>আপনার এলাকা নির্বাচন করুন</Text>
+                  <Text style={styles.subtitle}>নিকটতম সেরা মিস্ত্রি পেতে জেলা বা উপজেলা বেছে নিন</Text>
+                </View>
+                <TouchableOpacity onPress={handleClose} style={styles.closeBtn} activeOpacity={0.7}>
+                  <AppIcon name="close" size={20} color="#64748b" />
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity onPress={handleClose} style={styles.closeBtn} activeOpacity={0.7}>
-                <AppIcon name="close" size={20} color="#64748b" />
-              </TouchableOpacity>
             </View>
 
             {/* Live Search Input Bar */}
@@ -111,76 +125,54 @@ export default function AreaSelectorModal({
               )}
             </View>
 
-            {/* Quick Filter Category Chips with Horizontal Scroll so nothing is cut off */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterTabsScroll}
-              style={styles.filterTabsScrollWrap}
-            >
-              <TouchableOpacity
-                style={[styles.filterTab, activeFilterTab === 'all' && styles.filterTabActive]}
-                onPress={() => setActiveFilterTab('all')}
-                activeOpacity={0.8}
+            {/* Quick Filter Category Chips */}
+            <View style={styles.filterTabsContainer}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterTabsScroll}
               >
-                <Text style={[styles.filterTabText, activeFilterTab === 'all' && styles.filterTabTextActive]}>
-                  সব এলাকা ({ALL_LOCATIONS_LIST.length})
-                </Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterTab, activeFilterTab === 'all' && styles.filterTabActive]}
+                  onPress={() => setActiveFilterTab('all')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.filterTabText, activeFilterTab === 'all' && styles.filterTabTextActive]}>
+                    সব এলাকা ({ALL_LOCATIONS_LIST.length})
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.filterTab, activeFilterTab === 'district' && styles.filterTabActive]}
-                onPress={() => setActiveFilterTab('district')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterTabText, activeFilterTab === 'district' && styles.filterTabTextActive]}>
-                  সকল ৬৪ জেলা
-                </Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterTab, activeFilterTab === 'district' && styles.filterTabActive]}
+                  onPress={() => setActiveFilterTab('district')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.filterTabText, activeFilterTab === 'district' && styles.filterTabTextActive]}>
+                    সকল ৬৪ জেলা
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.filterTab, activeFilterTab === 'upazila' && styles.filterTabActive]}
-                onPress={() => setActiveFilterTab('upazila')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterTabText, activeFilterTab === 'upazila' && styles.filterTabTextActive]}>
-                  উপজেলা/থানা
-                </Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterTab, activeFilterTab === 'upazila' && styles.filterTabActive]}
+                  onPress={() => setActiveFilterTab('upazila')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.filterTabText, activeFilterTab === 'upazila' && styles.filterTabTextActive]}>
+                    উপজেলা/থানা
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.filterTab, activeFilterTab === 'dhaka' && styles.filterTabActive]}
-                onPress={() => setActiveFilterTab('dhaka')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterTabText, activeFilterTab === 'dhaka' && styles.filterTabTextActive]}>
-                  ঢাকা সিটি
-                </Text>
-              </TouchableOpacity>
-            </ScrollView>
-
-            {/* GPS Location Button */}
-            <TouchableOpacity
-              style={styles.gpsButton}
-              onPress={onUseGPS}
-              disabled={isDetectingGPS}
-              activeOpacity={0.85}
-            >
-              <View style={styles.gpsIconBox}>
-                <AppIcon
-                  name={isDetectingGPS ? 'reload' : 'navigate'}
-                  size={18}
-                  color="#ffffff"
-                />
-              </View>
-              <View style={styles.gpsTextContainer}>
-                <Text style={styles.gpsTitle}>
-                  {isDetectingGPS ? 'GPS লোকেশন খোঁজা হচ্ছে...' : 'বর্তমান GPS লোকেশন ব্যবহার করুন'}
-                </Text>
-                <Text style={styles.gpsSubtitle}>আপনার বর্তমান অবস্থান থেকে নিকটতম মিস্ত্রি খুঁজুন</Text>
-              </View>
-              <AppIcon name="chevron-forward" size={16} color={THEME.primary} />
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.filterTab, activeFilterTab === 'dhaka' && styles.filterTabActive]}
+                  onPress={() => setActiveFilterTab('dhaka')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.filterTabText, activeFilterTab === 'dhaka' && styles.filterTabTextActive]}>
+                    ঢাকা সিটি
+                  </Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
 
             {/* Fast Virtualized Locations List */}
             <FlatList
@@ -192,64 +184,69 @@ export default function AreaSelectorModal({
               maxToRenderPerBatch={10}
               windowSize={5}
               removeClippedSubviews={Platform.OS === 'android'}
+              onScrollEndDrag={(e) => {
+                if (e.nativeEvent.contentOffset.y < -50) {
+                  handleClose();
+                }
+              }}
               contentContainerStyle={{ paddingBottom: 30 }}
-            ListEmptyComponent={() => (
-              <View style={styles.emptyWrap}>
-                <AppIcon name="location-outline" size={32} color="#cbd5e1" />
-                <Text style={styles.emptyTitle}>কোনো এলাকা পাওয়া যায়নি</Text>
-                <Text style={styles.emptySubtitle}>বানান চেক করে পুনরায় সার্চ করুন</Text>
-              </View>
-            )}
-            renderItem={({ item }) => {
-              const cleanSelected = (selectedArea || '').toLowerCase().trim();
-              const isSelected =
-                cleanSelected === item.nameBn.toLowerCase() ||
-                cleanSelected === item.nameEn.toLowerCase() ||
-                cleanSelected === item.id.toLowerCase() ||
-                item.nameBn.toLowerCase().includes(cleanSelected);
+              ListEmptyComponent={() => (
+                <View style={styles.emptyWrap}>
+                  <AppIcon name="location-outline" size={32} color="#cbd5e1" />
+                  <Text style={styles.emptyTitle}>কোনো এলাকা পাওয়া যায়নি</Text>
+                  <Text style={styles.emptySubtitle}>বানান চেক করে পুনরায় সার্চ করুন</Text>
+                </View>
+              )}
+              renderItem={({ item }) => {
+                const cleanSelected = (selectedArea || '').toLowerCase().trim();
+                const isSelected =
+                  cleanSelected === item.nameBn.toLowerCase() ||
+                  cleanSelected === item.nameEn.toLowerCase() ||
+                  cleanSelected === item.id.toLowerCase() ||
+                  item.nameBn.toLowerCase().includes(cleanSelected);
 
-              return (
-                <TouchableOpacity
-                  style={[styles.areaItem, isSelected && styles.selectedAreaItem]}
-                  onPress={() => handleSelect(item)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.areaLeft}>
-                    <View style={[styles.locationIconWrap, isSelected && styles.locationIconWrapActive]}>
-                      <AppIcon
-                        name={item.type === 'district' ? 'business' : 'location'}
-                        size={16}
-                        color={isSelected ? '#ffffff' : '#64748b'}
-                      />
+                return (
+                  <TouchableOpacity
+                    style={[styles.areaItem, isSelected && styles.selectedAreaItem]}
+                    onPress={() => handleSelect(item)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.areaLeft}>
+                      <View style={[styles.locationIconWrap, isSelected && styles.locationIconWrapActive]}>
+                        <AppIcon
+                          name={item.type === 'district' ? 'business' : 'location'}
+                          size={16}
+                          color={isSelected ? '#ffffff' : '#64748b'}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.areaName, isSelected && styles.selectedAreaName]}>
+                          {item.nameBn}
+                        </Text>
+                        <Text style={styles.areaEnglish}>
+                          {item.nameEn} • {item.division} বিভাগ
+                        </Text>
+                      </View>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.areaName, isSelected && styles.selectedAreaName]}>
-                        {item.nameBn}
-                      </Text>
-                      <Text style={styles.areaEnglish}>
-                        {item.nameEn} • {item.division} বিভাগ
-                      </Text>
-                    </View>
-                  </View>
 
-                  <View style={styles.areaRight}>
-                    <View style={[styles.typeBadge, item.type === 'district' ? styles.districtBadge : styles.upazilaBadge]}>
-                      <Text style={[styles.typeBadgeText, item.type === 'district' ? styles.districtBadgeText : styles.upazilaBadgeText]}>
-                        {item.type === 'district' ? 'জেলা' : item.type === 'upazila' ? 'উপজেলা' : 'এলাকা'}
-                      </Text>
+                    <View style={styles.areaRight}>
+                      <View style={[styles.typeBadge, item.type === 'district' ? styles.districtBadge : styles.upazilaBadge]}>
+                        <Text style={[styles.typeBadgeText, item.type === 'district' ? styles.districtBadgeText : styles.upazilaBadgeText]}>
+                          {item.type === 'district' ? 'জেলা' : item.type === 'upazila' ? 'উপজেলা' : 'এলাকা'}
+                        </Text>
+                      </View>
+                      {isSelected && (
+                        <AppIcon name="checkmark-circle" size={18} color={THEME.primary} style={{ marginLeft: 6 }} />
+                      )}
                     </View>
-                    {isSelected && (
-                      <AppIcon name="checkmark-circle" size={18} color={THEME.primary} style={{ marginLeft: 6 }} />
-                    )}
-                  </View>
-                </TouchableOpacity>
-              );
-            }}
-          />
-        </View>
-      </KeyboardAvoidingView>
-    </View>
-  </Modal>
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
   );
 }
 
@@ -271,8 +268,12 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 8,
     minHeight: '65%',
+  },
+  swipeHeaderArea: {
+    paddingTop: 4,
+    paddingBottom: 4,
   },
   handleBar: {
     width: 44,
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#cbd5e1',
     borderRadius: 3,
     alignSelf: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   header: {
     flexDirection: 'row',
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
     height: 46,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    marginBottom: 10,
+    marginBottom: 12,
     gap: 8,
   },
   searchInput: {
@@ -321,65 +322,39 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     paddingVertical: 0,
   },
-  filterTabsScrollWrap: {
-    flexGrow: 0,
-    marginBottom: 12,
+  filterTabsContainer: {
+    height: 42,
+    marginBottom: 14,
   },
   filterTabsScroll: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     paddingRight: 20,
-    paddingVertical: 2,
+    height: 42,
   },
   filterTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
+    paddingHorizontal: 14,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#f1f5f9',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
   filterTabActive: {
     backgroundColor: THEME.primary,
+    borderColor: THEME.primary,
   },
   filterTabText: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#475569',
     fontWeight: '600',
   },
   filterTabTextActive: {
     color: '#ffffff',
     fontWeight: '700',
-  },
-  gpsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ecfdf5',
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#a7f3d0',
-  },
-  gpsIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: THEME.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
-  gpsTextContainer: {
-    flex: 1,
-  },
-  gpsTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#065f46',
-  },
-  gpsSubtitle: {
-    fontSize: 11,
-    color: '#047857',
-    marginTop: 1,
   },
   areaItem: {
     flexDirection: 'row',

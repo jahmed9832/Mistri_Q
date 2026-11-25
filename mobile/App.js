@@ -18,7 +18,6 @@ import ForgotPasswordModal from './src/screens/ForgotPasswordModal';
 import AuthGateScreen from './src/screens/AuthGateScreen';
 
 import {
-  getCurrentCoordinates,
   getPersistedArea,
   savePersistedArea,
   getCoordinatesForArea,
@@ -114,36 +113,12 @@ function MainAppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Auto request location silently on launch ONLY if no saved area exists
-  useEffect(() => {
-    async function checkLocationOnStart() {
-      const savedArea = await getPersistedArea();
-      if (!savedArea || !savedArea.name) {
-        handleDetectGPS();
-      }
-    }
-    checkLocationOnStart();
-  }, []);
-
   // Register push notifications when user logs in or launches app
   useEffect(() => {
     if (user) {
       registerForPushNotificationsAsync().catch(() => {});
     }
   }, [user]);
-
-  const handleDetectGPS = async () => {
-    setIsDetectingLocation(true);
-    const result = await getCurrentCoordinates();
-    setIsDetectingLocation(false);
-
-    if (result.hasPermission && result.coords) {
-      setUserCoords(result.coords);
-      const addr = result.address || 'জিপিএস লোকেশন';
-      setCurrentArea(addr);
-      await savePersistedArea(addr, result.coords);
-    }
-  };
 
   const handleSelectArea = (area, coords) => {
     setShowAreaModal(false);
@@ -153,11 +128,6 @@ function MainAppContent() {
       setUserCoords(targetCoords);
     }
     savePersistedArea(area, targetCoords).catch(() => {});
-  };
-
-  const handleSelectGPSFromModal = async () => {
-    setShowAreaModal(false);
-    await handleDetectGPS();
   };
 
   // 1. Full-screen Launch Splash Branding
@@ -238,9 +208,7 @@ function MainAppContent() {
       <Header
         currentArea={currentArea}
         user={user}
-        isDetectingLocation={isDetectingLocation}
         onSelectArea={() => setShowAreaModal(true)}
-        onRefreshLocation={handleDetectGPS}
         onOpenLogin={() => setShowLogin(true)}
         onOpenBookings={() => setActiveTab('bookings')}
       />
@@ -272,8 +240,6 @@ function MainAppContent() {
               setSelectedMistri(mistri);
             }}
             onSelectAreaModal={() => setShowAreaModal(true)}
-            onUseGPS={handleDetectGPS}
-            isDetectingGPS={isDetectingLocation}
           />
         )}
 
@@ -309,14 +275,12 @@ function MainAppContent() {
         isMistri={isMistri}
       />
 
-      {/* Area & GPS Selector Modal */}
+      {/* Area Selector Modal */}
       <AreaSelectorModal
         visible={showAreaModal}
         selectedArea={currentArea}
         onClose={() => setShowAreaModal(false)}
         onSelectArea={handleSelectArea}
-        onUseGPS={handleSelectGPSFromModal}
-        isDetectingGPS={isDetectingLocation}
       />
 
       {/* Mistri Detail & Booking Modal */}

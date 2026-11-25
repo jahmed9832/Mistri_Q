@@ -84,8 +84,6 @@ export default function HomeScreen({
   onOpenMistriDetail,
   onOpenBooking,
   onSelectAreaModal,
-  onUseGPS,
-  isDetectingGPS,
 }) {
   const { width } = useWindowDimensions();
 
@@ -229,27 +227,14 @@ export default function HomeScreen({
     ]);
   };
 
-  // Sync search input whenever navbar location changes (e.g. user selects Chandpur)
+  // Sync search input whenever navbar location changes (e.g. user selects Chandpur or Savar)
   useEffect(() => {
     if (currentArea) {
-      if (currentArea === 'জিপিএস লোকেশন') {
-        if (userCoords) {
-          setLocationInput('📍 বর্তমান জিপিএস লোকেশন');
-        }
-      } else {
-        setLocationInput(currentArea);
-        // Automatically search mistris in selected area
-        executeSearch(null, false, null, currentArea);
-      }
+      setLocationInput(currentArea);
+      // Automatically search mistris in selected area
+      executeSearch(null, false, null, currentArea);
     }
   }, [currentArea]);
-
-  // When GPS coordinates change, set friendly indicator
-  useEffect(() => {
-    if (userCoords && (!locationInput || locationInput === 'ঢাকা' || locationInput === 'All')) {
-      setLocationInput('📍 বর্তমান জিপিএস লোকেশন');
-    }
-  }, [userCoords]);
 
   // Results state
   const [hasSearched, setHasSearched] = useState(false);
@@ -278,14 +263,9 @@ export default function HomeScreen({
         params.append('category', catToUse);
       }
 
-      const areaQuery = (areaOverride !== null ? areaOverride : locationInput).trim();
-      const isGpsActive =
-        Boolean(userCoords) &&
-        (areaQuery.includes('GPS') ||
-          areaQuery.includes('জিপিএস') ||
-          areaQuery.includes('বর্তমান'));
+      const areaQuery = (areaOverride !== null ? areaOverride : locationInput || currentArea || 'ঢাকা').trim();
 
-      if (areaQuery && !isGpsActive) {
+      if (areaQuery && areaQuery !== 'All') {
         params.append('area', areaQuery);
       }
 
@@ -293,25 +273,11 @@ export default function HomeScreen({
         params.append('date', scheduledDate.trim());
       }
 
-      // Geo coordinates for nearest calculation
-      // If a specific area is searched (e.g. Chandpur), prioritize that area's coordinates as origin
-      let lat = null;
-      let lng = null;
-
-      if (areaQuery && !isGpsActive) {
-        const areaCoords = getCoordinatesForArea(areaQuery);
-        if (areaCoords) {
-          lat = areaCoords.lat;
-          lng = areaCoords.lng;
-        }
-      } else if (isGpsActive && userCoords?.lat && userCoords?.lng) {
-        lat = userCoords.lat;
-        lng = userCoords.lng;
-      }
-
-      if (lat && lng) {
-        params.append('userLat', lat);
-        params.append('userLng', lng);
+      // Geo coordinates for nearest calculation from the selected area
+      const areaCoords = (areaQuery === currentArea && userCoords) ? userCoords : getCoordinatesForArea(areaQuery);
+      if (areaCoords?.lat && areaCoords?.lng) {
+        params.append('userLat', areaCoords.lat);
+        params.append('userLng', areaCoords.lng);
       }
 
       params.append('sort', sortToUse);
@@ -413,35 +379,24 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            {/* Area Input with GPS */}
+            {/* Area Selector */}
             <Text style={[styles.inputMiniLabel, { marginTop: 10 }]}>কাজের এলাকা বা জেলা</Text>
-            <View style={styles.searchLocationRow}>
+            <TouchableOpacity
+              style={styles.searchLocationRow}
+              onPress={onSelectAreaModal}
+              activeOpacity={0.75}
+            >
               <View style={styles.locationIconWrap}>
                 <AppIcon name="location" size={16} color={THEME.primary} />
               </View>
-              <TextInput
-                style={styles.searchLocationInput}
-                placeholder="যেমন: মিরপুর, ঢাকা বা আপনার এলাকা..."
-                placeholderTextColor="#94a3b8"
-                value={availArea}
-                onChangeText={setAvailArea}
-              />
-              <TouchableOpacity
-                onPress={onUseGPS}
-                style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
-                disabled={isDetectingGPS}
-                activeOpacity={0.75}
-              >
-                <AppIcon
-                  name="navigate"
-                  size={12}
-                  color={userCoords ? '#ffffff' : THEME.primary}
-                />
-                <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
-                  {isDetectingGPS ? '...' : userCoords ? 'GPS সেট' : 'জিপিএস'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+              <Text style={styles.searchLocationDisplayText} numberOfLines={1}>
+                {availArea || currentArea || 'ঢাকা'}
+              </Text>
+              <View style={styles.changeAreaPill}>
+                <Text style={styles.changeAreaText}>বাছাই</Text>
+                <AppIcon name="chevron-down" size={11} color={THEME.primary} />
+              </View>
+            </TouchableOpacity>
 
             {/* Shift Chips */}
             <Text style={[styles.inputMiniLabel, { marginTop: 10 }]}>শিফট নির্বাচন</Text>
@@ -527,34 +482,26 @@ export default function HomeScreen({
                 </View>
               </TouchableOpacity>
 
-              {/* Row 2: Location Input with Full Width & Dedicated GPS Action Pill */}
-              <View style={styles.searchLocationRow}>
+              {/* Row 2: Location Selector Pill */}
+              <TouchableOpacity
+                style={styles.searchLocationRow}
+                onPress={onSelectAreaModal}
+                activeOpacity={0.75}
+              >
                 <View style={styles.locationIconWrap}>
                   <AppIcon name="location" size={16} color={THEME.primary} />
                 </View>
-                <TextInput
-                  style={styles.searchLocationInput}
-                  placeholder="সার্ভিসের এলাকা বা জেলা (যেমন: মিরপুর, ঢাকা)..."
-                  placeholderTextColor="#94a3b8"
-                  value={locationInput}
-                  onChangeText={setLocationInput}
-                />
-                <TouchableOpacity
-                  onPress={onUseGPS}
-                  style={[styles.gpsActionBtn, userCoords && styles.gpsActionBtnActive]}
-                  disabled={isDetectingGPS}
-                  activeOpacity={0.75}
-                >
-                  <AppIcon
-                    name="navigate"
-                    size={12}
-                    color={userCoords ? '#ffffff' : THEME.primary}
-                  />
-                  <Text style={[styles.gpsActionText, userCoords && styles.gpsActionTextActive]}>
-                    {isDetectingGPS ? '...' : userCoords ? 'GPS সক্রিয়' : 'জিপিএস'}
+                <View style={styles.catTextWrap}>
+                  <Text style={styles.catSmallLabel}>কাজের এলাকা বা জেলা</Text>
+                  <Text style={styles.searchLocationDisplayText} numberOfLines={1}>
+                    {locationInput || currentArea || 'ঢাকা'}
                   </Text>
-                </TouchableOpacity>
-              </View>
+                </View>
+                <View style={styles.changeCategoryBadge}>
+                  <Text style={styles.changeCategoryText}>পরিবর্তন</Text>
+                  <AppIcon name="chevron-down" size={11} color={THEME.primary} />
+                </View>
+              </TouchableOpacity>
 
               {/* Row 3: Frictionless Booking Timing (Urgent vs Optional Calendar) */}
               <View style={styles.timingChipsRow}>
@@ -1234,6 +1181,11 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     padding: 0,
     margin: 0,
+  },
+  searchLocationDisplayText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0f172a',
   },
   gpsActionBtn: {
     flexDirection: 'row',
