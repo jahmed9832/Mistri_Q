@@ -36,24 +36,24 @@ export default function Header({
             <AppIcon name="chevron-down" size={10} color="#94a3b8" />
           </TouchableOpacity>
 
-          {/* Quick Notification Settings Bell */}
-          <TouchableOpacity
-            style={styles.bellBtn}
-            onPress={onPressNotifications}
-            activeOpacity={0.75}
-          >
-            <AppIcon
-              name={notificationsEnabled ? 'bell' : 'notifications-off-outline'}
-              size={16}
-              color={notificationsEnabled ? '#ffffff' : '#94a3b8'}
-            />
-            {notificationsEnabled ? (
-              <View style={styles.bellBadge} />
-            ) : null}
-          </TouchableOpacity>
-
-          {/* If Guest: Login Button */}
-          {!user && (
+          {/* Quick Notification Settings Bell (Shown when logged in) */}
+          {user ? (
+            <TouchableOpacity
+              style={styles.bellBtn}
+              onPress={onPressNotifications}
+              activeOpacity={0.75}
+            >
+              <AppIcon
+                name={notificationsEnabled ? 'bell' : 'notifications-off-outline'}
+                size={16}
+                color={notificationsEnabled ? '#ffffff' : '#94a3b8'}
+              />
+              {notificationsEnabled ? (
+                <View style={styles.bellBadge} />
+              ) : null}
+            </TouchableOpacity>
+          ) : (
+            /* If Guest / Visitor: Show Login Button */
             <TouchableOpacity
               style={styles.loginPill}
               onPress={onOpenLogin}
@@ -93,25 +93,25 @@ const styles = StyleSheet.create({
   rightGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   locationPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5.5,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
-    gap: 4,
-    maxWidth: 125,
+    gap: 3,
+    maxWidth: 110,
   },
   locationPillText: {
     fontSize: 11.5,
     fontWeight: '700',
     color: '#ffffff',
-    maxWidth: 78,
+    maxWidth: 68,
   },
   bellBtn: {
     width: 34,

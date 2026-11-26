@@ -259,6 +259,56 @@ export function resolveCoordinates(queryStr) {
   return null;
 }
 
+export function buildAreaRegex(areaInput) {
+  if (!areaInput || areaInput === 'All' || areaInput === 'সকল এলাকা') return null;
+  const clean = areaInput.trim();
+  const lower = clean.toLowerCase();
+
+  const synonyms = new Set([clean, lower]);
+
+  // Direct lookup in BANGLADESH_LOCATIONS
+  if (BANGLADESH_LOCATIONS[lower]) {
+    const loc = BANGLADESH_LOCATIONS[lower];
+    if (loc.en) {
+      synonyms.add(loc.en);
+      synonyms.add(loc.en.toLowerCase());
+    }
+    if (loc.bn) synonyms.add(loc.bn);
+  }
+
+  // Iterate all entries in BANGLADESH_LOCATIONS for substring/alias matches
+  for (const [key, loc] of Object.entries(BANGLADESH_LOCATIONS)) {
+    if (lower === key || lower.includes(key) || key.includes(lower)) {
+      if (loc.en) {
+        synonyms.add(loc.en);
+        synonyms.add(loc.en.toLowerCase());
+      }
+      if (loc.bn) synonyms.add(loc.bn);
+    }
+  }
+
+  // Check sub-tokens
+  const tokens = clean.split(/[\s,–—\(\)\/]+/).filter(Boolean);
+  for (const t of tokens) {
+    const tLower = t.toLowerCase();
+    if (BANGLADESH_LOCATIONS[tLower]) {
+      const loc = BANGLADESH_LOCATIONS[tLower];
+      if (loc.en) {
+        synonyms.add(loc.en);
+        synonyms.add(loc.en.toLowerCase());
+      }
+      if (loc.bn) synonyms.add(loc.bn);
+    }
+  }
+
+  const escaped = Array.from(synonyms)
+    .filter((s) => s && s.length >= 2)
+    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+  if (!escaped.length) return new RegExp(clean, 'i');
+  return new RegExp(escaped.join('|'), 'i');
+}
+
 function getMistriLocationCoordinates(m) {
   // If the profile already has verified GPS coordinates, use them directly
   if (
@@ -818,8 +868,11 @@ router.get('/jobs/available', optionalAuth, async (req, res) => {
       scheduledDate: { $gte: todayStr },
     };
 
-    if (area && area !== 'All') {
-      query.location = new RegExp(area.trim(), 'i');
+    if (area && area !== 'All' && area !== 'সকল এলাকা') {
+      const areaRegex = buildAreaRegex(area);
+      if (areaRegex) {
+        query.location = areaRegex;
+      }
     }
 
     if (category && category !== 'All') {
@@ -1034,8 +1087,11 @@ router.get('/availability-posts', optionalAuth, async (req, res) => {
       date: { $gte: todayStr },
     };
 
-    if (area && area !== 'All') {
-      query.area = new RegExp(area.trim(), 'i');
+    if (area && area !== 'All' && area !== 'সকল এলাকা') {
+      const areaRegex = buildAreaRegex(area);
+      if (areaRegex) {
+        query.area = areaRegex;
+      }
     }
     if (date && date >= todayStr) {
       query.date = date.trim();
