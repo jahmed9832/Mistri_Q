@@ -7,7 +7,6 @@ import {
   StatusBar,
   ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
 import MistriQMark from '../components/MistriQMark';
 import { THEME } from '../config';
@@ -18,7 +17,7 @@ export default function AuthGateScreen({
   onExploreGuest,
 }) {
   return (
-    <SafeAreaView style={styles.safeContainer} edges={['top', 'bottom', 'left', 'right']}>
+    <View style={styles.safeContainer}>
       <StatusBar barStyle="dark-content" backgroundColor="#F4F7F6" />
 
       <ScrollView
@@ -94,7 +93,7 @@ export default function AuthGateScreen({
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

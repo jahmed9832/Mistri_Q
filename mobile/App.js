@@ -16,7 +16,7 @@ import {
   BackHandler,
   ToastAndroid,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
 import BottomTabBar from './src/components/BottomTabBar';
@@ -627,9 +627,11 @@ function MainAppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainAppContent />
-    </AuthProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <MainAppContent />
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 
