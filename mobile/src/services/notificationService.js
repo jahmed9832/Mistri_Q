@@ -21,6 +21,59 @@ try {
   // Silent fallback
 }
 
+// Ensure high-priority Android notification channels exist (Heads-up popups + lockscreen display)
+export async function setupNotificationChannelsAsync() {
+  if (Platform.OS === 'android') {
+    try {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Mistri_Q সাধারণ নোটিফিকেশন',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#10B981',
+        enableLights: true,
+        enableVibrate: true,
+        showBadge: true,
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        sound: 'default',
+      });
+
+      await Notifications.setNotificationChannelAsync('mistriq-bookings', {
+        name: 'Mistri_Q বুকিং ও কাজের আপডেট',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#10B981',
+        enableLights: true,
+        enableVibrate: true,
+        showBadge: true,
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        sound: 'default',
+      });
+    } catch (channelErr) {
+      console.log('Error creating notification channel:', channelErr?.message);
+    }
+  }
+}
+
+// Trigger high-priority heads-up notification locally on the device (pops up on lock screen and banner)
+export async function triggerLocalNotificationAsync(title, body, data = {}) {
+  try {
+    await setupNotificationChannelsAsync();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        data,
+        sound: 'default',
+        priority: Notifications.AndroidNotificationPriority.MAX,
+        color: '#10B981',
+      },
+      trigger: null, // immediate
+    });
+  } catch (err) {
+    console.log('Error triggering local notification:', err?.message);
+  }
+}
+
 export async function getNotificationSettings() {
   try {
     const val = await AsyncStorage.getItem(STORAGE_KEY_NOTIF_ENABLED);
@@ -78,19 +131,8 @@ export async function registerForPushNotificationsAsync() {
       return null;
     }
 
-    // 2. Android Notification Channel for Standalone / Dev builds
-    if (Platform.OS === 'android') {
-      try {
-        await Notifications.setNotificationChannelAsync('mistriq-bookings', {
-          name: 'Mistri_Q Bookings & Alerts',
-          importance: Notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#10B981',
-        });
-      } catch (channelErr) {
-        // Safe fallback
-      }
-    }
+    // 2. Android Notification Channels
+    await setupNotificationChannelsAsync();
 
     if (!Device.isDevice) {
       console.log('[Push Notification]: Push notifications require a physical device');
@@ -110,8 +152,10 @@ export async function registerForPushNotificationsAsync() {
       return null;
     }
 
-    // 3. Get Expo push token
-    const tokenData = await Notifications.getExpoPushTokenAsync();
+    // 3. Get Expo push token with EAS Project ID
+    const projectId =
+      Constants?.expoConfig?.extra?.eas?.projectId || 'd8fc8090-18e8-4f2c-9779-983df65c9439';
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     token = tokenData?.data;
     console.log('[Mistri_Q Expo Push Token]:', token);
 

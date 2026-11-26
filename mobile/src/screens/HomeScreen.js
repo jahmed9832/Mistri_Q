@@ -976,8 +976,14 @@ export default function HomeScreen({
         transparent
         animationType="slide"
         onRequestClose={() => setShowFilterModal(false)}
+        statusBarTranslucent
       >
-        <View style={styles.filterModalRoot}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+        >
+          <View style={styles.filterModalRoot}>
           <TouchableOpacity
             style={styles.filterBackdrop}
             activeOpacity={1}
@@ -1115,7 +1121,10 @@ export default function HomeScreen({
                 style={styles.filterApplyBtn}
                 onPress={() => {
                   setShowFilterModal(false);
-                  executeSearch();
+                  // Just save active filter state without triggering full results unless a search query was already active
+                  if (hasSearched && (searchText.trim() || (selectedCategory && selectedCategory !== 'All'))) {
+                    executeSearch();
+                  }
                 }}
                 activeOpacity={0.85}
               >
@@ -1124,6 +1133,7 @@ export default function HomeScreen({
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <View style={{ height: 30 }} />

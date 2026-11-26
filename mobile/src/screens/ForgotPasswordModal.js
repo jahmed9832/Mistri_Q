@@ -164,10 +164,17 @@ export default function ForgotPasswordModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={handleResetModal}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={handleResetModal}
+      statusBarTranslucent
+    >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.sheet}>
           <View style={styles.handle} />

@@ -1,5 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, StatusBar, Alert, Image, Text, ActivityIndicator, Animated, TouchableOpacity, Modal, Linking, Switch } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  StatusBar,
+  Alert,
+  Image,
+  Text,
+  ActivityIndicator,
+  Animated,
+  TouchableOpacity,
+  Modal,
+  Linking,
+  Switch,
+  Platform,
+  BackHandler,
+  ToastAndroid,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
@@ -159,12 +175,59 @@ function MainAppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Register push notifications when user logs in or launches app
+  // Register push notifications & setup Android notification channels on app startup
   useEffect(() => {
-    if (user) {
-      registerForPushNotificationsAsync().catch(() => {});
-    }
+    registerForPushNotificationsAsync().catch(() => {});
   }, [user]);
+
+  // Android Hardware Back Button Handling:
+  // - Double-tap within 2s on Home tab exits app
+  // - On other tabs, navigates back to Home tab
+  // - Closes any open modal first
+  const lastBackPressRef = useRef(0);
+  useEffect(() => {
+    const onBackPress = () => {
+      // 1. Close any open modal
+      if (showAreaModal) { setShowAreaModal(false); return true; }
+      if (selectedMistri) { setSelectedMistri(null); setOpenInBookingMode(false); return true; }
+      if (showLogin) { setShowLogin(false); return true; }
+      if (showRegister) { setShowRegister(false); return true; }
+      if (showForgotPassword) { setShowForgotPassword(false); return true; }
+      if (showNotifSettingsModal) { setShowNotifSettingsModal(false); return true; }
+      if (showNotifPromptModal) { setShowNotifPromptModal(false); return true; }
+
+      // 2. If on another tab, navigate back to home tab
+      if (activeTab !== 'home') {
+        setActiveTab('home');
+        return true;
+      }
+
+      // 3. If on home tab: double-click to exit
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        BackHandler.exitApp();
+        return true;
+      }
+
+      lastBackPressRef.current = now;
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('অ্যাপ থেকে বের হতে আবার ব্যাক প্রেস করুন', ToastAndroid.SHORT);
+      }
+      return true;
+    };
+
+    const backSub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => backSub.remove();
+  }, [
+    activeTab,
+    showAreaModal,
+    selectedMistri,
+    showLogin,
+    showRegister,
+    showForgotPassword,
+    showNotifSettingsModal,
+    showNotifPromptModal,
+  ]);
 
   const handleSelectArea = (area, coords) => {
     setShowAreaModal(false);
