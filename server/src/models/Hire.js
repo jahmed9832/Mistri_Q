@@ -151,4 +151,14 @@ const hireSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+hireSchema.index({ customer: 1, status: 1, createdAt: -1 });
+hireSchema.index({ mistri: 1, status: 1, createdAt: -1 });
+hireSchema.index({ 'assignedMistris.mistri': 1, status: 1 });
+hireSchema.index({ 'applicants.user': 1 });
+hireSchema.index({ 'applicants.mistri': 1 });
+hireSchema.index({ status: 1, isTeamRequest: 1, scheduledDate: 1 });
+hireSchema.index({ status: 1, scheduledDate: 1 });
+hireSchema.index({ location: 1, status: 1 });
+hireSchema.index({ createdAt: -1 });
+
 export const Hire = mongoose.model('Hire', hireSchema);

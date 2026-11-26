@@ -143,4 +143,12 @@ const mistriProfileSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+mistriProfileSchema.index({ isAvailable: 1, category: 1, 'location.area': 1, rating: -1 });
+mistriProfileSchema.index({ category: 1, rating: -1 });
+mistriProfileSchema.index({ 'location.area': 1, isAvailable: 1 });
+mistriProfileSchema.index({ dailyRate: 1 });
+mistriProfileSchema.index({ user: 1 });
+mistriProfileSchema.index({ phone: 1 });
+mistriProfileSchema.index({ isSordar: 1, isAvailable: 1 });
+
 export const MistriProfile = mongoose.model('MistriProfile', mistriProfileSchema);

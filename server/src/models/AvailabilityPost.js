@@ -65,7 +65,10 @@ const availabilityPostSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Index for fast search and rating sorting
+// Indexes for ultra-fast search and filtering
 availabilityPostSchema.index({ status: 1, rating: -1, date: 1 });
+availabilityPostSchema.index({ area: 1, status: 1, date: 1 });
+availabilityPostSchema.index({ user: 1, status: 1, createdAt: -1 });
+availabilityPostSchema.index({ mistri: 1, date: 1 });
 
 export const AvailabilityPost = mongoose.model('AvailabilityPost', availabilityPostSchema);

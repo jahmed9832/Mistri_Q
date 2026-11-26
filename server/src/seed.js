@@ -218,7 +218,7 @@ const sampleMistris = [
   {
     name: 'মোবারক সর্দার (Mobarak Sordar - এরিয়া এজেন্ট)',
     email: 'mobarak.sordar@mistriq.com',
-    phone: '+8801733445566',
+    phone: '+8801733445567',
     category: 'Raj Mistri',
     dailyRate: 1000,
     hourlyRate: 180,

@@ -19,8 +19,10 @@ export function AuthProvider({ children }) {
           setToken(session.token);
           setUser(session.user);
           setMistriProfile(session.mistriProfile);
+          // Unlock app UI immediately using locally cached credentials (instant cold start)
+          setLoading(false);
 
-          // Verify & refresh profile with backend
+          // Verify & refresh profile with backend silently in background
           try {
             const data = await apiRequest('/api/auth/me', {
               headers: { Authorization: `Bearer ${session.token}` },
@@ -33,6 +35,7 @@ export function AuthProvider({ children }) {
           } catch (e) {
             console.log('Session refresh error (token may have expired):', e.message);
           }
+          return;
         }
       } catch (err) {
         console.error('Failed to load session:', err);

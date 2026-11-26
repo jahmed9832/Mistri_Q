@@ -9,8 +9,12 @@ const STORAGE_KEYS = {
 };
 
 let currentBaseUrl = DEFAULT_API_URL;
+let isBaseUrlLoaded = false;
+let cachedToken = null;
+let isTokenLoaded = false;
 
 export async function getBaseUrl() {
+  if (isBaseUrlLoaded && currentBaseUrl) return currentBaseUrl;
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEYS.API_URL);
     if (stored) {
@@ -21,35 +25,45 @@ export async function getBaseUrl() {
   } catch (e) {
     currentBaseUrl = DEFAULT_API_URL;
   }
+  isBaseUrlLoaded = true;
   return currentBaseUrl;
 }
 
 export async function setBaseUrl(url) {
   currentBaseUrl = (url || DEFAULT_API_URL).replace(/\/$/, '');
+  isBaseUrlLoaded = true;
   await AsyncStorage.setItem(STORAGE_KEYS.API_URL, currentBaseUrl);
   return currentBaseUrl;
 }
 
 export async function resetToProductionUrl() {
   currentBaseUrl = PRODUCTION_API_URL;
+  isBaseUrlLoaded = true;
   await AsyncStorage.setItem(STORAGE_KEYS.API_URL, PRODUCTION_API_URL);
   return currentBaseUrl;
 }
 
 export async function getToken() {
+  if (isTokenLoaded) return cachedToken;
   try {
-    return await AsyncStorage.getItem(STORAGE_KEYS.TOKEN);
+    cachedToken = await AsyncStorage.getItem(STORAGE_KEYS.TOKEN);
+    isTokenLoaded = true;
+    return cachedToken;
   } catch (e) {
     return null;
   }
 }
 
 export async function setAuthSession(token, user, mistriProfile = null) {
+  cachedToken = token;
+  isTokenLoaded = true;
   await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, token);
   await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ user, mistriProfile }));
 }
 
 export async function clearAuthSession() {
+  cachedToken = null;
+  isTokenLoaded = true;
   await AsyncStorage.removeItem(STORAGE_KEYS.TOKEN);
   await AsyncStorage.removeItem(STORAGE_KEYS.USER);
   try {

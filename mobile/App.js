@@ -151,16 +151,16 @@ function MainAppContent() {
   };
 
   useEffect(() => {
-    // Show splash branding with official logo for 1.8 seconds on launch
+    // Show splash branding with official logo for 650ms on launch
     const timer = setTimeout(() => {
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 350,
+        duration: 250,
         useNativeDriver: true,
       }).start(() => {
         setIsSplashScreen(false);
       });
-    }, 1800);
+    }, 650);
     return () => clearTimeout(timer);
   }, []);
 
@@ -276,9 +276,9 @@ function MainAppContent() {
         onPressNotifications={() => setShowNotifSettingsModal(true)}
       />
 
-      {/* Screen Views */}
+      {/* Screen Views - Keep screens mounted with display toggling for instant 0ms tab switching */}
       <View style={styles.screenContainer}>
-        {activeTab === 'home' && (
+        <View style={[styles.tabContent, activeTab === 'home' ? styles.tabActive : styles.tabHidden]}>
           <HomeScreen
             user={user}
             currentArea={currentArea}
@@ -305,9 +305,9 @@ function MainAppContent() {
             onSelectAreaModal={() => setShowAreaModal(true)}
             onOpenJobBoard={() => setActiveTab('jobs')}
           />
-        )}
+        </View>
 
-        {activeTab === 'jobs' && (
+        <View style={[styles.tabContent, activeTab === 'jobs' ? styles.tabActive : styles.tabHidden]}>
           <JobBoardScreen
             currentUser={user}
             currentArea={currentArea}
@@ -329,16 +329,16 @@ function MainAppContent() {
             }}
             onRequireLogin={() => setShowLogin(true)}
           />
-        )}
+        </View>
 
-        {activeTab === 'bookings' && (
+        <View style={[styles.tabContent, activeTab === 'bookings' ? styles.tabActive : styles.tabHidden]}>
           <MyBookingsScreen
             currentUser={user}
             onRequireLogin={() => setShowLogin(true)}
           />
-        )}
+        </View>
 
-        {activeTab === 'profile' && (
+        <View style={[styles.tabContent, activeTab === 'profile' ? styles.tabActive : styles.tabHidden]}>
           <ProfileScreen
             onRequireLogin={() => setShowLogin(true)}
             onLogoutSuccess={() => {
@@ -348,7 +348,7 @@ function MainAppContent() {
               setActiveTab('home');
             }}
           />
-        )}
+        </View>
       </View>
 
       {/* Bottom Tab Bar */}
@@ -622,6 +622,15 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
     backgroundColor: '#F4F7F6',
+  },
+  tabContent: {
+    flex: 1,
+  },
+  tabActive: {
+    display: 'flex',
+  },
+  tabHidden: {
+    display: 'none',
   },
   splashContainer: {
     flex: 1,
