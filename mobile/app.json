@@ -36,6 +36,12 @@
           "color": "#10B981"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d8fc8090-18e8-4f2c-9779-983df65c9439"
+      }
+    },
+    "owner": "jahmed123"
   }
 }
