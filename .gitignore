@@ -39,6 +39,13 @@ Thumbs.db
 .tempmediaStorage/
 .cache/
 
+# Android & iOS Build Artifacts
+*.apk
+*.aab
+mobile/dist/
+android/
+ios/
+
 # Agent tools & skills
 .agents/
 .claude/
