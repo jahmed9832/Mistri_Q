@@ -81,6 +81,13 @@ const mistriProfileSchema = new mongoose.Schema(
       type: String,
       default: 'Experienced mistri committed to high quality work.',
     },
+    bookedDates: [
+      {
+        date: { type: String, required: true },
+        hire: { type: mongoose.Schema.Types.ObjectId, ref: 'Hire' },
+        status: { type: String, default: 'booked' },
+      },
+    ],
     rating: {
       type: Number,
       default: 4.8,

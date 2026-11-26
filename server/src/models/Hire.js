@@ -73,6 +73,33 @@ const hireSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    durationDays: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    endDate: {
+      type: String,
+    },
+    selectedDates: {
+      type: [String],
+      default: [],
+    },
+    confirmedWorkersCount: {
+      type: Number,
+      default: 0,
+    },
+    assignedMistris: [
+      {
+        mistri: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'MistriProfile',
+        },
+        name: { type: String, default: '' },
+        phone: { type: String, default: '' },
+        assignedAt: { type: Date, default: Date.now },
+      },
+    ],
     status: {
       type: String,
       enum: ['waiting', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled', 'contacted', 'not_approved', 'expired'],

@@ -55,7 +55,11 @@ router.get('/hires', async (req, res) => {
       await Hire.updateMany(
         {
           status: 'waiting',
-          scheduledDate: { $lt: todayStr },
+          $or: [
+            { endDate: { $lt: todayStr } },
+            { endDate: { $exists: false }, scheduledDate: { $lt: todayStr } },
+            { scheduledDate: { $lt: todayStr } },
+          ],
         },
         {
           status: 'not_approved',
@@ -81,33 +85,110 @@ router.get('/hires', async (req, res) => {
 router.patch('/hires/:id/status', async (req, res) => {
   try {
     const { status, adminNotes, assignedMistriId } = req.body;
-    const updateData = {};
-    if (status) updateData.status = status;
-    if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
-
-    if (status === 'confirmed') {
-      updateData.actionTaken = 'Confirmed by Admin Call';
-    } else if (status === 'rejected') {
-      updateData.actionTaken = 'Rejected by Admin (Client may try another)';
+    const hire = await Hire.findById(req.params.id);
+    if (!hire) {
+      return res.status(404).json({ message: 'Hire record not found.' });
     }
+
+    if (adminNotes !== undefined) hire.adminNotes = adminNotes;
+
+    const datesToBook = hire.selectedDates && hire.selectedDates.length > 0
+      ? hire.selectedDates
+      : [hire.scheduledDate];
 
     if (assignedMistriId) {
       const mistri = await MistriProfile.findById(assignedMistriId);
       if (mistri) {
-        updateData.mistri = mistri._id;
-        updateData.mistriName = mistri.name;
-        updateData.mistriPhone = mistri.phone;
+        if (hire.isTeamRequest) {
+          if (!hire.assignedMistris) hire.assignedMistris = [];
+          const already = hire.assignedMistris.some(
+            (am) => am.mistri && am.mistri.toString() === mistri._id.toString()
+          );
+          if (!already) {
+            hire.assignedMistris.push({
+              mistri: mistri._id,
+              name: mistri.name,
+              phone: mistri.phone,
+              assignedAt: new Date(),
+            });
+          }
+          hire.confirmedWorkersCount = hire.assignedMistris.length;
+          hire.mistri = hire.assignedMistris[0].mistri;
+          hire.mistriName = `${hire.assignedMistris[0].name} (টিম লিডার) + ${hire.assignedMistris.length - 1} জন`;
+          hire.mistriPhone = hire.assignedMistris[0].phone;
+
+          if (hire.confirmedWorkersCount >= (hire.requestedTeamSize || 1)) {
+            hire.status = 'confirmed';
+            hire.actionTaken = `সম্পূর্ণ টিম নিশ্চিত (${hire.confirmedWorkersCount}/${hire.requestedTeamSize || 1} জন)`;
+          } else {
+            hire.status = status === 'confirmed' && hire.confirmedWorkersCount >= hire.requestedTeamSize ? 'confirmed' : 'waiting';
+            hire.actionTaken = `${hire.confirmedWorkersCount}/${hire.requestedTeamSize || 1} জন কারিগর নিশ্চিত করা হয়েছে`;
+          }
+        } else {
+          hire.mistri = mistri._id;
+          hire.mistriName = mistri.name;
+          hire.mistriPhone = mistri.phone;
+          hire.confirmedWorkersCount = 1;
+          hire.assignedMistris = [{
+            mistri: mistri._id,
+            name: mistri.name,
+            phone: mistri.phone,
+            assignedAt: new Date(),
+          }];
+          hire.status = status || 'confirmed';
+          hire.actionTaken = 'Confirmed by Admin Call';
+        }
+
+        // Lock Mistri Schedule for all booking dates
+        try {
+          if (!mistri.bookedDates) mistri.bookedDates = [];
+          for (const d of datesToBook) {
+            if (!mistri.bookedDates.some((b) => b.date === d)) {
+              mistri.bookedDates.push({ date: d, hire: hire._id, status: 'booked' });
+            }
+          }
+          await mistri.save();
+
+          await AvailabilityPost.updateMany(
+            { mistri: mistri._id, date: { $in: datesToBook }, status: 'active' },
+            { status: 'booked' }
+          );
+        } catch (lockErr) {
+          console.error('[Lock Mistri Schedule Error]:', lockErr.message);
+        }
+      }
+    } else {
+      if (status) hire.status = status;
+      if (status === 'confirmed') {
+        hire.actionTaken = 'Confirmed by Admin Call';
+        if (hire.mistri) {
+          try {
+            const m = await MistriProfile.findById(hire.mistri);
+            if (m) {
+              if (!m.bookedDates) m.bookedDates = [];
+              for (const d of datesToBook) {
+                if (!m.bookedDates.some((b) => b.date === d)) {
+                  m.bookedDates.push({ date: d, hire: hire._id, status: 'booked' });
+                }
+              }
+              await m.save();
+            }
+            await AvailabilityPost.updateMany(
+              { mistri: hire.mistri, date: { $in: datesToBook }, status: 'active' },
+              { status: 'booked' }
+            );
+          } catch (mErr) {
+            console.error('[Admin direct confirm lock error]:', mErr.message);
+          }
+        }
+      } else if (status === 'rejected') {
+        hire.actionTaken = 'Rejected by Admin (Client may try another)';
+      } else if (status === 'not_approved') {
+        hire.actionTaken = 'Not Approved by Admin';
       }
     }
 
-    const hire = await Hire.findByIdAndUpdate(
-      req.params.id,
-      updateData,
-      { new: true }
-    );
-    if (!hire) {
-      return res.status(404).json({ message: 'Hire record not found.' });
-    }
+    await hire.save();
 
     // Trigger Free Push Notifications (Supports Offline Queue via Expo / FCM)
     try {
@@ -118,16 +199,21 @@ router.patch('/hires/:id/status', async (req, res) => {
           let notifTitle = 'Mistri_Q: বুকিং আপডেট';
           let notifBody = 'আপনার বুকিংয়ের বর্তমান স্ট্যাটাস পরিবর্তন হয়েছে।';
 
-          if (status === 'confirmed') {
+          if (hire.status === 'confirmed') {
             notifTitle = 'Mistri_Q: আপনার বুকিংটি নিশ্চিত করা হয়েছে! ✅';
-            notifBody = `অ্যাডমিন মধ্যস্থতায় বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'কারিগর'} আপনার সাথে যোগাযোগ করবেন।`;
-          } else if (status === 'in_progress') {
+            notifBody = hire.isTeamRequest
+              ? `আপনার টিমের ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত হয়েছে।`
+              : `অ্যাডমিন মধ্যস্থতায় বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'কারিগর'} আপনার সাথে যোগাযোগ করবেন।`;
+          } else if (hire.status === 'waiting' && hire.confirmedWorkersCount > 0) {
+            notifTitle = 'Mistri_Q: টিম সদস্য নিশ্চিত 👥';
+            notifBody = `আপনার দলগত কাজের জন্য ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত করা হয়েছে।`;
+          } else if (hire.status === 'in_progress') {
             notifTitle = 'Mistri_Q: কাজ চলমান 🔨';
             notifBody = 'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান অবস্থায় রয়েছে।';
-          } else if (status === 'completed') {
+          } else if (hire.status === 'completed') {
             notifTitle = 'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉';
             notifBody = 'আপনার সার্ভিসটি সম্পন্ন হয়েছে। ধন্যবাদ Mistri_Q ব্যবহার করার জন্য!';
-          } else if (status === 'rejected') {
+          } else if (hire.status === 'rejected' || hire.status === 'not_approved') {
             notifTitle = 'Mistri_Q: বুকিং আপডেট';
             notifBody = 'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি নিশ্চিত করা সম্ভব হয়নি।';
           }
@@ -136,27 +222,13 @@ router.patch('/hires/:id/status', async (req, res) => {
             to: customerUser.pushToken,
             title: notifTitle,
             body: notifBody,
-            data: { hireId: String(hire._id), status },
+            data: { hireId: String(hire._id), status: hire.status },
           });
         }
       }
 
-      // 2. Notify Mistri (when confirmed) & Auto-dismiss availability post for same date
-      if (status === 'confirmed' && hire.mistri) {
-        // Auto-dismiss any availability post for this mistri on this same scheduled date to prevent scheduling conflicts!
-        try {
-          await AvailabilityPost.updateMany(
-            {
-              mistri: hire.mistri,
-              date: hire.scheduledDate,
-              status: 'active',
-            },
-            { status: 'booked' }
-          );
-        } catch (postErr) {
-          console.error('[Availability Post Auto-dismiss Error]:', postErr.message);
-        }
-
+      // 2. Notify Mistri (when confirmed)
+      if (hire.status === 'confirmed' && hire.mistri) {
         const mistriProfile = await MistriProfile.findById(hire.mistri);
         if (mistriProfile && mistriProfile.user) {
           const mistriUser = await User.findById(mistriProfile.user);
@@ -164,8 +236,8 @@ router.patch('/hires/:id/status', async (req, res) => {
             sendPushNotification({
               to: mistriUser.pushToken,
               title: 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨',
-              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, শিফট: ${hire.scheduledShift || 'Full Day'}।`,
-              data: { hireId: String(hire._id), status },
+              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, তারিখ: ${hire.scheduledDate} (${hire.durationDays || 1} দিন)।`,
+              data: { hireId: String(hire._id), status: hire.status },
             });
           }
         }

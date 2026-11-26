@@ -853,7 +853,11 @@ router.get('/jobs/available', optionalAuth, async (req, res) => {
     await Hire.updateMany(
       {
         status: 'waiting',
-        scheduledDate: { $lt: todayStr },
+        $or: [
+          { endDate: { $lt: todayStr } },
+          { endDate: { $exists: false }, scheduledDate: { $lt: todayStr } },
+          { scheduledDate: { $lt: todayStr } },
+        ],
       },
       {
         status: 'not_approved',
@@ -865,7 +869,11 @@ router.get('/jobs/available', optionalAuth, async (req, res) => {
 
     const query = {
       status: 'waiting',
-      scheduledDate: { $gte: todayStr },
+      $or: [
+        { endDate: { $gte: todayStr } },
+        { endDate: { $exists: false }, scheduledDate: { $gte: todayStr } },
+        { scheduledDate: { $gte: todayStr } },
+      ],
     };
 
     if (area && area !== 'All' && area !== 'সকল এলাকা') {
@@ -907,12 +915,17 @@ router.get('/jobs/available', optionalAuth, async (req, res) => {
         category: h.category,
         location: h.location,
         scheduledDate: h.scheduledDate,
+        endDate: h.endDate || h.scheduledDate,
+        selectedDates: h.selectedDates || [h.scheduledDate],
+        durationDays: h.durationDays || 1,
         scheduledShift: h.scheduledShift,
         agreedRate: h.agreedRate,
         workDescription: h.workDescription,
         isUrgent: Boolean(h.isUrgent),
         isTeamRequest: Boolean(h.isTeamRequest),
         requestedTeamSize: h.requestedTeamSize || 1,
+        confirmedWorkersCount: h.confirmedWorkersCount || 0,
+        assignedMistris: (h.assignedMistris || []).map((am) => ({ name: am.name, mistri: am.mistri })),
         status: h.status,
         isDirectBooking,
         mistriName: h.mistriName,
@@ -1083,7 +1096,7 @@ router.get('/availability-posts', optionalAuth, async (req, res) => {
 
     const { area, date, category } = req.query;
     const query = {
-      status: 'active',
+      status: { $in: ['active', 'booked'] },
       date: { $gte: todayStr },
     };
 
@@ -1106,24 +1119,45 @@ router.get('/availability-posts', optionalAuth, async (req, res) => {
       .sort({ rating: -1, reviewsCount: -1, createdAt: -1 })
       .lean();
 
-    // Conflict Check: Filter out mistris who already have an active booking on that date
+    // Check confirmed / active bookings for those dates
     const mistriIds = posts.map((p) => p.mistri?._id || p.mistri).filter(Boolean);
     const activeHires = await Hire.find({
-      mistri: { $in: mistriIds },
-      status: { $in: ['waiting', 'pending', 'confirmed', 'in_progress'] },
-    }).select('mistri scheduledDate').lean();
+      $or: [
+        { mistri: { $in: mistriIds } },
+        { 'assignedMistris.mistri': { $in: mistriIds } },
+      ],
+      status: { $in: ['confirmed', 'in_progress', 'waiting'] },
+    }).select('mistri assignedMistris scheduledDate endDate selectedDates').lean();
 
-    const activeSet = new Set(
-      activeHires.map((h) => `${String(h.mistri)}_${h.scheduledDate}`)
-    );
-
-    // Filter out posts that already have an active booking on that date
-    const availablePosts = posts.filter((p) => {
-      const mistriId = String(p.mistri?._id || p.mistri);
-      return !activeSet.has(`${mistriId}_${p.date}`);
+    const bookedSet = new Set();
+    activeHires.forEach((h) => {
+      const dates = (h.selectedDates && h.selectedDates.length > 0) ? h.selectedDates : [h.scheduledDate];
+      const mIds = [];
+      if (h.mistri) mIds.push(String(h.mistri));
+      if (h.assignedMistris) {
+        h.assignedMistris.forEach((am) => {
+          if (am.mistri) mIds.push(String(am.mistri));
+        });
+      }
+      mIds.forEach((mId) => {
+        dates.forEach((d) => bookedSet.add(`${mId}_${d}`));
+      });
     });
 
-    res.json(availablePosts);
+    // Mark booked vs active
+    const processedPosts = posts.map((p) => {
+      const mistriId = String(p.mistri?._id || p.mistri);
+      const isBooked = p.status === 'booked' || bookedSet.has(`${mistriId}_${p.date}`) ||
+        Boolean(p.mistri?.bookedDates?.some((b) => b.date === p.date));
+
+      return {
+        ...p,
+        status: isBooked ? 'booked' : 'active',
+        isBooked,
+      };
+    });
+
+    res.json(processedPosts);
   } catch (error) {
     console.error('Fetch availability posts error:', error);
     res.status(500).json({ message: 'পোস্ট তালিকা লোড করতে সমস্যা হয়েছে।' });

@@ -671,8 +671,20 @@ export default function AdminDashboard({ onClose, user }) {
                           </span>
                         )}
                         {h.isTeamRequest && (
-                          <span className="badge" style={{ background: '#EDE9FE', color: '#7C3AED', fontWeight: 600 }}>
-                            👥 দল/টিম ({h.requestedTeamSize || 5} জন)
+                          <span
+                            className="badge"
+                            style={{
+                              background: (h.confirmedWorkersCount || 0) >= (h.requestedTeamSize || 5) ? '#DCFCE7' : '#EDE9FE',
+                              color: (h.confirmedWorkersCount || 0) >= (h.requestedTeamSize || 5) ? '#166534' : '#7C3AED',
+                              fontWeight: 700,
+                            }}
+                          >
+                            👥 দল/টিম: {h.confirmedWorkersCount || 0} / {h.requestedTeamSize || 5} জন নিশ্চিত
+                          </span>
+                        )}
+                        {h.durationDays > 1 && (
+                          <span className="badge" style={{ background: '#E0F2FE', color: '#0369A1', fontWeight: 600 }}>
+                            📅 {h.durationDays} দিনের কাজ
                           </span>
                         )}
                       </div>
@@ -710,11 +722,28 @@ export default function AdminDashboard({ onClose, user }) {
                       </div>
                       <div className="detail-item">
                         <Calendar size={13} />
-                        <span>তারিখ: {h.scheduledDate} ({h.scheduledShift})</span>
+                        <span>
+                          তারিখ: {h.scheduledDate}
+                          {h.durationDays > 1 ? ` থেকে ${h.endDate || h.scheduledDate} (${h.durationDays} দিন)` : ''} ({h.scheduledShift})
+                        </span>
                       </div>
                       <div className="detail-item full-desc">
                         <span>বিবরণ: {h.workDescription}</span>
                       </div>
+                      {h.assignedMistris && h.assignedMistris.length > 0 && (
+                        <div style={{ width: '100%', marginTop: '8px', padding: '6px 10px', background: '#F0FDF4', borderRadius: '6px', border: '1px solid #BBF7D0' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 700, color: '#166534' }}>
+                            ✅ ইতিমধ্যে নিশ্চিত কারিগর ({h.assignedMistris.length} জন):
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+                            {h.assignedMistris.map((am, i) => (
+                              <span key={i} style={{ fontSize: '11px', background: '#FFFFFF', padding: '2px 8px', borderRadius: '4px', border: '1px solid #86EFAC', color: '#15803D' }}>
+                                {am.name} {am.phone ? `(📞 ${am.phone})` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* APPLICANT MISTRIS (Requirement 7) */}
@@ -737,7 +766,7 @@ export default function AdminDashboard({ onClose, user }) {
                                 className="btn btn-primary btn-xs"
                                 onClick={() => handleAssignApplicant(h._id, a)}
                               >
-                                এনাকে কনফার্ম করুন
+                                {h.isTeamRequest ? `টিমে যুক্ত করুন (${h.confirmedWorkersCount || 0}/${h.requestedTeamSize || 1})` : 'এনাকে কনফার্ম করুন'}
                               </button>
                             </div>
                           ))}

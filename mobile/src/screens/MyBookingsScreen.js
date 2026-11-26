@@ -141,11 +141,19 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
     );
   }
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status, item) => {
     switch (status) {
       case 'confirmed':
         return { label: 'নিশ্চিত', bg: '#ecfdf5', text: '#059669', icon: 'checkmark-circle' };
       case 'waiting':
+        if (item?.isTeamRequest && (item?.confirmedWorkersCount || 0) > 0) {
+          return {
+            label: `অপেক্ষমান (${toBengaliNumber(item.confirmedWorkersCount)}/${toBengaliNumber(item.requestedTeamSize || 5)} নিশ্চিত)`,
+            bg: '#fef3c7',
+            text: '#b45309',
+            icon: 'people',
+          };
+        }
         return { label: 'অপেক্ষমান (অ্যাডমিন)', bg: '#fff7ed', text: '#c2410c', icon: 'time' };
       case 'in_progress':
         return { label: 'চলমান', bg: '#eff6ff', text: '#2563eb', icon: 'construct' };
@@ -198,7 +206,7 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
             />
           }
           renderItem={({ item }) => {
-            const badge = getStatusBadge(item.status);
+            const badge = getStatusBadge(item.status, item);
             const targetName = isWorker
               ? item.customerName || 'সম্মানিত গ্রাহক'
               : item.mistriName || 'খোলা আবেদন (Waiting List)';
@@ -227,6 +235,26 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   </View>
                 </View>
 
+                {/* Team Request Progress Badge */}
+                {item.isTeamRequest && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#DCFCE7' : '#EFF6FF', borderRadius: 6, borderWidth: 1, borderColor: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#BBF7D0' : '#BFDBFE' }}>
+                    <AppIcon name="people" size={13} color={(item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#166534' : '#1D4ED8'} />
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#166534' : '#1D4ED8' }}>
+                      টিম নিশ্চিতকরণ: {toBengaliNumber(item.confirmedWorkersCount || 0)} / {toBengaliNumber(item.requestedTeamSize || 5)} জন কারিগর নিশ্চিত
+                    </Text>
+                  </View>
+                )}
+
+                {/* Multi-day Duration Badge */}
+                {item.durationDays > 1 && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#F0F9FF', borderRadius: 6, borderWidth: 1, borderColor: '#BAE6FD' }}>
+                    <AppIcon name="calendar" size={12} color="#0369A1" />
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#0369A1' }}>
+                      মেয়াদ: {toBengaliNumber(item.scheduledDate)} থেকে {toBengaliNumber(item.endDate || item.scheduledDate)} (মোট {toBengaliNumber(item.durationDays)} দিন)
+                    </Text>
+                  </View>
+                )}
+
                 {/* 2. Flat 2x2 Details Grid with Hairline Dividers */}
                 <View style={styles.hairlineDivider} />
                 <View style={styles.detailsGridBox}>
@@ -237,7 +265,10 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.gridLabel}>কাজের তারিখ</Text>
-                        <Text style={styles.gridValue} numberOfLines={1}>{toBengaliNumber(item.scheduledDate) || 'আজকেই'}</Text>
+                        <Text style={styles.gridValue} numberOfLines={1}>
+                          {toBengaliNumber(item.scheduledDate) || 'আজকেই'}
+                          {item.durationDays > 1 ? ` (${toBengaliNumber(item.durationDays)} দিন)` : ''}
+                        </Text>
                       </View>
                     </View>
 

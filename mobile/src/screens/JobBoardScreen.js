@@ -50,6 +50,7 @@ export default function JobBoardScreen({
   const [postCategory, setPostCategory] = useState('Raj Mistri');
   const [postLocation, setPostLocation] = useState('');
   const [postDate, setPostDate] = useState(new Date().toISOString().split('T')[0]);
+  const [postDurationDays, setPostDurationDays] = useState('1');
   const [postShift, setPostShift] = useState('Full Day (8 AM - 5 PM)');
   const [postRate, setPostRate] = useState('800');
   const [postDesc, setPostDesc] = useState('');
@@ -57,6 +58,24 @@ export default function JobBoardScreen({
   const [postIsTeamRequest, setPostIsTeamRequest] = useState(false);
   const [postTeamSize, setPostTeamSize] = useState('5');
   const [posting, setPosting] = useState(false);
+
+  const getOffsetDateStr = (offsetDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().split('T')[0];
+  };
+
+  const getComputedEndDate = (startStr, durationStr) => {
+    try {
+      const s = new Date(startStr);
+      if (isNaN(s.getTime())) return startStr;
+      const days = Math.max(1, parseInt(durationStr, 10) || 1);
+      s.setDate(s.getDate() + days - 1);
+      return s.toISOString().split('T')[0];
+    } catch {
+      return startStr;
+    }
+  };
 
   // Mistri Post Availability State
   const [showAvailModal, setShowAvailModal] = useState(false);
@@ -174,6 +193,7 @@ export default function JobBoardScreen({
     }
 
     const loc = postLocation.trim() || (selectedArea !== 'All' ? selectedArea : 'মিরপুর, ঢাকা');
+    const computedEndDate = getComputedEndDate(postDate, postDurationDays);
 
     try {
       setPosting(true);
@@ -183,12 +203,14 @@ export default function JobBoardScreen({
           category: postCategory,
           location: loc,
           scheduledDate: postDate,
+          durationDays: Math.max(1, parseInt(postDurationDays, 10) || 1),
+          endDate: computedEndDate,
           scheduledShift: postShift,
           agreedRate: Number(postRate) || 800,
           workDescription: postDesc.trim(),
           isUrgent: postIsUrgent,
           isTeamRequest: postIsTeamRequest,
-          requestedTeamSize: Number(postTeamSize) || 1,
+          requestedTeamSize: Number(postTeamSize) || (postIsTeamRequest ? 5 : 1),
         }),
       });
 
@@ -479,41 +501,48 @@ export default function JobBoardScreen({
                       </TouchableOpacity>
                     ) : null}
 
-                    <TouchableOpacity
-                      style={styles.bookWorkerBtn}
-                      onPress={() => {
-                        const mistriObj = {
-                          ...(item.mistri && typeof item.mistri === 'object' ? item.mistri : {}),
-                          _id: (item.mistri && typeof item.mistri === 'object' ? item.mistri._id : item.mistri) || item._id,
-                          name: (item.mistri && typeof item.mistri === 'object' && item.mistri.name) || item.mistriName || 'দক্ষ কারিগর',
-                          category: (item.mistri && typeof item.mistri === 'object' && item.mistri.category) || item.category,
-                          dailyRate: Number(item.dailyRate || (item.mistri && item.mistri.dailyRate) || 800),
-                          hourlyRate: Number((item.mistri && item.mistri.hourlyRate) || 100),
-                          rating: Number((item.mistri && item.mistri.rating) || item.rating || 4.8),
-                          reviewCount: Number((item.mistri && item.mistri.reviewCount) || item.reviewsCount || 10),
-                          experienceYears: Number((item.mistri && item.mistri.experienceYears) || 2),
-                          location: {
-                            area: item.area || (item.mistri && item.mistri.location && item.mistri.location.area) || 'ঢাকা',
-                            city: (item.mistri && item.mistri.location && item.mistri.location.city) || item.area || 'Dhaka',
-                            address: (item.mistri && item.mistri.location && item.mistri.location.address) || `${item.area || 'ঢাকা'}, বাংলাদেশ`,
-                          },
-                          avatar: (item.mistri && item.mistri.avatar) || null,
-                          bio: item.note || (item.mistri && item.mistri.bio) || `${item.mistriName || 'দক্ষ কারিগর'} কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছেন।`,
-                          skills: (item.mistri && item.mistri.skills) || [item.category],
-                          scheduledDate: item.date,
-                          scheduledShift: item.shift,
-                        };
-                        if (onOpenBooking) {
-                          onOpenBooking(mistriObj);
-                        } else {
-                          Alert.alert('বুকিং', 'কারিগর প্রোফাইল থেকে বুক করুন।');
-                        }
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <AppIcon name="call" size={13} color="#ffffff" />
-                      <Text style={styles.bookWorkerBtnText}>সরাসরি বুক বা কল দিন</Text>
-                    </TouchableOpacity>
+                    {item.status === 'booked' || item.isBooked ? (
+                      <View style={[styles.bookWorkerBtn, { backgroundColor: '#94a3b8' }]}>
+                        <AppIcon name="lock-closed" size={13} color="#ffffff" />
+                        <Text style={styles.bookWorkerBtnText}>এই তারিখে ব্যস্ত</Text>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.bookWorkerBtn}
+                        onPress={() => {
+                          const mistriObj = {
+                            ...(item.mistri && typeof item.mistri === 'object' ? item.mistri : {}),
+                            _id: (item.mistri && typeof item.mistri === 'object' ? item.mistri._id : item.mistri) || item._id,
+                            name: (item.mistri && typeof item.mistri === 'object' && item.mistri.name) || item.mistriName || 'দক্ষ কারিগর',
+                            category: (item.mistri && typeof item.mistri === 'object' && item.mistri.category) || item.category,
+                            dailyRate: Number(item.dailyRate || (item.mistri && item.mistri.dailyRate) || 800),
+                            hourlyRate: Number((item.mistri && item.mistri.hourlyRate) || 100),
+                            rating: Number((item.mistri && item.mistri.rating) || item.rating || 4.8),
+                            reviewCount: Number((item.mistri && item.mistri.reviewCount) || item.reviewsCount || 10),
+                            experienceYears: Number((item.mistri && item.mistri.experienceYears) || 2),
+                            location: {
+                              area: item.area || (item.mistri && item.mistri.location && item.mistri.location.area) || 'ঢাকা',
+                              city: (item.mistri && item.mistri.location && item.mistri.location.city) || item.area || 'Dhaka',
+                              address: (item.mistri && item.mistri.location && item.mistri.location.address) || `${item.area || 'ঢাকা'}, বাংলাদেশ`,
+                            },
+                            avatar: (item.mistri && item.mistri.avatar) || null,
+                            bio: item.note || (item.mistri && item.mistri.bio) || `${item.mistriName || 'দক্ষ কারিগর'} কাজের জন্য সম্পূর্ণ প্রস্তুত ও ফ্রি আছেন।`,
+                            skills: (item.mistri && item.mistri.skills) || [item.category],
+                            scheduledDate: item.date,
+                            scheduledShift: item.shift,
+                          };
+                          if (onOpenBooking) {
+                            onOpenBooking(mistriObj);
+                          } else {
+                            Alert.alert('বুকিং', 'কারিগর প্রোফাইল থেকে বুক করুন।');
+                          }
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <AppIcon name="call" size={13} color="#ffffff" />
+                        <Text style={styles.bookWorkerBtnText}>সরাসরি বুক বা কল দিন</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               </View>
@@ -568,10 +597,20 @@ export default function JobBoardScreen({
                         <Text style={styles.urgentBadgeText}>জরুরি</Text>
                       </View>
                     )}
+                    {item.durationDays > 1 && (
+                      <View style={styles.durationBadge}>
+                        <AppIcon name="calendar" size={10} color="#0369a1" />
+                        <Text style={styles.durationBadgeText}>
+                          {toBengaliNumber(item.durationDays)} দিন ({toBengaliNumber(item.scheduledDate)} - {toBengaliNumber(item.endDate || item.scheduledDate)})
+                        </Text>
+                      </View>
+                    )}
                     {item.isTeamRequest && (
-                      <View style={styles.teamBadge}>
-                        <AppIcon name="people" size={10} color="#1d4ed8" />
-                        <Text style={styles.teamBadgeText}>টিম ({toBengaliNumber(item.requestedTeamSize || 5)} জন)</Text>
+                      <View style={[styles.teamBadge, (item.confirmedWorkersCount || 0) > 0 && { backgroundColor: '#dcfce7', borderColor: '#86efac' }]}>
+                        <AppIcon name="people" size={10} color={(item.confirmedWorkersCount || 0) > 0 ? '#166534' : '#1d4ed8'} />
+                        <Text style={[styles.teamBadgeText, (item.confirmedWorkersCount || 0) > 0 && { color: '#166534' }]}>
+                          টিম: {toBengaliNumber(item.confirmedWorkersCount || 0)}/{toBengaliNumber(item.requestedTeamSize || 5)} নিশ্চিত
+                        </Text>
                       </View>
                     )}
                   </View>
@@ -813,6 +852,94 @@ export default function JobBoardScreen({
                     />
                   </View>
                 )}
+
+                {/* 1. Date Selection */}
+                <Text style={styles.inputLabel}>কাজের শুরুর তারিখ</Text>
+                <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                  {[
+                    { label: 'আজকে', val: getOffsetDateStr(0) },
+                    { label: 'কালকে', val: getOffsetDateStr(1) },
+                    { label: 'পরশু', val: getOffsetDateStr(2) },
+                  ].map((d) => {
+                    const isSel = postDate === d.val;
+                    return (
+                      <TouchableOpacity
+                        key={d.label}
+                        style={[styles.dateChip, isSel && styles.dateChipActive]}
+                        onPress={() => setPostDate(d.val)}
+                      >
+                        <Text style={[styles.dateChipText, isSel && styles.dateChipTextActive]}>
+                          {d.label} ({toBengaliNumber(d.val.slice(5))})
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  style={styles.modalInput}
+                  value={postDate}
+                  onChangeText={setPostDate}
+                  placeholder="YYYY-MM-DD (যেমন: 2026-11-27)"
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* 2. Duration (Multi-day) Selection */}
+                <Text style={styles.inputLabel}>কাজের মেয়াদ (কত দিন কাজ চলবে?)</Text>
+                <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                  {['1', '2', '3', '5', '7'].map((days) => {
+                    const isSel = String(postDurationDays) === days;
+                    return (
+                      <TouchableOpacity
+                        key={days}
+                        style={[styles.durationChip, isSel && styles.durationChipActive]}
+                        onPress={() => setPostDurationDays(days)}
+                      >
+                        <Text style={[styles.durationChipText, isSel && styles.durationChipTextActive]}>
+                          {toBengaliNumber(days)} দিন
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  style={styles.modalInput}
+                  value={String(postDurationDays)}
+                  onChangeText={(t) => setPostDurationDays(t.replace(/[^0-9]/g, ''))}
+                  keyboardType="numeric"
+                  placeholder="কাজের মেয়াদ দিন সংখ্যা লিখুন (যেমন: ৩ বা ১০ দিন)"
+                  placeholderTextColor="#94a3b8"
+                />
+
+                {/* 3. Shift Selection */}
+                <Text style={styles.inputLabel}>শিফট নির্বাচন</Text>
+                <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+                  {[
+                    'Full Day (8 AM - 5 PM)',
+                    'Morning (8 AM - 1 PM)',
+                    'Evening (2 PM - 7 PM)',
+                  ].map((s) => {
+                    const isSel = postShift === s;
+                    return (
+                      <TouchableOpacity
+                        key={s}
+                        style={[styles.shiftChip, isSel && styles.shiftChipActive]}
+                        onPress={() => setPostShift(s)}
+                      >
+                        <Text style={[styles.shiftChipText, isSel && styles.shiftChipTextActive]}>
+                          {translateShift(s)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Date & Duration Summary Box */}
+                <View style={styles.dateSummaryBox}>
+                  <AppIcon name="calendar" size={15} color="#146336" />
+                  <Text style={styles.dateSummaryText}>
+                    📅 মোট মেয়াদ: {toBengaliNumber(postDurationDays || 1)} দিন ({toBengaliNumber(postDate)} থেকে {toBengaliNumber(getComputedEndDate(postDate, postDurationDays))}) • {translateShift(postShift)}
+                  </Text>
+                </View>
 
                 {/* Work Description */}
                 <Text style={styles.inputLabel}>কাজের বিবরণ</Text>
@@ -1578,5 +1705,117 @@ const styles = StyleSheet.create({
   },
   typeChipTextActive: {
     color: '#ffffff',
+  },
+  dateChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  dateChipActive: {
+    backgroundColor: '#146336',
+    borderColor: '#146336',
+  },
+  dateChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  dateChipTextActive: {
+    color: '#ffffff',
+  },
+  durationChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  durationChipActive: {
+    backgroundColor: '#0369a1',
+    borderColor: '#0369a1',
+  },
+  durationChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  durationChipTextActive: {
+    color: '#ffffff',
+  },
+  shiftChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  shiftChipActive: {
+    backgroundColor: '#142238',
+    borderColor: '#142238',
+  },
+  shiftChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  shiftChipTextActive: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+  dateSummaryBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 12,
+  },
+  dateSummaryText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#166534',
+    lineHeight: 16,
+  },
+  durationBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#e0f2fe',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#bae6fd',
+  },
+  durationBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0369a1',
+  },
+  bookedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#fee2e2',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+  },
+  bookedBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#dc2626',
   },
 });
