@@ -103,6 +103,29 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
     );
   };
 
+  const handleDeclineBooking = (hireId) => {
+    Alert.alert(
+      'অনুরোধ প্রত্যাখ্যান নিশ্চিতকরণ',
+      'আপনি কি সত্যিই এই কাজের অনুরোধটি প্রত্যাখ্যান করতে চান? গ্রাহককে জানানো হবে এবং এটি বাতিল হবে।',
+      [
+        { text: 'না', style: 'cancel' },
+        {
+          text: 'হ্যাঁ, প্রত্যাখ্যান করুন',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await apiRequest(`/api/hires/${hireId}/decline`, { method: 'PATCH' });
+              Alert.alert('প্রত্যাখ্যান সম্পন্ন', 'কাজের অনুরোধটি প্রত্যাখ্যান করা হয়েছে।');
+              fetchHires();
+            } catch (err) {
+              Alert.alert('ব্যর্থ', err.message || 'অনুরোধ প্রত্যাখ্যান করা যায়নি।');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const handleDeleteBooking = (hireId) => {
     Alert.alert(
       'বুকিং তালিকা থেকে সরান',
@@ -487,6 +510,18 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                       activeOpacity={0.8}
                     >
                       <Text style={styles.cancelBtnText}>বাতিল করুন</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Mistri can decline waiting request before approval */}
+                  {item.status === 'waiting' && isWorker && (
+                    <TouchableOpacity
+                      style={styles.declineBtn}
+                      onPress={() => handleDeclineBooking(item._id)}
+                      activeOpacity={0.8}
+                    >
+                      <AppIcon name="close-circle-outline" size={13} color="#dc2626" />
+                      <Text style={styles.declineBtnText}>প্রত্যাখ্যান করুন</Text>
                     </TouchableOpacity>
                   )}
 
@@ -1120,5 +1155,21 @@ const styles = StyleSheet.create({
     color: '#166534',
     marginTop: 3,
     lineHeight: 16,
+  },
+  declineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+    backgroundColor: '#fef2f2',
+  },
+  declineBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#dc2626',
   },
 });

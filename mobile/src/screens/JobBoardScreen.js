@@ -34,6 +34,13 @@ export default function JobBoardScreen({
   const [activeSubTab, setActiveSubTab] = useState(isWorker ? 'jobs' : 'workers');
   const [selectedArea, setSelectedArea] = useState(currentArea || 'All');
 
+  // Enforce workers always stay on 'jobs' subtab (client jobs only)
+  useEffect(() => {
+    if (isWorker) {
+      setActiveSubTab('jobs');
+    }
+  }, [isWorker]);
+
   // Data states
   const [availableWorkers, setAvailableWorkers] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -306,7 +313,7 @@ export default function JobBoardScreen({
         </View>
         <View style={styles.bannerText}>
           <Text style={styles.bannerTitle}>
-            {isWorker ? 'কারিগর কাজের বোর্ড ও অপেক্ষমান তালিকা' : 'কাজের বোর্ড ও রিকোয়েস্ট'}
+            {isWorker ? 'গ্রাহকদের কাজের রিকোয়েস্ট ও আবেদন' : 'কাজের বোর্ড ও রিকোয়েস্ট'}
           </Text>
           <Text style={styles.bannerSubtitle}>
             {isWorker
@@ -316,42 +323,44 @@ export default function JobBoardScreen({
         </View>
       </View>
 
-      {/* Dual Segmented Sub-Tabs */}
-      <View style={styles.subTabContainer}>
-        <TouchableOpacity
-          style={[styles.subTabItem, activeSubTab === 'workers' && styles.subTabItemActive]}
-          onPress={() => setActiveSubTab('workers')}
-          activeOpacity={0.8}
-        >
-          <AppIcon
-            name="flash"
-            size={14}
-            color={activeSubTab === 'workers' ? THEME.primary : '#64748b'}
-          />
-          <Text
-            style={[styles.subTabText, activeSubTab === 'workers' && styles.subTabTextActive]}
+      {/* Dual Segmented Sub-Tabs (Shown ONLY to Customers; Workers directly see Client Jobs) */}
+      {!isWorker && (
+        <View style={styles.subTabContainer}>
+          <TouchableOpacity
+            style={[styles.subTabItem, activeSubTab === 'workers' && styles.subTabItemActive]}
+            onPress={() => setActiveSubTab('workers')}
+            activeOpacity={0.8}
           >
-            প্রস্তুত কারিগর ({toBengaliNumber(availableWorkers.length)})
-          </Text>
-        </TouchableOpacity>
+            <AppIcon
+              name="flash"
+              size={14}
+              color={activeSubTab === 'workers' ? THEME.primary : '#64748b'}
+            />
+            <Text
+              style={[styles.subTabText, activeSubTab === 'workers' && styles.subTabTextActive]}
+            >
+              প্রস্তুত কারিগর ({toBengaliNumber(availableWorkers.length)})
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.subTabItem, activeSubTab === 'jobs' && styles.subTabItemActive]}
-          onPress={() => setActiveSubTab('jobs')}
-          activeOpacity={0.8}
-        >
-          <AppIcon
-            name="briefcase-outline"
-            size={14}
-            color={activeSubTab === 'jobs' ? THEME.primary : '#64748b'}
-          />
-          <Text
-            style={[styles.subTabText, activeSubTab === 'jobs' && styles.subTabTextActive]}
+          <TouchableOpacity
+            style={[styles.subTabItem, activeSubTab === 'jobs' && styles.subTabItemActive]}
+            onPress={() => setActiveSubTab('jobs')}
+            activeOpacity={0.8}
           >
-            কাজের রিকোয়েস্ট ({toBengaliNumber(jobs.length)})
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <AppIcon
+              name="briefcase-outline"
+              size={14}
+              color={activeSubTab === 'jobs' ? THEME.primary : '#64748b'}
+            />
+            <Text
+              style={[styles.subTabText, activeSubTab === 'jobs' && styles.subTabTextActive]}
+            >
+              কাজের রিকোয়েস্ট ({toBengaliNumber(jobs.length)})
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Area Selector Banner & Quick Chips */}
       <View style={styles.filterSection}>
@@ -400,8 +409,8 @@ export default function JobBoardScreen({
           <ActivityIndicator size="large" color={THEME.primary} />
           <Text style={styles.loadingText}>তথ্য লোড করা হচ্ছে...</Text>
         </View>
-      ) : activeSubTab === 'workers' ? (
-        /* TAB 1: READY WORKERS */
+      ) : (activeSubTab === 'workers' && !isWorker) ? (
+        /* TAB 1: READY WORKERS (Shown ONLY to Customers/Guests) */
         <FlatList
           data={availableWorkers}
           keyExtractor={(item) => item._id}
@@ -574,7 +583,16 @@ export default function JobBoardScreen({
             />
           }
           ListHeaderComponent={
-            isCustomer ? (
+            isWorker ? (
+              <TouchableOpacity
+                style={styles.postActionBtn}
+                onPress={() => setShowAvailModal(true)}
+                activeOpacity={0.85}
+              >
+                <AppIcon name="add-circle" size={16} color="#ffffff" />
+                <Text style={styles.postActionBtnText}>+ কাজের প্রস্তুতি বা ফ্রি সময় পোস্ট করুন</Text>
+              </TouchableOpacity>
+            ) : isCustomer ? (
               <TouchableOpacity
                 style={styles.postActionBtn}
                 onPress={() => setShowPostModal(true)}

@@ -869,10 +869,20 @@ router.get('/jobs/available', optionalAuth, async (req, res) => {
 
     const query = {
       status: 'waiting',
-      $or: [
-        { endDate: { $gte: todayStr } },
-        { endDate: { $exists: false }, scheduledDate: { $gte: todayStr } },
-        { scheduledDate: { $gte: todayStr } },
+      $and: [
+        {
+          $or: [
+            { endDate: { $gte: todayStr } },
+            { endDate: { $exists: false }, scheduledDate: { $gte: todayStr } },
+            { scheduledDate: { $gte: todayStr } },
+          ],
+        },
+        {
+          $or: [
+            { mistri: null },
+            { isTeamRequest: true },
+          ],
+        },
       ],
     };
 

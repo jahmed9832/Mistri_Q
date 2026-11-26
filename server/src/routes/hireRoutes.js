@@ -494,6 +494,75 @@ router.patch('/:id/cancel', requireAuth, async (req, res) => {
   }
 });
 
+// PATCH /api/hires/:id/decline (Mistri declines a waiting booking before approval)
+router.patch('/:id/decline', requireAuth, async (req, res) => {
+  try {
+    const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
+    if (!mistriProfile) {
+      return res.status(403).json({ message: 'শুধুমাত্র কারিগর বুকিং অনুরোধ প্রত্যাখ্যান করতে পারেন।' });
+    }
+
+    const hire = await Hire.findById(req.params.id);
+    if (!hire) {
+      return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
+    }
+
+    const isDirect = hire.mistri && hire.mistri.toString() === mistriProfile._id.toString();
+    const isInTeam = (hire.assignedMistris || []).some(
+      (am) => am.mistri && am.mistri.toString() === mistriProfile._id.toString()
+    );
+    const isApplicant = (hire.applicants || []).some(
+      (a) => a.user && a.user.toString() === req.user._id.toString()
+    );
+
+    if (!isDirect && !isInTeam && !isApplicant) {
+      return res.status(403).json({ message: 'এই বুকিংয়ের সাথে আপনি যুক্ত নন।' });
+    }
+
+    // Only allow decline before admin approval (waiting)
+    if (hire.status !== 'waiting') {
+      return res.status(400).json({ 
+        message: 'অনুমোদন (Approved/Confirmed) হয়ে যাওয়ার পর বুকিং আর প্রত্যাখ্যান করা সম্ভব নয়।' 
+      });
+    }
+
+    hire.status = 'rejected';
+    hire.actionTaken = `কারিগর (${mistriProfile.name}) কর্তৃক কাজের অনুরোধ প্রত্যাখ্যান করা হয়েছে`;
+
+    // Remove from assigned team if applicable
+    if (hire.assignedMistris && hire.assignedMistris.length > 0) {
+      hire.assignedMistris = hire.assignedMistris.filter(
+        (am) => am.mistri && am.mistri.toString() !== mistriProfile._id.toString()
+      );
+      hire.confirmedWorkersCount = hire.assignedMistris.length;
+    }
+
+    await hire.save();
+
+    // Notify customer
+    try {
+      if (hire.customer) {
+        const customerUser = await User.findById(hire.customer);
+        if (customerUser && customerUser.pushToken) {
+          sendPushNotification({
+            to: customerUser.pushToken,
+            title: 'Mistri_Q: বুকিং আপডেট ⚠️',
+            body: `কারিগর ${mistriProfile.name} এই মুহূর্তে ব্যস্ত থাকায় অনুরোধটি গ্রহণ করতে পারেননি। অনুগ্রহ করে অন্য কারিগর বেছে নিন।`,
+            data: { hireId: String(hire._id), status: 'rejected' },
+          });
+        }
+      }
+    } catch (pushErr) {
+      // ignore
+    }
+
+    res.json({ message: 'কাজের অনুরোধটি সফলভাবে প্রত্যাখ্যান করা হয়েছে।', hire });
+  } catch (error) {
+    console.error('Decline hire error:', error);
+    res.status(500).json({ message: 'অনুরোধ প্রত্যাখ্যান করতে সমস্যা হয়েছে।' });
+  }
+});
+
 // DELETE /api/hires/:id (User removes/hides booking from their own screen - Database & Admin Portal stay 100% intact)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
