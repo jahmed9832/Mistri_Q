@@ -379,8 +379,9 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                     item.status === 'not_approved' ||
                     item.status === 'rejected' ||
                     item.status === 'expired';
-                  const isWaiting = item.status === 'waiting';
-                  const isConfirmed = item.status === 'confirmed' || item.status === 'in_progress';
+                  const isWorkerSelected = Boolean(isWorker && item.isMeSelected);
+                  const isConfirmed = item.status === 'confirmed' || item.status === 'in_progress' || isWorkerSelected;
+                  const isWaiting = item.status === 'waiting' && !isWorkerSelected;
                   const isCompleted = item.status === 'completed';
                   const isConfirmedOrBeyond = isConfirmed || isCompleted;
 
@@ -480,7 +481,9 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   <View style={styles.workerNotice}>
                     <AppIcon name="information-circle-outline" size={13} color={THEME.primaryDark} />
                     <Text style={styles.workerNoticeText} numberOfLines={2}>
-                      অ্যাডমিন প্যানেল থেকে শিডিউল কনফার্মেশন ও প্রয়োজনীয় দিকনির্দেশনা দেওয়া হবে।
+                      {item.isMeSelected
+                        ? 'আপনার বুকিং অ্যাডমিন দ্বারা নিশ্চিত করা হয়েছে। নির্দিষ্ট সময়ে গ্রাহকের সাথে যোগাযোগ রাখুন।'
+                        : 'অ্যাডমিন প্যানেল থেকে শিডিউল কনফার্মেশন ও প্রয়োজনীয় দিকনির্দেশনা দেওয়া হবে।'}
                     </Text>
                   </View>
                 )}
@@ -513,8 +516,8 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                     </TouchableOpacity>
                   )}
 
-                  {/* Mistri can decline waiting request before approval */}
-                  {item.status === 'waiting' && isWorker && (
+                  {/* Mistri can decline waiting request before approval (only if NOT already approved/selected) */}
+                  {item.status === 'waiting' && isWorker && !item.isMeSelected && (
                     <TouchableOpacity
                       style={styles.declineBtn}
                       onPress={() => handleDeclineBooking(item._id)}
