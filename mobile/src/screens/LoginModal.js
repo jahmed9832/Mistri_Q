@@ -22,6 +22,7 @@ export default function LoginModal({
   onClose,
   onOpenRegister,
   onOpenForgotPassword,
+  onLoginSuccess,
 }) {
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
@@ -39,7 +40,11 @@ export default function LoginModal({
       setLoading(true);
       await login(identifier.trim(), password);
       Alert.alert('স্বাগতম!', 'আপনার লগইন সফল হয়েছে।');
-      onClose();
+      if (onLoginSuccess) {
+        onLoginSuccess();
+      } else {
+        onClose();
+      }
     } catch (err) {
       Alert.alert('লগইন ব্যর্থ', err.message || 'ভুল মোবাইল নম্বর বা পাসওয়ার্ড।');
     } finally {

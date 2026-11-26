@@ -22,6 +22,7 @@ export default function RegisterModal({
   visible,
   onClose,
   onOpenLogin,
+  onRegisterSuccess,
 }) {
   const { register } = useAuth();
   const [role, setRole] = useState('customer'); // 'customer' | 'mistri' | 'agent'
@@ -127,7 +128,11 @@ export default function RegisterModal({
           ? 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিন আপনার NID যাচাই করে ভেরিফাইড ব্যাজ অনুমোদন করবেন।'
           : 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!'
       );
-      onClose();
+      if (onRegisterSuccess) {
+        onRegisterSuccess();
+      } else {
+        onClose();
+      }
     } catch (err) {
       Alert.alert('রেজিস্ট্রেশন ব্যর্থ', err.message || 'অ্যাকাউন্ট তৈরি করা যায়নি।');
     } finally {
@@ -398,7 +403,11 @@ export default function RegisterModal({
               <Text style={styles.footerText}>ইতিমধ্যে অ্যাকাউন্ট আছে?</Text>
               <TouchableOpacity
                 onPress={() => {
-                  onClose();
+                  if (onRegisterSuccess) {
+        onRegisterSuccess();
+      } else {
+        onClose();
+      }
                   if (onOpenLogin) onOpenLogin();
                 }}
               >

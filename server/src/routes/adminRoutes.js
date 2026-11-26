@@ -227,16 +227,25 @@ router.patch('/hires/:id/status', async (req, res) => {
         }
       }
 
-      // 2. Notify Mistri (when confirmed)
-      if (hire.status === 'confirmed' && hire.mistri) {
-        const mistriProfile = await MistriProfile.findById(hire.mistri);
+      // 2. Notify Mistri (when assigned or confirmed)
+      const targetMistriId = assignedMistriId || hire.mistri;
+      if (targetMistriId) {
+        const mistriProfile = await MistriProfile.findById(targetMistriId);
         if (mistriProfile && mistriProfile.user) {
           const mistriUser = await User.findById(mistriProfile.user);
           if (mistriUser && mistriUser.pushToken) {
+            let mTitle = 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨';
+            let mBody = `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, তারিখ: ${hire.scheduledDate} (${hire.durationDays || 1} দিন)।`;
+
+            if (hire.isTeamRequest) {
+              mTitle = 'Mistri_Q: অভিনন্দন! কাজের টিমে আপনি নির্বাচিত ✅';
+              mBody = `গ্রাহক ${hire.customerName || 'গ্রাহক'}-এর কাজের টিমে আপনাকে নির্বাচন করা হয়েছে (${hire.confirmedWorkersCount}/${hire.requestedTeamSize || 1} জন নিশ্চিত)। তারিখ: ${hire.scheduledDate}।`;
+            }
+
             sendPushNotification({
               to: mistriUser.pushToken,
-              title: 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨',
-              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, তারিখ: ${hire.scheduledDate} (${hire.durationDays || 1} দিন)।`,
+              title: mTitle,
+              body: mBody,
               data: { hireId: String(hire._id), status: hire.status },
             });
           }

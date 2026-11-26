@@ -754,22 +754,52 @@ export default function AdminDashboard({ onClose, user }) {
                           <span>আবেদনকারী কারিগরগণ ({h.applicants.length} জন):</span>
                         </div>
                         <div className="applicants-list">
-                          {h.applicants.map((a, idx) => (
-                            <div key={idx} className="applicant-item-row">
-                              <div>
-                                <span className="app-name">{a.name}</span>
-                                <a href={`tel:${a.phone}`} className="app-phone">📞 {a.phone}</a>
-                                {a.note && <p className="app-note">"{a.note}"</p>}
+                          {h.applicants.map((a, idx) => {
+                            const isAlreadyAssigned =
+                              (h.mistri && (h.mistri._id || h.mistri).toString() === (a.mistri?._id || a.mistri || '').toString()) ||
+                              (h.mistriPhone && a.phone && h.mistriPhone === a.phone) ||
+                              (h.assignedMistris && h.assignedMistris.some((am) =>
+                                (am.mistri && (am.mistri._id || am.mistri).toString() === (a.mistri?._id || a.mistri || '').toString()) ||
+                                (am.phone && a.phone && am.phone === a.phone) ||
+                                (am.name && a.name && am.name.trim() === a.name.trim())
+                              ));
+
+                            return (
+                              <div key={idx} className="applicant-item-row">
+                                <div>
+                                  <span className="app-name">{a.name}</span>
+                                  <a href={`tel:${a.phone}`} className="app-phone">📞 {a.phone}</a>
+                                  {a.note && <p className="app-note">"{a.note}"</p>}
+                                </div>
+                                {isAlreadyAssigned ? (
+                                  <span
+                                    className="badge"
+                                    style={{
+                                      background: '#DCFCE7',
+                                      color: '#166534',
+                                      fontWeight: 700,
+                                      padding: '4px 8px',
+                                      borderRadius: '4px',
+                                      fontSize: '11px',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '4px',
+                                    }}
+                                  >
+                                    ✅ নির্বাচিত (Booked)
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-xs"
+                                    onClick={() => handleAssignApplicant(h._id, a)}
+                                  >
+                                    {h.isTeamRequest ? `টিমে যুক্ত করুন (${h.confirmedWorkersCount || 0}/${h.requestedTeamSize || 1})` : 'এনাকে কনফার্ম করুন'}
+                                  </button>
+                                )}
                               </div>
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-xs"
-                                onClick={() => handleAssignApplicant(h._id, a)}
-                              >
-                                {h.isTeamRequest ? `টিমে যুক্ত করুন (${h.confirmedWorkersCount || 0}/${h.requestedTeamSize || 1})` : 'এনাকে কনফার্ম করুন'}
-                              </button>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}

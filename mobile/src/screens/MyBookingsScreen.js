@@ -146,6 +146,14 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
       case 'confirmed':
         return { label: 'নিশ্চিত', bg: '#ecfdf5', text: '#059669', icon: 'checkmark-circle' };
       case 'waiting':
+        if (item?.isMeSelected) {
+          return {
+            label: `টিমে নির্বাচিত (${toBengaliNumber(item.confirmedWorkersCount || 1)}/${toBengaliNumber(item.requestedTeamSize || 1)} নিশ্চিত)`,
+            bg: '#ecfdf5',
+            text: '#15803d',
+            icon: 'checkmark-circle',
+          };
+        }
         if (item?.isTeamRequest && (item?.confirmedWorkersCount || 0) > 0) {
           return {
             label: `অপেক্ষমান (${toBengaliNumber(item.confirmedWorkersCount)}/${toBengaliNumber(item.requestedTeamSize || 5)} নিশ্চিত)`,
@@ -235,8 +243,26 @@ export default function MyBookingsScreen({ currentUser, onRequireLogin }) {
                   </View>
                 </View>
 
+                {/* Mistri Personal Team Selection Status Banner */}
+                {isWorker && item.isTeamRequest && item.isMeSelected && (
+                  <View style={styles.mistriTeamSelectedBanner}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <AppIcon name="checkmark-done-circle" size={16} color="#15803D" />
+                      <Text style={styles.mistriTeamSelectedTitle}>
+                        🎉 কাজের টিমে আপনাকে নির্বাচন করা হয়েছে!
+                      </Text>
+                    </View>
+                    <Text style={styles.mistriTeamSelectedDesc}>
+                      মোট কারিগর প্রয়োজন: {toBengaliNumber(item.requestedTeamSize || 1)} জন।
+                      {Math.max(0, (item.requestedTeamSize || 1) - (item.confirmedWorkersCount || 1)) > 0
+                        ? ` আপনাকে সহ ${toBengaliNumber(item.confirmedWorkersCount || 1)} জন নিশ্চিত, বাকি ${toBengaliNumber(Math.max(0, (item.requestedTeamSize || 1) - (item.confirmedWorkersCount || 1)))} জন চূড়ান্ত হলে কাজ শুরু হবে।`
+                        : ` সম্পূর্ণ ${toBengaliNumber(item.requestedTeamSize || 1)} জনের টিম চূড়ান্ত নিশ্চিত হয়েছে! নির্দিষ্ট তারিখে প্রস্তুত থাকুন।`}
+                    </Text>
+                  </View>
+                )}
+
                 {/* Team Request Progress Badge */}
-                {item.isTeamRequest && (
+                {item.isTeamRequest && !item.isMeSelected && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#DCFCE7' : '#EFF6FF', borderRadius: 6, borderWidth: 1, borderColor: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#BBF7D0' : '#BFDBFE' }}>
                     <AppIcon name="people" size={13} color={(item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#166534' : '#1D4ED8'} />
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: (item.confirmedWorkersCount || 0) >= (item.requestedTeamSize || 5) ? '#166534' : '#1D4ED8' }}>
@@ -1073,5 +1099,26 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#ffffff',
+  },
+  mistriTeamSelectedBanner: {
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1.5,
+    borderColor: '#86efac',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 8,
+  },
+  mistriTeamSelectedTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#15803d',
+  },
+  mistriTeamSelectedDesc: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#166534',
+    marginTop: 3,
+    lineHeight: 16,
   },
 });

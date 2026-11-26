@@ -124,6 +124,16 @@ function MainAppContent() {
     await setNotificationSettings(val);
   };
 
+  // When user logs in or switches account, always direct to 'home' tab
+  const prevUserRef = useRef(null);
+  useEffect(() => {
+    if (user && user._id !== prevUserRef.current?._id) {
+      setActiveTab('home');
+      setIsGuestMode(false);
+    }
+    prevUserRef.current = user;
+  }, [user]);
+
   // Check for app update silently on launch
   useEffect(() => {
     checkAppUpdate();
@@ -208,6 +218,11 @@ function MainAppContent() {
         <LoginModal
           visible={showLogin}
           onClose={() => setShowLogin(false)}
+          onLoginSuccess={() => {
+            setShowLogin(false);
+            setActiveTab('home');
+            setIsGuestMode(false);
+          }}
           onOpenRegister={() => {
             setShowLogin(false);
             setShowRegister(true);
@@ -222,6 +237,11 @@ function MainAppContent() {
         <RegisterModal
           visible={showRegister}
           onClose={() => setShowRegister(false)}
+          onRegisterSuccess={() => {
+            setShowRegister(false);
+            setActiveTab('home');
+            setIsGuestMode(false);
+          }}
           onOpenLogin={() => {
             setShowRegister(false);
             setShowLogin(true);
@@ -374,6 +394,11 @@ function MainAppContent() {
       <LoginModal
         visible={showLogin}
         onClose={() => setShowLogin(false)}
+        onLoginSuccess={() => {
+          setShowLogin(false);
+          setActiveTab('home');
+          setIsGuestMode(false);
+        }}
         onOpenRegister={() => {
           setShowLogin(false);
           setShowRegister(true);
@@ -388,6 +413,11 @@ function MainAppContent() {
       <RegisterModal
         visible={showRegister}
         onClose={() => setShowRegister(false)}
+        onRegisterSuccess={() => {
+          setShowRegister(false);
+          setActiveTab('home');
+          setIsGuestMode(false);
+        }}
         onOpenLogin={() => {
           setShowRegister(false);
           setShowLogin(true);

@@ -86,7 +86,13 @@ router.get('/my-hires', requireAuth, async (req, res) => {
     await autoExpirePastBookings();
 
     const isAdmin = req.user.role === 'admin';
-    let query = { hiddenByUsers: { $nin: [req.user._id] } };
+    const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
+    const ownMistriId = mistriProfile ? mistriProfile._id : null;
+
+    // Base query: NEVER show bookings hidden by this user in mobile app
+    let query = {
+      hiddenByUsers: { $nin: [req.user._id] },
+    };
 
     // 2. 1-Month retention: Mobile app users only see data from the last 30 days
     if (!isAdmin) {
@@ -101,30 +107,47 @@ router.get('/my-hires', requireAuth, async (req, res) => {
       // Area Manager / Sordar sees their team mistri bookings + direct applications + team requests
       const teamMistris = await MistriProfile.find({ agent: req.user._id }).select('_id');
       const teamMistriIds = teamMistris.map((m) => m._id);
-      const ownProfile = await MistriProfile.findOne({ user: req.user._id });
-      if (ownProfile) teamMistriIds.push(ownProfile._id);
+      if (ownMistriId) teamMistriIds.push(ownMistriId);
 
-      query.$or = [
-        { mistri: { $in: teamMistriIds } },
-        { 'applicants.user': req.user._id },
-        { isTeamRequest: true },
+      query.$and = [
+        { hiddenByUsers: { $nin: [req.user._id] } },
+        {
+          $or: [
+            { mistri: { $in: teamMistriIds } },
+            { 'assignedMistris.mistri': { $in: teamMistriIds } },
+            { 'applicants.user': req.user._id },
+            { isTeamRequest: true },
+          ],
+        },
       ];
+      delete query.hiddenByUsers;
     } else if (req.user.role === 'mistri') {
-      const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
-      query.$or = [
-        { mistri: mistriProfile ? mistriProfile._id : null },
-        { 'applicants.user': req.user._id },
+      query.$and = [
+        { hiddenByUsers: { $nin: [req.user._id] } },
+        {
+          $or: [
+            { mistri: ownMistriId },
+            { 'assignedMistris.mistri': ownMistriId },
+            { 'applicants.user': req.user._id },
+          ],
+        },
       ];
-    } else if (isAdmin) {
-      query = {};
+      delete query.hiddenByUsers;
     }
 
     const hires = await Hire.find(query).sort({ createdAt: -1 }).lean();
 
     // Strict Privacy filter: Direct phone numbers are strictly admin-only!
     const sanitized = hires.map((h) => {
+      // Check if current user (as mistri) has been confirmed/selected for this hire
+      const isMeSelected = ownMistriId && (
+        (h.mistri && h.mistri.toString() === ownMistriId.toString()) ||
+        (h.assignedMistris && h.assignedMistris.some((am) => am.mistri && am.mistri.toString() === ownMistriId.toString()))
+      );
+
       return {
         ...h,
+        isMeSelected: Boolean(isMeSelected),
         mistriPhone: isAdmin ? h.mistriPhone : null,
         customerPhone: isAdmin ? h.customerPhone : null,
         applicants: (h.applicants || []).map((a) => ({
@@ -360,17 +383,26 @@ router.patch('/:id/status', requireAuth, async (req, res) => {
         }
       }
 
-      // 2. Notify Mistri (when confirmed)
-      if (hire.status === 'confirmed' && hire.mistri) {
-        const assignedMistri = await MistriProfile.findById(hire.mistri);
+      // 2. Notify Mistri (when assigned or confirmed)
+      const targetMistriId = assignedMistriId || hire.mistri;
+      if (targetMistriId) {
+        const assignedMistri = await MistriProfile.findById(targetMistriId);
         if (assignedMistri && assignedMistri.user) {
           const mistriUser = await User.findById(assignedMistri.user);
           if (mistriUser && mistriUser.pushToken) {
+            let mTitle = 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨';
+            let mBody = `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, তারিখ: ${hire.scheduledDate} (${hire.durationDays || 1} দিন)।`;
+
+            if (hire.isTeamRequest) {
+              mTitle = 'Mistri_Q: অভিনন্দন! কাজের টিমে আপনি নির্বাচিত ✅';
+              mBody = `গ্রাহক ${hire.customerName || 'গ্রাহক'}-এর কাজের টিমে আপনাকে নির্বাচন করা হয়েছে (${hire.confirmedWorkersCount}/${hire.requestedTeamSize || 1} জন নিশ্চিত)। তারিখ: ${hire.scheduledDate}।`;
+            }
+
             sendPushNotification({
               to: mistriUser.pushToken,
-              title: 'Mistri_Q: নতুন কাজ বরাদ্দ হয়েছে! 🔨',
-              body: `আপনার জন্য একটি কাজ নিশ্চিত করা হয়েছে। এলাকা: ${hire.location || 'ঢাকা'}, তারিখ: ${hire.scheduledDate} (${hire.durationDays || 1} দিন)।`,
-              data: { hireId: String(hire._id), status: 'confirmed' },
+              title: mTitle,
+              body: mBody,
+              data: { hireId: String(hire._id), status: hire.status },
             });
           }
         }
@@ -465,31 +497,16 @@ router.patch('/:id/cancel', requireAuth, async (req, res) => {
 // DELETE /api/hires/:id (User removes/hides booking from their own screen - Database & Admin Portal stay 100% intact)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
-    const mistriProfile = await MistriProfile.findOne({ user: req.user._id });
-    const hire = await Hire.findOne({
-      _id: req.params.id,
-      $or: [
-        { customer: req.user._id },
-        { mistri: mistriProfile ? mistriProfile._id : null },
-        { 'applicants.user': req.user._id },
-      ],
-    });
-
+    const hire = await Hire.findById(req.params.id);
     if (!hire) {
       return res.status(404).json({ message: 'বুকিং রেকর্ড পাওয়া যায়নি।' });
     }
 
-    // Do NOT delete from database. Only hide from this user's view.
+    // Do NOT delete from database. Only hide from this user's view permanently.
     // Database record and Admin portal will preserve the full history permanently.
-    if (!hire.hiddenByUsers) {
-      hire.hiddenByUsers = [];
-    }
-    const userIdStr = req.user._id.toString();
-    const alreadyHidden = hire.hiddenByUsers.some((u) => u.toString() === userIdStr);
-    if (!alreadyHidden) {
-      hire.hiddenByUsers.push(req.user._id);
-      await hire.save();
-    }
+    await Hire.findByIdAndUpdate(req.params.id, {
+      $addToSet: { hiddenByUsers: req.user._id },
+    });
 
     res.json({ message: 'বুকিংটি আপনার অ্যাপ স্ক্রিন থেকে সরানো হয়েছে।' });
   } catch (error) {
