@@ -25,27 +25,30 @@ try {
 export async function setupNotificationChannelsAsync() {
   if (Platform.OS === 'android') {
     try {
+      const importanceVal = Notifications.AndroidImportance?.MAX ?? 5;
+      const visibilityVal = Notifications.AndroidNotificationVisibility?.PUBLIC ?? 1;
+
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Mistri_Q সাধারণ নোটিফিকেশন',
-        importance: Notifications.AndroidImportance.MAX,
+        importance: importanceVal,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#10B981',
         enableLights: true,
         enableVibrate: true,
         showBadge: true,
-        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        lockscreenVisibility: visibilityVal,
         sound: 'default',
       });
 
       await Notifications.setNotificationChannelAsync('mistriq-bookings', {
         name: 'Mistri_Q বুকিং ও কাজের আপডেট',
-        importance: Notifications.AndroidImportance.MAX,
+        importance: importanceVal,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#10B981',
         enableLights: true,
         enableVibrate: true,
         showBadge: true,
-        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        lockscreenVisibility: visibilityVal,
         sound: 'default',
       });
     } catch (channelErr) {
@@ -58,13 +61,14 @@ export async function setupNotificationChannelsAsync() {
 export async function triggerLocalNotificationAsync(title, body, data = {}) {
   try {
     await setupNotificationChannelsAsync();
+    const priorityVal = Notifications.AndroidNotificationPriority?.MAX ?? 'max';
     await Notifications.scheduleNotificationAsync({
       content: {
         title,
         body,
         data,
         sound: 'default',
-        priority: Notifications.AndroidNotificationPriority.MAX,
+        priority: priorityVal,
         color: '#10B981',
       },
       trigger: null, // immediate
@@ -152,19 +156,23 @@ export async function registerForPushNotificationsAsync() {
       return null;
     }
 
-    // 3. Get Expo push token with EAS Project ID
-    const projectId =
-      Constants?.expoConfig?.extra?.eas?.projectId || 'd8fc8090-18e8-4f2c-9779-983df65c9439';
-    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
-    token = tokenData?.data;
-    console.log('[Mistri_Q Expo Push Token]:', token);
+    // 3. Get Expo push token with EAS Project ID (safely isolated so FCM absence never crashes the app)
+    try {
+      const projectId =
+        Constants?.expoConfig?.extra?.eas?.projectId || 'd8fc8090-18e8-4f2c-9779-983df65c9439';
+      const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
+      token = tokenData?.data;
+      console.log('[Mistri_Q Expo Push Token]:', token);
 
-    // 4. Save token to backend for the logged-in user
-    if (token) {
-      await apiRequest('/api/auth/push-token', {
-        method: 'POST',
-        body: JSON.stringify({ pushToken: token }),
-      });
+      // 4. Save token to backend for the logged-in user
+      if (token) {
+        await apiRequest('/api/auth/push-token', {
+          method: 'POST',
+          body: JSON.stringify({ pushToken: token }),
+        }).catch(() => {});
+      }
+    } catch (pushTokenErr) {
+      console.log('[Push Token Notice]: FCM/GoogleServices not configured yet. Local notifications active.');
     }
   } catch (error) {
     console.log('[Push Notification Registration]:', error?.message);

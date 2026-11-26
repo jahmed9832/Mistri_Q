@@ -122,16 +122,17 @@ export default function RegisterModal({
         isSordar: role === 'agent',
       });
 
-      Alert.alert(
-        'অভিনন্দন!',
-        nidNumber.trim() || nidFrontImage
-          ? 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিন আপনার NID যাচাই করে ভেরিফাইড ব্যাজ অনুমোদন করবেন।'
-          : 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!'
-      );
+      if (onClose) onClose();
       if (onRegisterSuccess) {
         onRegisterSuccess();
-      } else {
-        onClose();
+      }
+      if (nidNumber.trim() || nidFrontImage) {
+        setTimeout(() => {
+          Alert.alert(
+            'অভিনন্দন!',
+            'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! অ্যাডমিন আপনার NID যাচাই করে ভেরিফাইড ব্যাজ অনুমোদন করবেন।'
+          );
+        }, 400);
       }
     } catch (err) {
       Alert.alert('রেজিস্ট্রেশন ব্যর্থ', err.message || 'অ্যাকাউন্ট তৈরি করা যায়নি।');

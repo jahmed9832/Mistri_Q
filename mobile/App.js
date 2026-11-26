@@ -261,78 +261,37 @@ function MainAppContent() {
     );
   }
 
-  // 2. Auth Gate Landing Screen: Shown on launch / logout when user is not logged in
-  if (!user && !isGuestMode) {
-    return (
-      <SafeAreaView style={styles.safeContainer} edges={['top', 'left', 'right', 'bottom']}>
-        <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
+  // 2. Auth Gate Landing Screen: Check if user needs to be shown AuthGateScreen
+  const isAuthGate = !user && !isGuestMode;
+
+  return (
+    <SafeAreaView
+      style={[styles.safeContainer, { backgroundColor: isAuthGate ? '#ffffff' : '#142238' }]}
+      edges={isAuthGate ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
+    >
+      <StatusBar
+        barStyle={isAuthGate ? 'dark-content' : 'light-content'}
+        backgroundColor={isAuthGate ? '#ffffff' : '#142238'}
+      />
+
+      {isAuthGate ? (
         <AuthGateScreen
           onOpenLogin={() => setShowLogin(true)}
           onOpenRegister={() => setShowRegister(true)}
           onExploreGuest={() => setIsGuestMode(true)}
         />
-
-        {/* Login Modal */}
-        <LoginModal
-          visible={showLogin}
-          onClose={() => setShowLogin(false)}
-          onLoginSuccess={() => {
-            setShowLogin(false);
-            setActiveTab('home');
-            setIsGuestMode(false);
-          }}
-          onOpenRegister={() => {
-            setShowLogin(false);
-            setShowRegister(true);
-          }}
-          onOpenForgotPassword={() => {
-            setShowLogin(false);
-            setShowForgotPassword(true);
-          }}
-        />
-
-        {/* Register Modal */}
-        <RegisterModal
-          visible={showRegister}
-          onClose={() => setShowRegister(false)}
-          onRegisterSuccess={() => {
-            setShowRegister(false);
-            setActiveTab('home');
-            setIsGuestMode(false);
-          }}
-          onOpenLogin={() => {
-            setShowRegister(false);
-            setShowLogin(true);
-          }}
-        />
-
-        {/* Forgot Password OTP Modal */}
-        <ForgotPasswordModal
-          visible={showForgotPassword}
-          onClose={() => setShowForgotPassword(false)}
-          onOpenLogin={() => {
-            setShowForgotPassword(false);
-            setShowLogin(true);
-          }}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={[styles.safeContainer, { backgroundColor: '#142238' }]} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor="#142238" />
-
-      {/* Website-Style Brand Header */}
-      <Header
-        currentArea={currentArea}
-        user={user}
-        onSelectArea={() => setShowAreaModal(true)}
-        onOpenLogin={() => setShowLogin(true)}
-        onOpenBookings={() => setActiveTab('bookings')}
-        notificationsEnabled={notificationsEnabled}
-        onPressNotifications={() => setShowNotifSettingsModal(true)}
-      />
+      ) : (
+        <>
+          {/* Website-Style Brand Header */}
+          <Header
+            currentArea={currentArea}
+            user={user}
+            onSelectArea={() => setShowAreaModal(true)}
+            onOpenLogin={() => setShowLogin(true)}
+            onOpenBookings={() => setActiveTab('bookings')}
+            notificationsEnabled={notificationsEnabled}
+            onPressNotifications={() => setShowNotifSettingsModal(true)}
+          />
 
       {/* Screen Views - Only render active tab to keep UI ultra-responsive and eliminate touch delay */}
       <View style={styles.screenContainer}>
@@ -415,6 +374,8 @@ function MainAppContent() {
         onSelectTab={setActiveTab}
         isMistri={isMistri}
       />
+    </>
+  )}
 
       {/* Area Selector Modal */}
       <AreaSelectorModal

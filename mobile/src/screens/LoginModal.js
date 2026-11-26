@@ -39,11 +39,9 @@ export default function LoginModal({
     try {
       setLoading(true);
       await login(identifier.trim(), password);
-      Alert.alert('স্বাগতম!', 'আপনার লগইন সফল হয়েছে।');
+      if (onClose) onClose();
       if (onLoginSuccess) {
         onLoginSuccess();
-      } else {
-        onClose();
       }
     } catch (err) {
       Alert.alert('লগইন ব্যর্থ', err.message || 'ভুল মোবাইল নম্বর বা পাসওয়ার্ড।');
