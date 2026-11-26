@@ -72,7 +72,7 @@ function MainAppContent() {
   const [isSplashScreen, setIsSplashScreen] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
-  // Restore saved area and guest mode on startup
+  // Restore saved area on startup
   useEffect(() => {
     async function initSavedData() {
       try {
@@ -82,11 +82,6 @@ function MainAppContent() {
           if (savedArea.coords) {
             setUserCoords(savedArea.coords);
           }
-        }
-
-        const savedGuest = await AsyncStorage.getItem('@mistriq_guest_mode');
-        if (savedGuest === 'true') {
-          setIsGuestMode(true);
         }
 
         // Initialize Notification state & prompt check
@@ -151,16 +146,16 @@ function MainAppContent() {
   };
 
   useEffect(() => {
-    // Show splash branding with official logo for 650ms on launch
+    // Show splash branding with official logo for ~1.6s on launch
     const timer = setTimeout(() => {
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 250,
+        duration: 350,
         useNativeDriver: true,
       }).start(() => {
         setIsSplashScreen(false);
       });
-    }, 650);
+    }, 1600);
     return () => clearTimeout(timer);
   }, []);
 
@@ -276,9 +271,9 @@ function MainAppContent() {
         onPressNotifications={() => setShowNotifSettingsModal(true)}
       />
 
-      {/* Screen Views - Keep screens mounted with display toggling for instant 0ms tab switching */}
+      {/* Screen Views - Only render active tab to keep UI ultra-responsive and eliminate touch delay */}
       <View style={styles.screenContainer}>
-        <View style={[styles.tabContent, activeTab === 'home' ? styles.tabActive : styles.tabHidden]}>
+        {activeTab === 'home' && (
           <HomeScreen
             user={user}
             currentArea={currentArea}
@@ -305,9 +300,9 @@ function MainAppContent() {
             onSelectAreaModal={() => setShowAreaModal(true)}
             onOpenJobBoard={() => setActiveTab('jobs')}
           />
-        </View>
+        )}
 
-        <View style={[styles.tabContent, activeTab === 'jobs' ? styles.tabActive : styles.tabHidden]}>
+        {activeTab === 'jobs' && (
           <JobBoardScreen
             currentUser={user}
             currentArea={currentArea}
@@ -329,16 +324,16 @@ function MainAppContent() {
             }}
             onRequireLogin={() => setShowLogin(true)}
           />
-        </View>
+        )}
 
-        <View style={[styles.tabContent, activeTab === 'bookings' ? styles.tabActive : styles.tabHidden]}>
+        {activeTab === 'bookings' && (
           <MyBookingsScreen
             currentUser={user}
             onRequireLogin={() => setShowLogin(true)}
           />
-        </View>
+        )}
 
-        <View style={[styles.tabContent, activeTab === 'profile' ? styles.tabActive : styles.tabHidden]}>
+        {activeTab === 'profile' && (
           <ProfileScreen
             onRequireLogin={() => setShowLogin(true)}
             onLogoutSuccess={() => {
@@ -348,7 +343,7 @@ function MainAppContent() {
               setActiveTab('home');
             }}
           />
-        </View>
+        )}
       </View>
 
       {/* Bottom Tab Bar */}
@@ -622,15 +617,6 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
     backgroundColor: '#F4F7F6',
-  },
-  tabContent: {
-    flex: 1,
-  },
-  tabActive: {
-    display: 'flex',
-  },
-  tabHidden: {
-    display: 'none',
   },
   splashContainer: {
     flex: 1,
