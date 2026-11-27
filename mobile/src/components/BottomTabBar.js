@@ -1,13 +1,11 @@
-import React, { useContext } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
 
 export default function BottomTabBar({ activeTab, onSelectTab, isMistri }) {
-  const insets = useContext(SafeAreaInsetsContext);
   // Ensure comfortable clearance above the Android system navigation bar (3-button or gesture bar)
-  const bottomInset = Math.max(insets?.bottom || 0, Platform.OS === 'android' ? 14 : 10);
+  const bottomInset = Platform.OS === 'android' ? 36 : 14;
 
   const tabs = isMistri
     ? [

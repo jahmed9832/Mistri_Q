@@ -16,12 +16,25 @@ import {
   BackHandler,
   ToastAndroid,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
 import BottomTabBar from './src/components/BottomTabBar';
 import AreaSelectorModal from './src/components/AreaSelectorModal';
 import AppIcon from './src/components/AppIcon';
+import ErrorBoundary from './src/components/ErrorBoundary';
+
+// Global uncaught exception protection in Android release build
+if (typeof global !== 'undefined' && global.ErrorUtils) {
+  const originalHandler = global.ErrorUtils.getGlobalHandler && global.ErrorUtils.getGlobalHandler();
+  global.ErrorUtils.setGlobalHandler((error, isFatal) => {
+    console.warn('[Mistri_Q Caught Global Error]:', error?.message || error);
+    if (originalHandler) {
+      try {
+        originalHandler(error, false); // force non-fatal so Android OS doesn't kill the app
+      } catch (e) {}
+    }
+  });
+}
 
 import HomeScreen from './src/screens/HomeScreen';
 import JobBoardScreen from './src/screens/JobBoardScreen';
@@ -46,6 +59,7 @@ import {
   setNotificationSettings,
   hasShownNotificationPrompt,
   markNotificationPromptShown,
+  triggerLocalNotificationAsync,
 } from './src/services/notificationService';
 import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
@@ -128,6 +142,10 @@ function MainAppContent() {
     await setNotificationSettings(true);
     setNotificationsEnabled(true);
     await registerForPushNotificationsAsync();
+    triggerLocalNotificationAsync(
+      '🔔 নোটিফিকেশন চালু হয়েছে',
+      'Mistri_Q-এর সকল কাজের আপডেট ও তথ্য সরাসরি আপনার ফোনে পেয়ে যাবেন।'
+    ).catch(() => {});
   };
 
   const handleToggleNotificationSetting = async (val) => {
@@ -265,9 +283,8 @@ function MainAppContent() {
   const isAuthGate = !user && !isGuestMode;
 
   return (
-    <SafeAreaView
+    <View
       style={[styles.safeContainer, { backgroundColor: isAuthGate ? '#ffffff' : '#142238' }]}
-      edges={isAuthGate ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
     >
       <StatusBar
         barStyle={isAuthGate ? 'dark-content' : 'light-content'}
@@ -296,32 +313,34 @@ function MainAppContent() {
       {/* Screen Views - Only render active tab to keep UI ultra-responsive and eliminate touch delay */}
       <View style={styles.screenContainer}>
         {activeTab === 'home' && (
-          <HomeScreen
-            user={user}
-            currentArea={currentArea}
-            userCoords={userCoords}
-            onOpenMistriDetail={(mistri) => {
-              setOpenInBookingMode(false);
-              setSelectedMistri(mistri);
-            }}
-            onOpenBooking={(mistri) => {
-              if (!user) {
-                Alert.alert(
-                  'লগইন প্রয়োজন',
-                  'মিস্ত্রি বুক করার জন্য অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।',
-                  [
-                    { text: 'বাতিল', style: 'cancel' },
-                    { text: 'লগইন / রেজিস্টার', onPress: () => setShowLogin(true) },
-                  ]
-                );
-                return;
-              }
-              setOpenInBookingMode(true);
-              setSelectedMistri(mistri);
-            }}
-            onSelectAreaModal={() => setShowAreaModal(true)}
-            onOpenJobBoard={() => setActiveTab('jobs')}
-          />
+          <ErrorBoundary>
+            <HomeScreen
+              user={user}
+              currentArea={currentArea}
+              userCoords={userCoords}
+              onOpenMistriDetail={(mistri) => {
+                setOpenInBookingMode(false);
+                setSelectedMistri(mistri);
+              }}
+              onOpenBooking={(mistri) => {
+                if (!user) {
+                  Alert.alert(
+                    'লগইন প্রয়োজন',
+                    'মিস্ত্রি বুক করার জন্য অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।',
+                    [
+                      { text: 'বাতিল', style: 'cancel' },
+                      { text: 'লগইন / রেজিস্টার', onPress: () => setShowLogin(true) },
+                    ]
+                  );
+                  return;
+                }
+                setOpenInBookingMode(true);
+                setSelectedMistri(mistri);
+              }}
+              onSelectAreaModal={() => setShowAreaModal(true)}
+              onOpenJobBoard={() => setActiveTab('jobs')}
+            />
+          </ErrorBoundary>
         )}
 
         {activeTab === 'jobs' && (
@@ -621,17 +640,17 @@ function MainAppContent() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
 export default function App() {
   return (
-    <SafeAreaProvider>
+    <ErrorBoundary>
       <AuthProvider>
         <MainAppContent />
       </AuthProvider>
-    </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

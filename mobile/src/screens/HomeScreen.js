@@ -979,9 +979,8 @@ export default function HomeScreen({
         statusBarTranslucent
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1 }}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
         >
           <View style={styles.filterModalRoot}>
           <TouchableOpacity
@@ -1004,7 +1003,7 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 340, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
               {/* Section 1: Area Selection */}
               <View style={styles.filterSection}>
                 <Text style={styles.filterSectionLabel}>কাজের এলাকা বা জেলা</Text>
@@ -1121,10 +1120,7 @@ export default function HomeScreen({
                 style={styles.filterApplyBtn}
                 onPress={() => {
                   setShowFilterModal(false);
-                  // Just save active filter state without triggering full results unless a search query was already active
-                  if (hasSearched && (searchText.trim() || (selectedCategory && selectedCategory !== 'All'))) {
-                    executeSearch();
-                  }
+                  // Just save active filter state without triggering full results immediately
                 }}
                 activeOpacity={0.85}
               >

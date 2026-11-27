@@ -16,6 +16,7 @@ import {
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
 import { useAuth } from '../context/AuthContext';
+import { triggerLocalNotificationAsync } from '../services/notificationService';
 
 export default function LoginModal({
   visible,
@@ -39,6 +40,10 @@ export default function LoginModal({
     try {
       setLoading(true);
       await login(identifier.trim(), password);
+      triggerLocalNotificationAsync(
+        'লগইন সফল হয়েছে',
+        'Mistri_Q প্ল্যাটফর্মে আপনাকে স্বাগতম!'
+      ).catch(() => {});
       if (onClose) onClose();
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -59,9 +64,8 @@ export default function LoginModal({
       statusBarTranslucent
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.overlay}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.sheet}>
           <View style={styles.handle} />

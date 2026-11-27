@@ -72,7 +72,7 @@ export default function Header({
 const styles = StyleSheet.create({
   headerContainer: {
     backgroundColor: '#142238', // Deep Navy Brand
-    paddingTop: Platform.OS === 'android' ? 10 : 12,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 6 : 14,
     paddingBottom: 14,
     paddingHorizontal: 16,
     borderBottomLeftRadius: 20,

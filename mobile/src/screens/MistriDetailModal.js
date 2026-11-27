@@ -15,6 +15,7 @@ import AppIcon from '../components/AppIcon';
 import { THEME, SHIFTS } from '../config';
 import { formatTaka, formatDistance, toBengaliNumber, getCategoryLabel } from '../utils/formatters';
 import { apiRequest } from '../services/api';
+import { triggerLocalNotificationAsync } from '../services/notificationService';
 
 export default function MistriDetailModal({
   visible,
@@ -129,6 +130,11 @@ export default function MistriDetailModal({
         'বুকিং সফল!',
         res.message || 'আপনার বুকিং রিকোয়েস্ট সফলভাবে জমা হয়েছে। অ্যাডমিন খুব শীঘ্রই আপনার সাথে যোগাযোগ করবেন।'
       );
+
+      triggerLocalNotificationAsync(
+        '🎉 বুকিং রিকোয়েস্ট সফল!',
+        `${mistri?.name || 'কারিগর'}-এর জন্য আপনার বুকিং সফলভাবে জমা হয়েছে।`
+      ).catch(() => {});
 
       setIsHiring(false);
       if (onBookingSuccess) onBookingSuccess();
