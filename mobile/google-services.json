@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "749766731663",
+    "project_id": "mistri-q-bd",
+    "storage_bucket": "mistri-q-bd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:749766731663:android:37719cb077fe9b78bc8dfa",
+        "android_client_info": {
+          "package_name": "com.mistriq.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2YeUkGPf5exEtfHAIW1OMoIcn_-FHeOA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

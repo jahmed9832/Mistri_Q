@@ -1014,7 +1014,7 @@ export default function HomeScreen({
               }
             }}
           />
-          <View style={styles.filterSheetContainer}>
+          <View style={[styles.filterSheetContainer, filterKeyboardHeight > 0 && { paddingBottom: 20 }]}>
             <View style={styles.filterHandle} />
             <View style={styles.filterSheetHeader}>
               <View>
@@ -1031,7 +1031,8 @@ export default function HomeScreen({
 
             <ScrollView
               showsVerticalScrollIndicator={false}
-              style={{ maxHeight: filterKeyboardHeight > 0 ? 250 : 360, flexShrink: 1 }}
+              style={{ maxHeight: filterKeyboardHeight > 0 ? 260 : 440, flexShrink: 1 }}
+              contentContainerStyle={{ paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
             >
               {/* Section 1: Area Selection */}
@@ -1249,8 +1250,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
-    maxHeight: '85%',
+    paddingBottom: Platform.OS === 'android' ? 56 : 24,
+    maxHeight: '90%',
   },
   filterHandle: {
     width: 40,

@@ -198,6 +198,63 @@ function MainAppContent() {
     registerForPushNotificationsAsync().catch(() => {});
   }, [user]);
 
+  // Live in-app real-time notification tracker (alerts user when admin confirms booking or status changes)
+  const prevBookingsRef = useRef({});
+  const isFirstPollRef = useRef(true);
+
+  useEffect(() => {
+    if (!user) return;
+
+    let isMounted = true;
+    const checkUpdates = async () => {
+      try {
+        const hires = await apiRequest('/api/hires/my-hires');
+        if (Array.isArray(hires) && isMounted) {
+          hires.forEach((hire) => {
+            const hireId = hire._id;
+            const currentStatus = hire.status;
+            const prevStatus = prevBookingsRef.current[hireId];
+
+            if (!isFirstPollRef.current && prevStatus && prevStatus !== currentStatus) {
+              if (currentStatus === 'confirmed') {
+                triggerLocalNotificationAsync(
+                  'Mistri_Q: আপনার বুকিং নিশ্চিত হয়েছে! ✅',
+                  `অ্যাডমিন মধ্যস্থতায় ${hire.mistriName || 'কারিগর'}-এর বুকিং নিশ্চিত করা হয়েছে।`
+                ).catch(() => {});
+              } else if (currentStatus === 'in_progress') {
+                triggerLocalNotificationAsync(
+                  'Mistri_Q: কাজ চলমান 🔨',
+                  'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান রয়েছে।'
+                ).catch(() => {});
+              } else if (currentStatus === 'completed') {
+                triggerLocalNotificationAsync(
+                  'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉',
+                  'আপনার সার্ভিসটি সম্পন্ন হয়েছে। অ্যাপে গিয়ে আপনার মূল্যবান রেটিং দিন।'
+                ).catch(() => {});
+              } else if (currentStatus === 'rejected') {
+                triggerLocalNotificationAsync(
+                  'Mistri_Q: বুকিং আপডেট ⚠️',
+                  'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি নিশ্চিত করা সম্ভব হয়নি।'
+                ).catch(() => {});
+              }
+            }
+            prevBookingsRef.current[hireId] = currentStatus;
+          });
+          isFirstPollRef.current = false;
+        }
+      } catch (e) {
+        // silent background poll
+      }
+    };
+
+    checkUpdates();
+    const interval = setInterval(checkUpdates, 15000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [user]);
+
   // Android Hardware Back Button Handling:
   // - Double-tap within 2s on Home tab exits app
   // - On other tabs, navigates back to Home tab
@@ -865,7 +922,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: Platform.OS === 'android' ? 56 : 24,
     width: '100%',
   },
   notifSettingsHeader: {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Platform,
+  Keyboard,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME, SHIFTS } from '../config';
@@ -30,6 +32,24 @@ export default function MistriDetailModal({
 
   const [isHiring, setIsHiring] = useState(Boolean(initialHireMode));
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Form states
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
@@ -366,7 +386,12 @@ export default function MistriDetailModal({
         </ScrollView>
 
         {/* Bottom Action Footer */}
-        <View style={styles.footerBar}>
+        <View
+          style={[
+            styles.footerBar,
+            keyboardHeight > 0 && { bottom: keyboardHeight, paddingBottom: 14 },
+          ]}
+        >
           {!isHiring ? (
             <TouchableOpacity
               style={styles.actionBtn}
@@ -710,9 +735,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: '#ffffff',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'android' ? 56 : 20,
     borderTopWidth: 1,
     borderTopColor: '#f1f5f9',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
   },
   actionBtn: {
     flexDirection: 'row',
