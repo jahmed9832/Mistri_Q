@@ -14,6 +14,7 @@ import {
   Alert,
   Platform,
   Image,
+  KeyboardAvoidingView,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -976,7 +977,6 @@ export default function HomeScreen({
         transparent
         animationType="slide"
         onRequestClose={() => setShowFilterModal(false)}
-        statusBarTranslucent
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}

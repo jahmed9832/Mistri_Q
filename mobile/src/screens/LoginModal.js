@@ -61,7 +61,6 @@ export default function LoginModal({
       animationType="slide"
       transparent
       onRequestClose={onClose}
-      statusBarTranslucent
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

@@ -147,7 +147,6 @@ export default function RegisterModal({
       animationType="slide"
       transparent
       onRequestClose={onClose}
-      statusBarTranslucent
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

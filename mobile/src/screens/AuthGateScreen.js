@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StatusBar,
   ScrollView,
+  Platform,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import MistriQMark from '../components/MistriQMark';
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 22,
     paddingTop: 36,
-    paddingBottom: 28,
+    paddingBottom: Platform.OS === 'android' ? 52 : 28,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: '100%',

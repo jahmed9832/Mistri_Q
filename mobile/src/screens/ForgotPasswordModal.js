@@ -169,7 +169,6 @@ export default function ForgotPasswordModal({
       animationType="slide"
       transparent
       onRequestClose={handleResetModal}
-      statusBarTranslucent
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

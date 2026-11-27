@@ -4,8 +4,8 @@ import AppIcon from './AppIcon';
 import { THEME } from '../config';
 
 export default function BottomTabBar({ activeTab, onSelectTab, isMistri }) {
-  // Ensure comfortable clearance above the Android system navigation bar (3-button or gesture bar)
-  const bottomInset = Platform.OS === 'android' ? 36 : 14;
+  // Ensure generous 56dp clearance so tabs sit fully above the Android system 3-button navigation bar (||| O <)
+  const bottomInset = Platform.OS === 'android' ? 56 : 16;
 
   const tabs = isMistri
     ? [
@@ -22,7 +22,7 @@ export default function BottomTabBar({ activeTab, onSelectTab, isMistri }) {
       ];
 
   return (
-    <View style={[styles.tabContainer, { paddingBottom: bottomInset + 4 }]}>
+    <View style={[styles.tabContainer, { paddingBottom: bottomInset }]}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab.key;
         return (
@@ -55,8 +55,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB', // 1px hairline divider
-    paddingVertical: 8,
-    paddingBottom: 16,
+    paddingTop: 8,
     elevation: 12,
     shadowColor: '#142238',
     shadowOffset: { width: 0, height: -3 },
