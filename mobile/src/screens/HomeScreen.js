@@ -15,6 +15,7 @@ import {
   Platform,
   Image,
   KeyboardAvoidingView,
+  Keyboard,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import DatePickerModal from '../components/DatePickerModal';
@@ -121,6 +122,24 @@ export default function HomeScreen({
   const [availableWorkersFeed, setAvailableWorkersFeed] = useState([]);
   // Maximum daily budget filter
   const [budgetLimit, setBudgetLimit] = useState('');
+  const [filterKeyboardHeight, setFilterKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setFilterKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setFilterKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // Load initial data
   useEffect(() => {
@@ -978,15 +997,22 @@ export default function HomeScreen({
         animationType="slide"
         onRequestClose={() => setShowFilterModal(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
+        <View
+          style={[
+            styles.filterModalRoot,
+            filterKeyboardHeight > 0 && { paddingBottom: filterKeyboardHeight },
+          ]}
         >
-          <View style={styles.filterModalRoot}>
           <TouchableOpacity
             style={styles.filterBackdrop}
             activeOpacity={1}
-            onPress={() => setShowFilterModal(false)}
+            onPress={() => {
+              if (filterKeyboardHeight > 0) {
+                Keyboard.dismiss();
+              } else {
+                setShowFilterModal(false);
+              }
+            }}
           />
           <View style={styles.filterSheetContainer}>
             <View style={styles.filterHandle} />
@@ -1003,7 +1029,11 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 340, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={{ maxHeight: filterKeyboardHeight > 0 ? 250 : 360, flexShrink: 1 }}
+              keyboardShouldPersistTaps="handled"
+            >
               {/* Section 1: Area Selection */}
               <View style={styles.filterSection}>
                 <Text style={styles.filterSectionLabel}>কাজের এলাকা বা জেলা</Text>
@@ -1129,7 +1159,6 @@ export default function HomeScreen({
             </View>
           </View>
         </View>
-        </KeyboardAvoidingView>
       </Modal>
 
       <View style={{ height: 30 }} />

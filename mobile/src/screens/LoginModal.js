@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,10 +8,10 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   Image,
+  Keyboard,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
@@ -30,6 +30,24 @@ export default function LoginModal({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const handleLogin = async () => {
     if (!identifier.trim() || !password) {
@@ -62,10 +80,24 @@ export default function LoginModal({
       transparent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.overlay}
+      <View
+        style={[
+          styles.overlay,
+          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
+        ]}
       >
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={() => {
+            if (keyboardHeight > 0) {
+              Keyboard.dismiss();
+            } else {
+              onClose();
+            }
+          }}
+        />
+
         <View style={styles.sheet}>
           <View style={styles.handle} />
 
@@ -89,7 +121,8 @@ export default function LoginModal({
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+            style={{ maxHeight: keyboardHeight > 0 ? 280 : 440 }}
           >
             <Text style={styles.label}>মোবাইল নম্বর অথবা ইমেইল</Text>
             <TextInput
@@ -157,7 +190,7 @@ export default function LoginModal({
             </View>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -174,8 +207,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
-    maxHeight: '90%',
+    paddingBottom: 20,
+    width: '100%',
   },
   handle: {
     width: 40,

@@ -8,9 +8,9 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Keyboard,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
@@ -44,6 +44,24 @@ export default function ForgotPasswordModal({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   // 120s Countdown timer state
   const [countdown, setCountdown] = useState(120);
@@ -170,10 +188,24 @@ export default function ForgotPasswordModal({
       transparent
       onRequestClose={handleResetModal}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.overlay}
+      <View
+        style={[
+          styles.overlay,
+          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
+        ]}
       >
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={() => {
+            if (keyboardHeight > 0) {
+              Keyboard.dismiss();
+            } else {
+              handleResetModal();
+            }
+          }}
+        />
+
         <View style={styles.sheet}>
           <View style={styles.handle} />
 
@@ -356,7 +388,7 @@ export default function ForgotPasswordModal({
             <Text style={styles.backToLoginText}>লগইন স্ক্রিনে ফিরে যান</Text>
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
