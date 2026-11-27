@@ -59,6 +59,22 @@ export async function setAuthSession(token, user, mistriProfile = null) {
   isTokenLoaded = true;
   await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, token);
   await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ user, mistriProfile }));
+  try {
+    const pushToken = await AsyncStorage.getItem('@mistriq_expo_push_token');
+    if (pushToken && token) {
+      const baseUrl = await getBaseUrl();
+      fetch(`${baseUrl}/api/auth/push-token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pushToken }),
+      }).catch(() => {});
+    }
+  } catch (e) {
+    // silent
+  }
 }
 
 export async function clearAuthSession() {

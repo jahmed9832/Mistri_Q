@@ -70,6 +70,7 @@ export async function triggerLocalNotificationAsync(title, body, data = {}) {
         sound: 'default',
         priority: priorityVal,
         color: '#10B981',
+        channelId: 'mistriq-bookings',
       },
       trigger: null, // immediate
     });
@@ -164,6 +165,11 @@ export async function registerForPushNotificationsAsync() {
       token = tokenData?.data;
       console.log('[Mistri_Q Expo Push Token]:', token);
 
+      // Cache token persistently
+      if (token) {
+        await AsyncStorage.setItem('@mistriq_expo_push_token', token).catch(() => {});
+      }
+
       // 4. Save token to backend for the logged-in user
       if (token) {
         await apiRequest('/api/auth/push-token', {
@@ -179,4 +185,18 @@ export async function registerForPushNotificationsAsync() {
   }
 
   return token;
+}
+
+export async function syncPushTokenToBackend() {
+  try {
+    const token = await AsyncStorage.getItem('@mistriq_expo_push_token');
+    if (token) {
+      await apiRequest('/api/auth/push-token', {
+        method: 'POST',
+        body: JSON.stringify({ pushToken: token }),
+      }).catch(() => {});
+    }
+  } catch (e) {
+    // silent
+  }
 }

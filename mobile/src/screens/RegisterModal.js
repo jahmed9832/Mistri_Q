@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import AppIcon from '../components/AppIcon';
 import { THEME, CATEGORIES, AREAS } from '../config';
 import { useAuth } from '../context/AuthContext';
+import { triggerLocalNotificationAsync } from '../services/notificationService';
 
 export default function RegisterModal({
   visible,
@@ -139,6 +140,11 @@ export default function RegisterModal({
         teamSize: role === 'agent' ? (Number(teamSize) || 15) : 0,
         isSordar: role === 'agent',
       });
+
+      triggerLocalNotificationAsync(
+        'নিবন্ধন সফল হয়েছে 🎉',
+        'Mistri_Q প্ল্যাটফর্মে আপনাকে স্বাগতম!'
+      ).catch(() => {});
 
       if (onClose) onClose();
       if (onRegisterSuccess) {

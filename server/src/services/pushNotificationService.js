@@ -1,14 +1,19 @@
 // Push Notification Service (Expo Push / FCM)
 // 100% Free, supports Queueing / Offline Store & Forward
 
-export async function sendPushNotification({ to, title, body, data = {} }) {
-  if (!to) return null;
+export async function sendPushNotification({ to, pushToken, title, body, data = {} }) {
+  const rawTarget = to || pushToken;
+  if (!rawTarget) return null;
 
-  const tokens = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
+  const tokens = (Array.isArray(rawTarget) ? rawTarget : [rawTarget])
+    .filter(Boolean)
+    .map((t) => (typeof t === 'string' ? t.trim() : t))
+    .filter((t) => Boolean(t && typeof t === 'string' && (t.startsWith('ExponentPushToken') || t.startsWith('ExpoPushToken') || t.length > 10)));
+
   if (tokens.length === 0) return null;
 
-  const messages = tokens.map((pushToken) => ({
-    to: pushToken,
+  const messages = tokens.map((token) => ({
+    to: token,
     sound: 'default',
     title: title || 'Mistri_Q',
     body: body || '',

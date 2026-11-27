@@ -193,38 +193,46 @@ router.patch('/hires/:id/status', async (req, res) => {
     // Trigger Free Push Notifications (Supports Offline Queue via Expo / FCM)
     try {
       // 1. Notify Customer
-      if (hire.customer) {
-        const customerUser = await User.findById(hire.customer);
-        if (customerUser && customerUser.pushToken) {
-          let notifTitle = 'Mistri_Q: বুকিং আপডেট';
-          let notifBody = 'আপনার বুকিংয়ের বর্তমান স্ট্যাটাস পরিবর্তন হয়েছে।';
+      const customerUser = hire.customer
+        ? await User.findById(hire.customer)
+        : (hire.customerPhone ? await User.findOne({ phone: hire.customerPhone }) : null);
 
-          if (hire.status === 'confirmed') {
-            notifTitle = 'Mistri_Q: আপনার বুকিংটি নিশ্চিত করা হয়েছে! ✅';
-            notifBody = hire.isTeamRequest
-              ? `আপনার টিমের ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত হয়েছে।`
-              : `অ্যাডমিন মধ্যস্থতায় বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'কারিগর'} আপনার সাথে যোগাযোগ করবেন।`;
-          } else if (hire.status === 'waiting' && hire.confirmedWorkersCount > 0) {
-            notifTitle = 'Mistri_Q: টিম সদস্য নিশ্চিত 👥';
-            notifBody = `আপনার দলগত কাজের জন্য ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত করা হয়েছে।`;
-          } else if (hire.status === 'in_progress') {
-            notifTitle = 'Mistri_Q: কাজ চলমান 🔨';
-            notifBody = 'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান অবস্থায় রয়েছে।';
-          } else if (hire.status === 'completed') {
-            notifTitle = 'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉';
-            notifBody = 'আপনার সার্ভিসটি সম্পন্ন হয়েছে। ধন্যবাদ Mistri_Q ব্যবহার করার জন্য!';
-          } else if (hire.status === 'rejected' || hire.status === 'not_approved') {
-            notifTitle = 'Mistri_Q: বুকিং আপডেট';
-            notifBody = 'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি নিশ্চিত করা সম্ভব হয়নি।';
-          }
+      const customerTokens = [
+        customerUser?.pushToken,
+        hire.customerPushToken,
+      ].filter(Boolean);
 
-          sendPushNotification({
-            to: customerUser.pushToken,
-            title: notifTitle,
-            body: notifBody,
-            data: { hireId: String(hire._id), status: hire.status },
-          });
+      const uniqueCustomerTokens = [...new Set(customerTokens)];
+
+      if (uniqueCustomerTokens.length > 0) {
+        let notifTitle = 'Mistri_Q: বুকিং আপডেট';
+        let notifBody = 'আপনার বুকিংয়ের বর্তমান স্ট্যাটাস পরিবর্তন হয়েছে।';
+
+        if (hire.status === 'confirmed') {
+          notifTitle = 'Mistri_Q: আপনার বুকিংটি নিশ্চিত করা হয়েছে! ✅';
+          notifBody = hire.isTeamRequest
+            ? `আপনার টিমের ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত হয়েছে।`
+            : `অ্যাডমিন মধ্যস্থতায় বুকিং নিশ্চিত হয়েছে। কারিগর: ${hire.mistriName || 'কারিগর'} আপনার সাথে যোগাযোগ করবেন।`;
+        } else if (hire.status === 'waiting' && hire.confirmedWorkersCount > 0) {
+          notifTitle = 'Mistri_Q: টিম সদস্য নিশ্চিত 👥';
+          notifBody = `আপনার দলগত কাজের জন্য ${hire.confirmedWorkersCount}/${hire.requestedTeamSize} জন কারিগর নিশ্চিত করা হয়েছে।`;
+        } else if (hire.status === 'in_progress') {
+          notifTitle = 'Mistri_Q: কাজ চলমান 🔨';
+          notifBody = 'আপনার বুকিংয়ের কাজটি বর্তমানে চলমান অবস্থায় রয়েছে।';
+        } else if (hire.status === 'completed') {
+          notifTitle = 'Mistri_Q: কাজ সম্পন্ন হয়েছে! 🎉';
+          notifBody = 'আপনার সার্ভিসটি সম্পন্ন হয়েছে। ধন্যবাদ Mistri_Q ব্যবহার করার জন্য!';
+        } else if (hire.status === 'rejected' || hire.status === 'not_approved') {
+          notifTitle = 'Mistri_Q: বুকিং আপডেট ⚠️';
+          notifBody = 'দুঃখিত, এই সময়ে কোনো কারিগর উপলব্ধ না থাকায় বুকিংটি নিশ্চিত করা সম্ভব হয়নি।';
         }
+
+        sendPushNotification({
+          to: uniqueCustomerTokens,
+          title: notifTitle,
+          body: notifBody,
+          data: { hireId: String(hire._id), status: hire.status },
+        });
       }
 
       // 2. Notify Mistri (when assigned or confirmed)

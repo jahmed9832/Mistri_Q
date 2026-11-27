@@ -610,13 +610,30 @@ router.get('/', async (req, res) => {
       });
     }
 
-    // Proximity Sorting:
+    // Sorting Priority:
     // 1. Direct area matches first
-    // 2. Nearest distance ascending (closest first)
-    // 3. Rating & reviews tie-breaker
+    // 2. Sort mode: highest_rated/experience/hires vs proximity distance
     mistris.sort((a, b) => {
       if (a.isDirectAreaMatch && !b.isDirectAreaMatch) return -1;
       if (!a.isDirectAreaMatch && b.isDirectAreaMatch) return 1;
+
+      if (sort === 'highest_rated' || sort === 'rating' || sort === 'best') {
+        const ratingDiff = (b.rating || 0) - (a.rating || 0);
+        if (Math.abs(ratingDiff) > 0.05) return ratingDiff;
+        const hiresDiff = (b.totalHires || 0) - (a.totalHires || 0);
+        if (hiresDiff !== 0) return hiresDiff;
+        const expDiff = (b.experienceYears || 0) - (a.experienceYears || 0);
+        if (expDiff !== 0) return expDiff;
+        return (b.reviewCount || 0) - (a.reviewCount || 0);
+      } else if (sort === 'experience') {
+        const expDiff = (b.experienceYears || 0) - (a.experienceYears || 0);
+        if (expDiff !== 0) return expDiff;
+        return (b.rating || 0) - (a.rating || 0);
+      } else if (sort === 'hires') {
+        const hiresDiff = (b.totalHires || 0) - (a.totalHires || 0);
+        if (hiresDiff !== 0) return hiresDiff;
+        return (b.rating || 0) - (a.rating || 0);
+      }
 
       if (a.distanceKm !== null && b.distanceKm !== null && a.distanceKm !== b.distanceKm) {
         return a.distanceKm - b.distanceKm;
@@ -649,6 +666,7 @@ router.post('/:id/hire', requireAuth, async (req, res) => {
       workDescription = 'Service Request',
       customerName,
       customerPhone,
+      pushToken,
     } = req.body;
 
     let customerId = req.user ? req.user._id : null;
@@ -668,12 +686,18 @@ router.post('/:id/hire', requireAuth, async (req, res) => {
       if (guestUser) customerId = guestUser._id;
     }
 
+    const effectivePushToken = (pushToken || req.user?.pushToken || '').trim();
+    if (effectivePushToken && customerId) {
+      User.findByIdAndUpdate(customerId, { pushToken: effectivePushToken }).catch(() => {});
+    }
+
     // Default status: 'waiting' (Waiting list in Admin panel)
     const hire = await Hire.create({
       customer: customerId,
       customerName: finalCustomerName,
       customerPhone: finalCustomerPhone,
       customerEmail: finalCustomerEmail,
+      customerPushToken: effectivePushToken,
       mistri: mistri._id,
       mistriName: mistri.name,
       mistriPhone: mistri.phone,
@@ -705,9 +729,9 @@ router.post('/:id/hire', requireAuth, async (req, res) => {
         }
       }
 
-      if (req.user && req.user.pushToken) {
+      if (effectivePushToken) {
         sendPushNotification({
-          to: req.user.pushToken,
+          to: effectivePushToken,
           title: 'Mistri_Q: বুকিং রিকোয়েস্ট জমা হয়েছে',
           body: `${mistri.name}-এর জন্য আপনার বুকিং জমা হয়েছে। অ্যাডমিন খুব শীঘ্রই যোগাযোগ করবেন।`,
           data: { hireId: String(hire._id), status: 'waiting' },

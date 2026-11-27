@@ -227,19 +227,10 @@ export default function HomeScreen({
   };
 
   // Sync search input whenever navbar location changes (e.g. user selects Chandpur or Savar)
-  const isFirstMount = useRef(true);
+  // Only sets the selected area; does not auto-search mistris until user searches or clicks category.
   useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
-      if (currentArea) {
-        setLocationInput(currentArea);
-      }
-      return;
-    }
-
     if (currentArea) {
       setLocationInput(currentArea);
-      executeSearch(null, false, null, currentArea);
     }
   }, [currentArea]);
 
@@ -794,7 +785,7 @@ export default function HomeScreen({
                         key={srv.name}
                         onPress={() => {
                           setSelectedCategory(srv.name);
-                          executeSearch(srv.name);
+                          executeSearch(srv.name, false, 'highest_rated', currentArea || locationInput);
                         }}
                       >
                         <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
@@ -813,7 +804,7 @@ export default function HomeScreen({
                         key={srv.name}
                         onPress={() => {
                           setSelectedCategory(srv.name);
-                          executeSearch(srv.name);
+                          executeSearch(srv.name, false, 'highest_rated', currentArea || locationInput);
                         }}
                       >
                         <View style={[styles.threeColIconBadge, { backgroundColor: srv.bg }]}>
@@ -944,6 +935,7 @@ export default function HomeScreen({
                     onPress={() => {
                       setSelectedCategory(cat.name);
                       setShowCategoryModal(false);
+                      executeSearch(cat.name, false, 'highest_rated', currentArea || locationInput);
                     }}
                     activeOpacity={0.7}
                   >
@@ -1014,7 +1006,12 @@ export default function HomeScreen({
               }
             }}
           />
-          <View style={[styles.filterSheetContainer, filterKeyboardHeight > 0 && { paddingBottom: 20 }]}>
+          <View
+            style={[
+              styles.filterSheetContainer,
+              { paddingBottom: filterKeyboardHeight > 0 ? 16 : (Platform.OS === 'android' ? 68 : 24) },
+            ]}
+          >
             <View style={styles.filterHandle} />
             <View style={styles.filterSheetHeader}>
               <View>
@@ -1250,7 +1247,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'android' ? 56 : 24,
+    paddingBottom: Platform.OS === 'android' ? 68 : 24,
     maxHeight: '90%',
   },
   filterHandle: {

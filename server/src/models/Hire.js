@@ -19,6 +19,10 @@ const hireSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    customerPushToken: {
+      type: String,
+      default: '',
+    },
     mistri: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'MistriProfile',

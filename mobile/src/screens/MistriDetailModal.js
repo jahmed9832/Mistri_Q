@@ -13,6 +13,7 @@ import {
   Platform,
   Keyboard,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppIcon from '../components/AppIcon';
 import { THEME, SHIFTS } from '../config';
 import { formatTaka, formatDistance, toBengaliNumber, getCategoryLabel } from '../utils/formatters';
@@ -134,6 +135,7 @@ export default function MistriDetailModal({
 
     try {
       setLoading(true);
+      const cachedPushToken = await AsyncStorage.getItem('@mistriq_expo_push_token').catch(() => null);
       const res = await apiRequest(`/api/mistris/${mistri._id}/hire`, {
         method: 'POST',
         body: JSON.stringify({
@@ -143,6 +145,7 @@ export default function MistriDetailModal({
           scheduledShift,
           scheduledDate,
           workDescription: workDescription.trim() || 'সার্ভিস বুকিং',
+          pushToken: cachedPushToken || currentUser?.pushToken || '',
         }),
       });
 
@@ -172,7 +175,12 @@ export default function MistriDetailModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.modalRoot}>
+      <View
+        style={[
+          styles.modalRoot,
+          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
+        ]}
+      >
         {/* Top Header */}
         <View style={styles.modalHeader}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.8}>
@@ -184,7 +192,12 @@ export default function MistriDetailModal({
           <View style={{ width: 40 }} />
         </View>
 
-        <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scrollArea}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* Mistri Profile Card */}
           <View style={styles.profileHero}>
             <View style={styles.avatarRow}>
@@ -381,15 +394,15 @@ export default function MistriDetailModal({
               </View>
             </View>
           )}
-
-          <View style={{ height: 100 }} />
         </ScrollView>
 
         {/* Bottom Action Footer */}
         <View
           style={[
             styles.footerBar,
-            keyboardHeight > 0 && { bottom: keyboardHeight, paddingBottom: 14 },
+            {
+              paddingBottom: keyboardHeight > 0 ? 12 : (Platform.OS === 'android' ? 56 : 20),
+            },
           ]}
         >
           {!isHiring ? (
@@ -730,14 +743,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   footerBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: '#ffffff',
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: Platform.OS === 'android' ? 56 : 20,
     borderTopWidth: 1,
     borderTopColor: '#f1f5f9',
     elevation: 10,
