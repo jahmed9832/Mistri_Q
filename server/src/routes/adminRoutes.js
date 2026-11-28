@@ -603,7 +603,7 @@ router.post('/broadcast-app-update', async (req, res) => {
     const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
     const version = config?.latestAppVersion || '1.0.0';
     const notes = config?.appReleaseNotes || 'নতুন ফিচার ও বাগ ফিক্সসহ আপডেট উপলব্ধ।';
-    const downloadUrl = config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk';
+    const downloadUrl = config?.apkDownloadUrl || 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk';
     const forceUpdate = Boolean(config?.forceUpdate);
 
     const users = await User.find({ pushToken: { $exists: true, $ne: '' } }).select('pushToken').lean();

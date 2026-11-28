@@ -56,7 +56,7 @@ export default function AdminDashboard({ onClose, user }) {
     websiteUrl: 'https://mistriq.vercel.app',
     helpline: '01406791944',
     latestAppVersion: '1.0.0',
-    apkDownloadUrl: 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
+    apkDownloadUrl: 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk',
     appReleaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
     forceUpdate: true,
   });
@@ -1518,9 +1518,9 @@ export default function AdminDashboard({ onClose, user }) {
                     <input
                       type="url"
                       required
-                      value={configForm.apkDownloadUrl || 'https://mistriq-ten.vercel.app'}
+                      value={configForm.apkDownloadUrl || 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk'}
                       onChange={(e) => setConfigForm({ ...configForm, apkDownloadUrl: e.target.value })}
-                      placeholder="https://mistriq-ten.vercel.app"
+                      placeholder="https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk"
                       className="form-control"
                     />
                     <span className="field-hint">
