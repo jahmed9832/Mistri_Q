@@ -551,10 +551,10 @@ export default function App() {
 
               <div className="showcase-download-actions">
                 <a
-                  href="/Mistri_Q_v1.0.0.apk"
-                  download="Mistri_Q_v1.0.0.apk"
+                  href="https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk"
+                  download="Mistri_Q.apk"
                   className="showcase-primary-dl-btn"
-                  title="অ্যান্ড্রয়েড APK সরাসরি ডাউনলোড করুন"
+                  title="অ্যান্ড্রয়েড APK সরাসরি ডাউনলোড করুন (সর্বদা লেটেস্ট ভার্সন)"
                 >
                   <div className="dl-btn-icon-circle">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -565,7 +565,7 @@ export default function App() {
                   </div>
                   <div className="dl-btn-text">
                     <span className="dl-main-text">সরাসরি অ্যান্ড্রয়েড APK ইনস্টল করুন</span>
-                    <span className="dl-sub-text">v1.0.0 • ৭৫.৩ MB • কোনো গুগল প্লে অ্যাকাউন্ট ছাড়াই</span>
+                    <span className="dl-sub-text">অফিসিয়াল লেটেস্ট ভার্সন • সরাসরি হাই-স্পিড ডাউনলোড • গুগল প্লে ছাড়াই</span>
                   </div>
                 </a>
               </div>

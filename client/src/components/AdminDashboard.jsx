@@ -56,7 +56,7 @@ export default function AdminDashboard({ onClose, user }) {
     websiteUrl: 'https://mistriq.vercel.app',
     helpline: '01406791944',
     latestAppVersion: '1.0.0',
-    apkDownloadUrl: 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk',
+    apkDownloadUrl: 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
     appReleaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
     forceUpdate: true,
   });
@@ -107,7 +107,7 @@ export default function AdminDashboard({ onClose, user }) {
           websiteUrl: cfg.websiteUrl || 'https://mistriq.vercel.app',
           helpline: cfg.helpline || '01406791944',
           latestAppVersion: cfg.latestAppVersion || '1.0.0',
-          apkDownloadUrl: cfg.apkDownloadUrl || 'https://mistriq-ten.vercel.app',
+          apkDownloadUrl: cfg.apkDownloadUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
           appReleaseNotes: cfg.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
           forceUpdate: cfg.forceUpdate !== undefined ? cfg.forceUpdate : true,
         });
@@ -1518,9 +1518,9 @@ export default function AdminDashboard({ onClose, user }) {
                     <input
                       type="url"
                       required
-                      value={configForm.apkDownloadUrl || 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk'}
+                      value={configForm.apkDownloadUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk'}
                       onChange={(e) => setConfigForm({ ...configForm, apkDownloadUrl: e.target.value })}
-                      placeholder="https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk"
+                      placeholder="https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk"
                       className="form-control"
                     />
                     <span className="field-hint">

@@ -9,7 +9,7 @@ const SystemConfigSchema = new mongoose.Schema(
     announcement: { type: String, default: '' },
     latestAppVersion: { type: String, default: '1.0.0' },
     minRequiredVersion: { type: String, default: '1.0.0' },
-    apkDownloadUrl: { type: String, default: 'https://mistriq.vercel.app/Mistri_Q_v1.0.0.apk' },
+    apkDownloadUrl: { type: String, default: 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk' },
     appReleaseNotes: { type: String, default: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।' },
     forceUpdate: { type: Boolean, default: true },
     updatedBy: { type: String, default: 'Super Admin' },
