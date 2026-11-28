@@ -27,6 +27,10 @@
       "destination": "/api"
     },
     {
+      "source": "/Mistri_Q_v1.0.0.apk",
+      "destination": "/Mistri_Q.apk"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
