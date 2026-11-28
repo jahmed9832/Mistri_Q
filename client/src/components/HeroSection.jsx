@@ -172,7 +172,7 @@ export default function HeroSection({
             <div className="app-promo-info">
               <div className="app-promo-badge">
                 <span className="promo-pulse-dot"></span>
-                <span>অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ v1.0.0</span>
+                <span>অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ</span>
               </div>
               <h3 className="app-promo-title">সহজ ও দ্রুত বুকিংয়ের জন্য Mistri_Q মোবাইল অ্যাপ ডাউনলোড করুন</h3>
               <p className="app-promo-desc">
@@ -180,10 +180,10 @@ export default function HeroSection({
               </p>
             </div>
             <a 
-              href="/Mistri_Q_v1.0.0.apk" 
-              download="Mistri_Q_v1.0.0.apk"
+              href="https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk" 
+              download="Mistri_Q.apk"
               className="app-promo-btn"
-              title="অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন (Mistri_Q v1.0.0)"
+              title="অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন (Mistri_Q Latest)"
             >
               <div className="app-promo-btn-icon">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">

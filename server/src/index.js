@@ -88,20 +88,31 @@ app.get('/api/app-version', async (req, res) => {
   try {
     const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
     res.json({
-      latestVersion: config?.latestAppVersion || '1.0.0',
+      latestVersion: config?.latestAppVersion || '1.0.1',
       minRequiredVersion: config?.minRequiredVersion || '1.0.0',
-      apkUrl: config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
+      apkUrl: config?.apkDownloadUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
       releaseNotes: config?.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
       forceUpdate: config?.forceUpdate !== undefined ? config.forceUpdate : true,
     });
   } catch (err) {
     res.json({
-      latestVersion: '1.0.0',
+      latestVersion: '1.0.1',
       minRequiredVersion: '1.0.0',
-      apkUrl: 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
+      apkUrl: 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
       releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
       forceUpdate: true,
     });
+  }
+});
+
+// Always-Latest APK Direct Download Redirect Route
+app.get('/api/download-apk', async (req, res) => {
+  try {
+    const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
+    const downloadUrl = config?.apkDownloadUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk';
+    return res.redirect(downloadUrl);
+  } catch (err) {
+    return res.redirect('https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk');
   }
 });
 

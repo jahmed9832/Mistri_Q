@@ -176,12 +176,12 @@ export default function Navbar({
               <span className="whitespace-nowrap job-board-label">কাজ খুঁজুন</span>
             </button>
 
-            {/* Direct Android APK Download Button */}
+            {/* Direct Android APK Download Button (Always Latest Release) */}
             <a
-              href="/Mistri_Q_v1.0.0.apk"
-              download="Mistri_Q_v1.0.0.apk"
+              href="https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk"
+              download="Mistri_Q.apk"
               className="nav-pill-link nav-app-download-link"
-              title="অ্যান্ড্রয়েড মোবাইল অ্যাপ ডাউনলোড করুন (Mistri_Q v1.0.0)"
+              title="অ্যান্ড্রয়েড মোবাইল অ্যাপ ডাউনলোড করুন (Mistri_Q Latest)"
             >
               <Smartphone size={14} className="app-download-icon" />
               <span className="whitespace-nowrap app-download-label">অ্যাপ</span>
