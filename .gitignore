@@ -42,6 +42,7 @@ Thumbs.db
 # Android & iOS Build Artifacts
 *.apk
 *.aab
+!client/public/*.apk
 mobile/dist/
 android/
 ios/

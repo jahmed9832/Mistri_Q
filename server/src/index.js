@@ -90,7 +90,7 @@ app.get('/api/app-version', async (req, res) => {
     res.json({
       latestVersion: config?.latestAppVersion || '1.0.0',
       minRequiredVersion: config?.minRequiredVersion || '1.0.0',
-      apkUrl: config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app',
+      apkUrl: config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
       releaseNotes: config?.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
       forceUpdate: config?.forceUpdate !== undefined ? config.forceUpdate : true,
     });
@@ -98,7 +98,7 @@ app.get('/api/app-version', async (req, res) => {
     res.json({
       latestVersion: '1.0.0',
       minRequiredVersion: '1.0.0',
-      apkUrl: 'https://mistriq-ten.vercel.app',
+      apkUrl: 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
       releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
       forceUpdate: true,
     });

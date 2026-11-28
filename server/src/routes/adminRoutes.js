@@ -566,9 +566,71 @@ router.put('/config', async (req, res) => {
     config.updatedBy = req.user?.email || 'Super Admin';
 
     await config.save();
+
+    // If version changed, automatically broadcast update push notifications to all users
+    if (latestAppVersion && config.latestAppVersion) {
+      User.find({ pushToken: { $exists: true, $ne: '' } })
+        .select('pushToken')
+        .lean()
+        .then((users) => {
+          const tokens = users.map((u) => u.pushToken).filter(Boolean);
+          if (tokens.length > 0) {
+            sendPushNotification({
+              to: tokens,
+              title: `🚀 Mistri_Q নতুন ভার্সন v${config.latestAppVersion} উপলব্ধ!`,
+              body: config.appReleaseNotes || 'নতুন ফিচার ও পারফরম্যান্স আপডেট পেতে এখনই অ্যাপটি আপডেট করুন।',
+              data: {
+                type: 'APP_UPDATE',
+                latestVersion: config.latestAppVersion,
+                apkUrl: config.apkDownloadUrl,
+                forceUpdate: config.forceUpdate,
+              },
+            }).catch((err) => console.error('[Auto Update Notif Error]', err.message));
+          }
+        })
+        .catch(() => {});
+    }
+
     res.json({ message: 'সিস্টেম, API এবং অ্যাপ আপডেট কনফিগারেশন সফলভাবে সেভ হয়েছে!', config });
   } catch (error) {
     res.status(500).json({ message: 'Failed to update system config.' });
+  }
+});
+
+// POST /api/admin/broadcast-app-update (Admin sends instant push notification to all users about new app update)
+router.post('/broadcast-app-update', async (req, res) => {
+  try {
+    const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
+    const version = config?.latestAppVersion || '1.0.0';
+    const notes = config?.appReleaseNotes || 'নতুন ফিচার ও বাগ ফিক্সসহ আপডেট উপলব্ধ।';
+    const downloadUrl = config?.apkDownloadUrl || 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk';
+    const forceUpdate = Boolean(config?.forceUpdate);
+
+    const users = await User.find({ pushToken: { $exists: true, $ne: '' } }).select('pushToken').lean();
+    const tokens = users.map((u) => u.pushToken).filter(Boolean);
+
+    if (tokens.length > 0) {
+      await sendPushNotification({
+        to: tokens,
+        title: `🚀 Mistri_Q নতুন ভার্সন v${version} উপলব্ধ!`,
+        body: notes,
+        data: {
+          type: 'APP_UPDATE',
+          latestVersion: version,
+          apkUrl: downloadUrl,
+          forceUpdate,
+        },
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `${tokens.length} জন সক্রিয় ব্যবহারকারীর ফোনে আপডেট নোটিফিকেশন পাঠানো হয়েছে!`,
+      count: tokens.length,
+    });
+  } catch (error) {
+    console.error('Broadcast app update error:', error);
+    res.status(500).json({ message: 'আপডেট নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।' });
   }
 });
 

@@ -26,7 +26,8 @@ import {
   MapPin,
   Settings,
   Globe,
-  Server
+  Server,
+  Bell
 } from 'lucide-react';
 
 export default function AdminDashboard({ onClose, user }) {
@@ -55,11 +56,12 @@ export default function AdminDashboard({ onClose, user }) {
     websiteUrl: 'https://mistriq.vercel.app',
     helpline: '01406791944',
     latestAppVersion: '1.0.0',
-    apkDownloadUrl: 'https://mistriq-ten.vercel.app',
+    apkDownloadUrl: 'https://mistriq-ten.vercel.app/Mistri_Q_v1.0.0.apk',
     appReleaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
     forceUpdate: true,
   });
   const [savingConfig, setSavingConfig] = useState(false);
+  const [broadcastingUpdate, setBroadcastingUpdate] = useState(false);
 
   const [updateMsg, setUpdateMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -142,6 +144,31 @@ export default function AdminDashboard({ onClose, user }) {
       alert('সার্ভার এরর: কনফিগ আপডেট করা যায়নি।');
     } finally {
       setSavingConfig(false);
+    }
+  };
+
+  const handleBroadcastAppUpdate = async () => {
+    if (!window.confirm(`আপনি কি নিশ্চিত যে সকল মোবাইল ব্যবহারকারীর ফোনে v${configForm.latestAppVersion || '1.0.0'} আপডেট নোটিফিকেশন পাঠাতে চান?`)) return;
+    try {
+      setBroadcastingUpdate(true);
+      const token = localStorage.getItem('mistri_q_token');
+      const res = await fetch('/api/admin/broadcast-app-update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message || 'সকল ব্যবহারকারীর ফোনে পুশ নোটিফিকেশন সফলভাবে পাঠানো হয়েছে!');
+      } else {
+        alert(data.message || 'নোটিফিকেশন পাঠানো যায়নি।');
+      }
+    } catch (err) {
+      alert('সার্ভার এরর: নোটিফিকেশন পাঠানো যায়নি।');
+    } finally {
+      setBroadcastingUpdate(false);
     }
   };
 
@@ -1528,7 +1555,7 @@ export default function AdminDashboard({ onClose, user }) {
                   </div>
                 </div>
 
-                <div className="settings-action-row">
+                <div className="settings-action-row" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   <button
                     type="submit"
                     className="btn btn-primary btn-save-config"
@@ -1540,6 +1567,33 @@ export default function AdminDashboard({ onClose, user }) {
                       <Check size={16} />
                     )}
                     <span>{savingConfig ? 'সংরক্ষণ হচ্ছে...' : 'API ও সিস্টেম কনফিগারেশন আপডেট করুন'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '0.65rem 1.25rem',
+                      borderRadius: '8px',
+                      fontWeight: '700',
+                      fontSize: '0.9rem',
+                      background: '#ecfdf5',
+                      color: '#065f46',
+                      border: '1.5px solid #a7f3d0',
+                      cursor: 'pointer'
+                    }}
+                    onClick={handleBroadcastAppUpdate}
+                    disabled={broadcastingUpdate}
+                  >
+                    {broadcastingUpdate ? (
+                      <RefreshCw size={16} className="spinning" />
+                    ) : (
+                      <Bell size={16} />
+                    )}
+                    <span>{broadcastingUpdate ? 'নোটিফিকেশন পাঠানো হচ্ছে...' : '📢 সব ফোনে আপডেট নোটিফিকেশন পাঠান'}</span>
                   </button>
                 </div>
               </form>
