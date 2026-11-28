@@ -492,13 +492,29 @@ router.put('/profile', requireAuth, uploadMiddleware, async (req, res) => {
 });
 
 // POST /api/auth/push-token (Save mobile app's Expo push token for free push notifications)
-router.post('/push-token', requireAuth, async (req, res) => {
+router.post('/push-token', async (req, res) => {
   try {
     const { pushToken } = req.body;
     if (!pushToken) {
       return res.status(400).json({ message: 'Push token required.' });
     }
-    await User.findByIdAndUpdate(req.user._id, { pushToken: pushToken.trim() });
+
+    const cleanToken = pushToken.trim();
+
+    // If request includes Bearer token, update logged-in user
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.split(' ')[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mistri_q_super_secret_jwt_key_2026_secure');
+        if (decoded?.id) {
+          await User.findByIdAndUpdate(decoded.id, { pushToken: cleanToken });
+        }
+      } catch (authErr) {
+        // Continue even if token is expired
+      }
+    }
+
     res.json({ message: 'Push token registered successfully.' });
   } catch (error) {
     res.status(500).json({ message: 'Failed to save push token.' });

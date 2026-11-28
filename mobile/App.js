@@ -65,7 +65,7 @@ import {
 import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
 
-const CURRENT_APP_VERSION = '1.0.0';
+const CURRENT_APP_VERSION = '1.0.1';
 
 function MainAppContent() {
   const insets = useSafeAreaInsets();
@@ -174,6 +174,13 @@ function MainAppContent() {
     try {
       const data = await apiRequest('/api/app-version');
       if (data && data.latestVersion && data.latestVersion !== CURRENT_APP_VERSION) {
+        // If not a forced update, check if user already dismissed or updated this version
+        if (!data.forceUpdate) {
+          const dismissedVersion = await AsyncStorage.getItem('@mistriq_dismissed_update_version');
+          if (dismissedVersion === String(data.latestVersion)) {
+            return; // Don't show again until a newer version comes out!
+          }
+        }
         setUpdateInfo(data);
       }
     } catch (e) {
@@ -561,8 +568,10 @@ function MainAppContent() {
 
               <TouchableOpacity
                 style={styles.updateDownloadBtn}
-                onPress={() => {
-                  const targetUrl = updateInfo.apkUrl || 'https://mistriq-ten.vercel.app/';
+                onPress={async () => {
+                  const targetUrl = updateInfo.apkUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk';
+                  await AsyncStorage.setItem('@mistriq_dismissed_update_version', String(updateInfo.latestVersion)).catch(() => {});
+                  setUpdateInfo(null);
                   Linking.openURL(targetUrl).catch(() => {
                     Alert.alert('ডাউনলোড লিংক', targetUrl);
                   });
@@ -585,7 +594,10 @@ function MainAppContent() {
               {!updateInfo.forceUpdate && (
                 <TouchableOpacity
                   style={styles.updateDismissBtn}
-                  onPress={() => setUpdateInfo(null)}
+                  onPress={async () => {
+                    await AsyncStorage.setItem('@mistriq_dismissed_update_version', String(updateInfo.latestVersion)).catch(() => {});
+                    setUpdateInfo(null);
+                  }}
                 >
                   <Text style={styles.updateDismissBtnText}>পরে করব</Text>
                 </TouchableOpacity>
