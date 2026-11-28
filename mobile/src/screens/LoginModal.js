@@ -12,7 +12,9 @@ import {
   ScrollView,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +27,7 @@ export default function LoginModal({
   onOpenForgotPassword,
   onLoginSuccess,
 }) {
+  const insets = useSafeAreaInsets();
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -80,25 +83,20 @@ export default function LoginModal({
       transparent
       onRequestClose={onClose}
     >
-      <View
-        style={[
-          styles.overlay,
-          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
       >
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={() => {
-            if (keyboardHeight > 0) {
-              Keyboard.dismiss();
-            } else {
-              onClose();
-            }
+            Keyboard.dismiss();
+            onClose();
           }}
         />
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 32 : 20) }]}>
           <View style={styles.handle} />
 
           <View style={styles.header}>
@@ -122,7 +120,7 @@ export default function LoginModal({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
-            style={{ maxHeight: keyboardHeight > 0 ? 280 : 440 }}
+            style={{ maxHeight: 480, flexShrink: 1 }}
           >
             <Text style={styles.label}>মোবাইল নম্বর অথবা ইমেইল</Text>
             <TextInput
@@ -190,7 +188,7 @@ export default function LoginModal({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

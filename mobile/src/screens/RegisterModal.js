@@ -12,7 +12,9 @@ import {
   ScrollView,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import AppIcon from '../components/AppIcon';
 import { THEME, CATEGORIES, AREAS } from '../config';
@@ -25,6 +27,7 @@ export default function RegisterModal({
   onOpenLogin,
   onRegisterSuccess,
 }) {
+  const insets = useSafeAreaInsets();
   const { register } = useAuth();
   const [role, setRole] = useState('customer'); // 'customer' | 'mistri' | 'agent'
   const [name, setName] = useState('');
@@ -172,25 +175,20 @@ export default function RegisterModal({
       transparent
       onRequestClose={onClose}
     >
-      <View
-        style={[
-          styles.overlay,
-          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
       >
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={() => {
-            if (keyboardHeight > 0) {
-              Keyboard.dismiss();
-            } else {
-              onClose();
-            }
+            Keyboard.dismiss();
+            onClose();
           }}
         />
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 32 : 20) }]}>
           <View style={styles.handle} />
 
           <View style={styles.header}>
@@ -248,7 +246,12 @@ export default function RegisterModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: keyboardHeight > 0 ? 300 : 480 }}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: 36 }}
+            style={{ maxHeight: 520, flexShrink: 1 }}
+          >
             <Text style={styles.label}>পূর্ণ নাম *</Text>
             <TextInput
               style={styles.input}
@@ -462,7 +465,7 @@ export default function RegisterModal({
             <View style={{ height: 20 }} />
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

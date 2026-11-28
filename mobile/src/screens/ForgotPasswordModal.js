@@ -11,7 +11,9 @@ import {
   Platform,
   ScrollView,
   Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
 import { THEME } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +37,7 @@ export default function ForgotPasswordModal({
   onClose,
   onOpenLogin,
 }) {
+  const insets = useSafeAreaInsets();
   const { requestPasswordOtp, verifyPasswordOtp, resetPassword } = useAuth();
 
   // Steps: 1: Request OTP -> 2: Verify OTP -> 3: Set New Password
@@ -188,25 +191,20 @@ export default function ForgotPasswordModal({
       transparent
       onRequestClose={handleResetModal}
     >
-      <View
-        style={[
-          styles.overlay,
-          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
       >
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={() => {
-            if (keyboardHeight > 0) {
-              Keyboard.dismiss();
-            } else {
-              handleResetModal();
-            }
+            Keyboard.dismiss();
+            handleResetModal();
           }}
         />
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 32 : 20) }]}>
           <View style={styles.handle} />
 
           <View style={styles.header}>
@@ -234,7 +232,12 @@ export default function ForgotPasswordModal({
             </View>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: 480, flexShrink: 1 }}
+            contentContainerStyle={{ paddingBottom: 24 }}
+          >
             {/* Step 1: Input Identifier */}
           {step === 1 && (
             <View>
@@ -388,7 +391,7 @@ export default function ForgotPasswordModal({
             <Text style={styles.backToLoginText}>লগইন স্ক্রিনে ফিরে যান</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

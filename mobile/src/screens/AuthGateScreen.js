@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
 import MistriQMark from '../components/MistriQMark';
 import { THEME } from '../config';
@@ -17,8 +18,9 @@ export default function AuthGateScreen({
   onOpenRegister,
   onExploreGuest,
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.safeContainer}>
+    <View style={[styles.safeContainer, { paddingBottom: insets.bottom }]}>
       <StatusBar barStyle="dark-content" backgroundColor="#F4F7F6" />
 
       <ScrollView

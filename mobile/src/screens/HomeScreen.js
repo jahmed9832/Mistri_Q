@@ -18,6 +18,7 @@ import {
   Keyboard,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DatePickerModal from '../components/DatePickerModal';
 import { THEME, CATEGORIES } from '../config';
 import MistriCard from '../components/MistriCard';
@@ -91,6 +92,7 @@ export default function HomeScreen({
   onSelectAreaModal,
   onOpenJobBoard,
 }) {
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
   // Role detection
@@ -372,6 +374,7 @@ export default function HomeScreen({
   return (
     <ScrollView
       style={styles.mainContainer}
+      contentContainerStyle={{ paddingBottom: 120 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       refreshControl={
@@ -989,27 +992,22 @@ export default function HomeScreen({
         animationType="slide"
         onRequestClose={() => setShowFilterModal(false)}
       >
-        <View
-          style={[
-            styles.filterModalRoot,
-            filterKeyboardHeight > 0 && { paddingBottom: filterKeyboardHeight },
-          ]}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.filterModalRoot}
         >
           <TouchableOpacity
             style={styles.filterBackdrop}
             activeOpacity={1}
             onPress={() => {
-              if (filterKeyboardHeight > 0) {
-                Keyboard.dismiss();
-              } else {
-                setShowFilterModal(false);
-              }
+              Keyboard.dismiss();
+              setShowFilterModal(false);
             }}
           />
           <View
             style={[
               styles.filterSheetContainer,
-              { paddingBottom: filterKeyboardHeight > 0 ? 16 : (Platform.OS === 'android' ? 68 : 24) },
+              { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 36 : 24) },
             ]}
           >
             <View style={styles.filterHandle} />
@@ -1028,7 +1026,7 @@ export default function HomeScreen({
 
             <ScrollView
               showsVerticalScrollIndicator={false}
-              style={{ maxHeight: filterKeyboardHeight > 0 ? 260 : 440, flexShrink: 1 }}
+              style={{ maxHeight: 440, flexShrink: 1 }}
               contentContainerStyle={{ paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
             >
@@ -1156,7 +1154,7 @@ export default function HomeScreen({
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <View style={{ height: 30 }} />

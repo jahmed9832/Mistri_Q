@@ -16,6 +16,7 @@ import {
   BackHandler,
   ToastAndroid,
 } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import Header from './src/components/Header';
 import BottomTabBar from './src/components/BottomTabBar';
@@ -67,6 +68,7 @@ import { THEME } from './src/config';
 const CURRENT_APP_VERSION = '1.0.0';
 
 function MainAppContent() {
+  const insets = useSafeAreaInsets();
   const { user, isMistri, loading } = useAuth();
 
   // Navigation tab state
@@ -643,7 +645,7 @@ function MainAppContent() {
             activeOpacity={1}
             onPress={() => setShowNotifSettingsModal(false)}
           />
-          <View style={styles.notifSettingsCard}>
+          <View style={[styles.notifSettingsCard, { paddingBottom: Math.max(insets.bottom + 16, 32) }]}>
             <View style={styles.notifSettingsHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={styles.notifSmallIcon}>
@@ -703,11 +705,13 @@ function MainAppContent() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <AuthProvider>
-        <MainAppContent />
-      </AuthProvider>
-    </ErrorBoundary>
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <MainAppContent />
+        </AuthProvider>
+      </ErrorBoundary>
+    </SafeAreaProvider>
   );
 }
 

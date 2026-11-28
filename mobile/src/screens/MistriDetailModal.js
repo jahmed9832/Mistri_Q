@@ -13,6 +13,7 @@ import {
   Platform,
   Keyboard,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppIcon from '../components/AppIcon';
 import { THEME, SHIFTS } from '../config';
@@ -29,6 +30,7 @@ export default function MistriDetailModal({
   onBookingSuccess,
   initialHireMode = false,
 }) {
+  const insets = useSafeAreaInsets();
   if (!mistri) return null;
 
   const [isHiring, setIsHiring] = useState(Boolean(initialHireMode));
@@ -175,12 +177,7 @@ export default function MistriDetailModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View
-        style={[
-          styles.modalRoot,
-          keyboardHeight > 0 && { paddingBottom: keyboardHeight },
-        ]}
-      >
+      <View style={styles.modalRoot}>
         {/* Top Header */}
         <View style={styles.modalHeader}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.8}>
@@ -194,7 +191,7 @@ export default function MistriDetailModal({
 
         <ScrollView
           style={styles.scrollArea}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: keyboardHeight > 0 ? 180 : 40 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -401,7 +398,7 @@ export default function MistriDetailModal({
           style={[
             styles.footerBar,
             {
-              paddingBottom: keyboardHeight > 0 ? 12 : (Platform.OS === 'android' ? 56 : 20),
+              paddingBottom: keyboardHeight > 0 ? 12 : Math.max(insets.bottom + 8, Platform.OS === 'android' ? 36 : 18),
             },
           ]}
         >

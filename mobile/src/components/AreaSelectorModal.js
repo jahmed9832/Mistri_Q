@@ -13,6 +13,7 @@ import {
   Platform,
   PanResponder,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from './AppIcon';
 import { THEME } from '../config';
 import { ALL_LOCATIONS_LIST } from '../services/locationService';
@@ -24,6 +25,7 @@ export default function AreaSelectorModal({
   selectedArea,
   onSelectArea,
 }) {
+  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilterTab, setActiveFilterTab] = useState('all'); // 'all', 'district', 'upazila', 'dhaka'
 
@@ -145,7 +147,7 @@ export default function AreaSelectorModal({
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.sheetWrap}
         >
-          <View style={styles.sheetContainer}>
+          <View style={[styles.sheetContainer, { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 24 : 12) }]}>
             {/* Swipe / Drag Handle Bar */}
             <View style={styles.swipeHeaderArea} {...panResponder.panHandlers}>
               <View style={styles.handleBar} />
@@ -268,7 +270,7 @@ export default function AreaSelectorModal({
                   handleClose();
                 }
               }}
-              contentContainerStyle={{ paddingBottom: 30 }}
+              contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 24, 40) }}
               ListEmptyComponent={() => (
                 <View style={styles.emptyWrap}>
                   <AppIcon name="location-outline" size={32} color="#cbd5e1" />

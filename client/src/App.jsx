@@ -21,7 +21,8 @@ import {
   CheckCircle,
   Navigation,
   MapPin,
-  Search
+  Search,
+  Smartphone
 } from 'lucide-react';
 
 export default function App() {
@@ -496,6 +497,114 @@ export default function App() {
               <p>বড় কনস্ট্রাকশন বা দলগত কাজের জন্য এরিয়া সর্দার ও টিম লিডারদের মাধ্যমে একাধিক মিস্ত্রি সহজে হায়ার করুন।</p>
               <div className="why-card-footer">
                 <span className="why-footer-item">✓ নির্ভরযোগ্য টিম সার্ভিস</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Full Landing Page App Download Showcase Section */}
+        <section className="app-showcase-landing-section">
+          <div className="app-showcase-card">
+            <div className="showcase-left">
+              <div className="showcase-badge">
+                <Smartphone size={15} />
+                <span>অফিশিয়াল অ্যান্ড্রয়েড মোবাইল অ্যাপ্লিকেশন</span>
+              </div>
+              <h2 className="showcase-heading">
+                এখন আপনার পকেটে সারাদেশের <br />
+                <span className="showcase-highlight">দক্ষ কারিগর ও এরিয়া সর্দার</span>
+              </h2>
+              <p className="showcase-description">
+                Mistri_Q মোবাইল অ্যাপের মাধ্যমে যেকোনো জরুরি সার্ভিস মুহূর্তের মধ্যে বুক করুন। লাইভ পুশ নোটিফিকেশন অ্যালার্ট ও জিপিএস ট্র্যাকারের সাহায্যে সবচেয়ে কাছের বিশ্বস্ত মিস্ত্রি পাবেন কোনো ঝামেলা ছাড়াই।
+              </p>
+
+              <div className="showcase-features-list">
+                <div className="showcase-feature-item">
+                  <div className="feature-icon-box">⚡</div>
+                  <div className="feature-text-wrap">
+                    <h4>১ ক্লিকে কল ও বুকিং</h4>
+                    <p>সরাসরি কথা বলুন এবং কোনো কমিশন ছাড়া কাজ নিশ্চিত করুন।</p>
+                  </div>
+                </div>
+                <div className="showcase-feature-item">
+                  <div className="feature-icon-box">🔔</div>
+                  <div className="feature-text-wrap">
+                    <h4>তাৎক্ষণিক পুশ নোটিফিকেশন</h4>
+                    <p>বুকিং আপডেট, কারিগর রেটিং ও কনফার্মেশন অ্যালার্ট সরাসরি ফোনে পাবেন।</p>
+                  </div>
+                </div>
+                <div className="showcase-feature-item">
+                  <div className="feature-icon-box">📍</div>
+                  <div className="feature-text-wrap">
+                    <h4>নিকটবর্তী মিস্ত্রি ম্যাপ ও রেটিং</h4>
+                    <p>আপনার এলাকার যাচাইকৃত মিস্ত্রির রেটিং, কাজের সংখ্যা ও দূরত্ব দেখে বেছে নিন।</p>
+                  </div>
+                </div>
+                <div className="showcase-feature-item">
+                  <div className="feature-icon-box">👥</div>
+                  <div className="feature-text-wrap">
+                    <h4>সর্দার ও দলগত কাজের সুবিধা</h4>
+                    <p>বড় কনস্ট্রাকশনের জন্য ৫ থেকে ২০ জনের দক্ষ টিম সরাসরি হায়ার করুন।</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="showcase-download-actions">
+                <a
+                  href="/Mistri_Q_v1.0.0.apk"
+                  download="Mistri_Q_v1.0.0.apk"
+                  className="showcase-primary-dl-btn"
+                  title="অ্যান্ড্রয়েড APK সরাসরি ডাউনলোড করুন"
+                >
+                  <div className="dl-btn-icon-circle">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                  </div>
+                  <div className="dl-btn-text">
+                    <span className="dl-main-text">সরাসরি অ্যান্ড্রয়েড APK ইনস্টল করুন</span>
+                    <span className="dl-sub-text">v1.0.0 • ৭৫.৩ MB • কোনো গুগল প্লে অ্যাকাউন্ট ছাড়াই</span>
+                  </div>
+                </a>
+              </div>
+            </div>
+
+            <div className="showcase-right">
+              <div className="phone-mockup-wrap">
+                <div className="phone-screen-frame">
+                  <div className="phone-camera-notch"></div>
+                  <div className="phone-screen-header">
+                    <span className="mockup-brand-title">Mistri_Q</span>
+                    <span className="mockup-status-dot">● লাইভ</span>
+                  </div>
+                  <div className="phone-screen-content">
+                    <div className="screen-hero-card">
+                      <span className="screen-loc-tag">📍 ঢাকা ও সমগ্র বাংলাদেশ</span>
+                      <div className="screen-title-text">৫০০+ যাচাইকৃত কারিগর প্রস্তুত</div>
+                    </div>
+                    <div className="screen-category-row">
+                      <span className="screen-cat-chip">🧱 রাজ মিস্ত্রি</span>
+                      <span className="screen-cat-chip">🔧 প্লাম্বার</span>
+                      <span className="screen-cat-chip">⚡ ইলেকট্রিশিয়ান</span>
+                    </div>
+                    <div className="screen-notif-preview">
+                      <div className="notif-preview-bell">🔔</div>
+                      <div className="notif-preview-body">
+                        <strong>বুকিং নিশ্চিত হয়েছে! ✅</strong>
+                        <span>কারিগর আপনার সাথে যোগাযোগ করবেন</span>
+                      </div>
+                    </div>
+                    <div className="screen-worker-card">
+                      <div className="screen-worker-avatar">👷</div>
+                      <div className="screen-worker-info">
+                        <strong>মাসুদ রানা</strong>
+                        <span>রাজ মিস্ত্রি • ৫ বছর অভিজ্ঞতা • ⭐ ৪.৯</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1046,6 +1155,290 @@ export default function App() {
           color: var(--text-primary);
           border-color: #CBD5E1;
         }
+        /* App Showcase Landing Section */
+        .app-showcase-landing-section {
+          margin-bottom: 2.5rem;
+        }
+        .app-showcase-card {
+          background: linear-gradient(135deg, #0A5C36 0%, #074729 60%, #04311C 100%);
+          border-radius: var(--radius-xl);
+          padding: 3.5rem 3rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 3rem;
+          color: #FFFFFF;
+          box-shadow: 0 20px 45px -10px rgba(10, 92, 54, 0.35);
+          overflow: hidden;
+          position: relative;
+        }
+        .app-showcase-card::before {
+          content: '';
+          position: absolute;
+          width: 350px;
+          height: 350px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 70%);
+          top: -100px;
+          right: -50px;
+          pointer-events: none;
+        }
+        .showcase-left {
+          flex: 1.25;
+          max-width: 640px;
+        }
+        .showcase-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          padding: 0.35rem 0.95rem;
+          border-radius: var(--radius-full);
+          font-size: 0.8rem;
+          font-weight: 700;
+          margin-bottom: 1.25rem;
+          backdrop-filter: blur(8px);
+        }
+        .showcase-heading {
+          font-size: 2.25rem;
+          font-weight: 800;
+          line-height: 1.25;
+          margin-bottom: 1rem;
+          letter-spacing: -0.02em;
+        }
+        .showcase-highlight {
+          color: #6EE7B7;
+        }
+        .showcase-description {
+          font-size: 1rem;
+          color: #D1FAE5;
+          line-height: 1.6;
+          margin-bottom: 1.75rem;
+        }
+        .showcase-features-list {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1.15rem;
+          margin-bottom: 2rem;
+        }
+        .showcase-feature-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.75rem;
+          background: rgba(255, 255, 255, 0.08);
+          padding: 0.85rem 1rem;
+          border-radius: var(--radius-md);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .feature-icon-box {
+          font-size: 1.35rem;
+          line-height: 1;
+        }
+        .feature-text-wrap h4 {
+          font-size: 0.9rem;
+          font-weight: 700;
+          color: #FFFFFF;
+          margin-bottom: 2px;
+        }
+        .feature-text-wrap p {
+          font-size: 0.775rem;
+          color: #A7F3D0;
+          margin: 0;
+          line-height: 1.35;
+        }
+        .showcase-download-actions {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+        }
+        .showcase-primary-dl-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 1rem;
+          background: #FFFFFF;
+          color: #064E3B !important;
+          padding: 0.9rem 1.65rem;
+          border-radius: var(--radius-md);
+          text-decoration: none !important;
+          font-weight: 800;
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+          transition: var(--transition);
+        }
+        .showcase-primary-dl-btn:hover {
+          transform: translateY(-3px);
+          background: #F0FDF4;
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+        }
+        .dl-btn-icon-circle {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: #ECFDF5;
+          color: #059669;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .dl-btn-text {
+          display: flex;
+          flex-direction: column;
+          text-align: left;
+        }
+        .dl-main-text {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #064E3B;
+          line-height: 1.2;
+        }
+        .dl-sub-text {
+          font-size: 0.75rem;
+          color: #059669;
+          font-weight: 600;
+          margin-top: 2px;
+        }
+        .showcase-right {
+          flex: 0.85;
+          display: flex;
+          justify-content: center;
+        }
+        .phone-mockup-wrap {
+          width: 280px;
+          background: #0F172A;
+          border-radius: 36px;
+          padding: 10px;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+        }
+        .phone-screen-frame {
+          background: #F8FAFC;
+          border-radius: 28px;
+          overflow: hidden;
+          color: #0F172A;
+          padding: 12px 14px;
+        }
+        .phone-camera-notch {
+          width: 60px;
+          height: 5px;
+          background: #1E293B;
+          border-radius: 3px;
+          margin: 0 auto 10px auto;
+        }
+        .phone-screen-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 0.8rem;
+          font-weight: 800;
+          color: #0A5C36;
+          margin-bottom: 10px;
+        }
+        .mockup-status-dot {
+          color: #10B981;
+          font-size: 0.65rem;
+        }
+        .screen-hero-card {
+          background: #EBF7EE;
+          border: 1px solid #D1FAE5;
+          border-radius: 12px;
+          padding: 10px;
+          margin-bottom: 8px;
+        }
+        .screen-loc-tag {
+          font-size: 0.65rem;
+          color: #065F46;
+          font-weight: 700;
+        }
+        .screen-title-text {
+          font-size: 0.8rem;
+          font-weight: 800;
+          color: #0A5C36;
+          margin-top: 2px;
+        }
+        .screen-category-row {
+          display: flex;
+          gap: 4px;
+          margin-bottom: 8px;
+          flex-wrap: wrap;
+        }
+        .screen-cat-chip {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          padding: 3px 6px;
+          border-radius: 6px;
+          font-size: 0.65rem;
+          font-weight: 600;
+        }
+        .screen-notif-preview {
+          background: #FFFFFF;
+          border: 1.5px solid #10B981;
+          border-radius: 10px;
+          padding: 8px;
+          display: flex;
+          gap: 6px;
+          align-items: center;
+          margin-bottom: 8px;
+          box-shadow: 0 4px 10px rgba(16, 185, 129, 0.15);
+        }
+        .notif-preview-bell {
+          font-size: 1rem;
+        }
+        .notif-preview-body strong {
+          display: block;
+          font-size: 0.7rem;
+          color: #0A5C36;
+        }
+        .notif-preview-body span {
+          font-size: 0.6rem;
+          color: #475569;
+        }
+        .screen-worker-card {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 10px;
+          padding: 8px;
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+        .screen-worker-avatar {
+          font-size: 1.25rem;
+        }
+        .screen-worker-info strong {
+          display: block;
+          font-size: 0.75rem;
+          color: #0F172A;
+        }
+        .screen-worker-info span {
+          font-size: 0.6rem;
+          color: #64748B;
+        }
+
+        @media (max-width: 900px) {
+          .app-showcase-card {
+            flex-direction: column;
+            padding: 2.25rem 1.5rem;
+            text-align: center;
+          }
+          .showcase-left {
+            max-width: 100%;
+          }
+          .showcase-features-list {
+            grid-template-columns: 1fr;
+            text-align: left;
+          }
+          .showcase-download-actions {
+            justify-content: center;
+          }
+          .showcase-primary-dl-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .phone-mockup-wrap {
+            margin: 1.5rem auto 0 auto;
+          }
+        }
+
         @media (max-width: 768px) {
           .footer-short-flex {
             flex-direction: column;

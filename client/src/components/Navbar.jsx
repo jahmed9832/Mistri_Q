@@ -173,7 +173,7 @@ export default function Navbar({
               title="নতুন কাজের সন্ধান / জব বোর্ড"
             >
               <Briefcase size={15} />
-              <span className="whitespace-nowrap">কাজ খুঁজুন</span>
+              <span className="whitespace-nowrap job-board-label">কাজ খুঁজুন</span>
             </button>
 
             {/* Direct Android APK Download Button */}
@@ -182,10 +182,9 @@ export default function Navbar({
               download="Mistri_Q_v1.0.0.apk"
               className="nav-pill-link nav-app-download-link"
               title="অ্যান্ড্রয়েড মোবাইল অ্যাপ ডাউনলোড করুন (Mistri_Q v1.0.0)"
-              style={{ textDecoration: 'none' }}
             >
-              <Smartphone size={15} style={{ color: '#059669' }} />
-              <span className="whitespace-nowrap" style={{ fontWeight: 600, color: '#059669' }}>অ্যাপ ডাউনলোড</span>
+              <Smartphone size={14} className="app-download-icon" />
+              <span className="whitespace-nowrap app-download-label">অ্যাপ</span>
             </a>
 
             {user && (
@@ -484,6 +483,26 @@ export default function Navbar({
           background: #059669;
           color: #ffffff;
         }
+        .nav-app-download-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          background: #EBF7EE;
+          border: 1px solid #10B981;
+          color: #059669;
+          font-size: 0.8rem;
+          font-weight: 700;
+          padding: 0.4rem 0.75rem;
+          border-radius: var(--radius-full);
+          text-decoration: none;
+          transition: var(--transition);
+          flex-shrink: 0;
+        }
+        .nav-app-download-link:hover {
+          background: #10B981;
+          color: #FFFFFF;
+          box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+        }
         .login-action-btn {
           border-radius: var(--radius-full);
           padding: 0.45rem 1rem;
@@ -720,6 +739,23 @@ export default function Navbar({
           }
           .nav-actions {
             gap: 0.25rem;
+          }
+          .job-board-label {
+            display: none;
+          }
+          .nav-job-board-btn {
+            padding: 0.35rem 0.5rem;
+            border-radius: var(--radius-full);
+          }
+          .nav-worker-cta-btn {
+            padding: 0.35rem 0.5rem;
+          }
+          .nav-worker-cta-btn span {
+            display: none;
+          }
+          .nav-app-download-link {
+            padding: 0.35rem 0.55rem;
+            font-size: 0.75rem;
           }
           .login-action-btn {
             padding: 0.4rem 0.75rem;

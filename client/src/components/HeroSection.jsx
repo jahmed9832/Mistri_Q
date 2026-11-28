@@ -52,14 +52,6 @@ export default function HeroSection({
           <div className="subtle-trust-pill">
             <span className="trust-indicator-dot"></span>
             <span className="trust-pill-text">১০০% যাচাইকৃত ও বিশ্বস্ত কারিগর সেবা — সমগ্র বাংলাদেশ</span>
-            <a
-              href="/Mistri_Q_v1.0.0.apk"
-              download="Mistri_Q_v1.0.0.apk"
-              style={{ marginLeft: 8, color: '#059669', textDecoration: 'none', fontWeight: 700 }}
-              title="Mistri_Q Android App Download"
-            >
-              • 📲 মোবাইল অ্যাপ ইনস্টল করুন
-            </a>
           </div>
 
           <h1 className="hero-clean-title">
@@ -171,6 +163,40 @@ export default function HeroSection({
                 <span>{tc.label}</span>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Modern Landing Page App Promo Card */}
+        <div className="hero-app-promo-card">
+          <div className="app-promo-row">
+            <div className="app-promo-info">
+              <div className="app-promo-badge">
+                <span className="promo-pulse-dot"></span>
+                <span>অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ v1.0.0</span>
+              </div>
+              <h3 className="app-promo-title">সহজ ও দ্রুত বুকিংয়ের জন্য Mistri_Q মোবাইল অ্যাপ ডাউনলোড করুন</h3>
+              <p className="app-promo-desc">
+                লাইভ পুশ নোটিফিকেশন, জিপিএস ট্র্যাকিং ও সরাসরি মিস্ত্রি কল — প্লে-স্টোর ছাড়াই ১ ক্লিকে ইনস্টল করুন।
+              </p>
+            </div>
+            <a 
+              href="/Mistri_Q_v1.0.0.apk" 
+              download="Mistri_Q_v1.0.0.apk"
+              className="app-promo-btn"
+              title="অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন (Mistri_Q v1.0.0)"
+            >
+              <div className="app-promo-btn-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </div>
+              <div className="app-promo-btn-text">
+                <span className="btn-main-label">অ্যান্ড্রয়েড অ্যাপ ডাউনলোড (APK)</span>
+                <span className="btn-sub-label">ভার্সন ১.০.০ • ৭৫ MB • সরাসরি ইনস্টল</span>
+              </div>
+            </a>
           </div>
         </div>
       </div>
@@ -393,7 +419,111 @@ export default function HeroSection({
           font-weight: 700;
         }
 
+        /* Hero App Promo Card */
+        .hero-app-promo-card {
+          margin-top: 1.5rem;
+          background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 50%, #E6F4EA 100%);
+          border: 1.5px solid #A7F3D0;
+          border-radius: var(--radius-lg);
+          padding: 1.25rem 1.5rem;
+          box-shadow: 0 4px 16px -2px rgba(16, 185, 129, 0.08);
+        }
+        .app-promo-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1.25rem;
+        }
+        .app-promo-info {
+          flex: 1;
+        }
+        .app-promo-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.4rem;
+          background: #D1FAE5;
+          color: #065F46;
+          padding: 0.2rem 0.65rem;
+          border-radius: var(--radius-full);
+          font-size: 0.725rem;
+          font-weight: 700;
+          margin-bottom: 0.4rem;
+        }
+        .promo-pulse-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #10B981;
+          box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+        }
+        .app-promo-title {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #064E3B;
+          margin-bottom: 0.25rem;
+          line-height: 1.3;
+        }
+        .app-promo-desc {
+          font-size: 0.85rem;
+          color: #047857;
+          margin: 0;
+          line-height: 1.4;
+        }
+        .app-promo-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.85rem;
+          background: #0A5C36;
+          color: #FFFFFF !important;
+          padding: 0.75rem 1.25rem;
+          border-radius: var(--radius-md);
+          text-decoration: none !important;
+          box-shadow: 0 4px 14px rgba(10, 92, 54, 0.25);
+          transition: var(--transition);
+          flex-shrink: 0;
+        }
+        .app-promo-btn:hover {
+          background: #064426;
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(10, 92, 54, 0.35);
+        }
+        .app-promo-btn-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.15);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .app-promo-btn-text {
+          display: flex;
+          flex-direction: column;
+          text-align: left;
+        }
+        .btn-main-label {
+          font-size: 0.95rem;
+          font-weight: 800;
+          color: #FFFFFF;
+          line-height: 1.2;
+        }
+        .btn-sub-label {
+          font-size: 0.725rem;
+          color: #A7F3D0;
+          font-weight: 500;
+          margin-top: 2px;
+        }
+
         @media (max-width: 900px) {
+          .app-promo-row {
+            flex-direction: column;
+            align-items: flex-start;
+          }
+          .app-promo-btn {
+            width: 100%;
+            justify-content: center;
+          }
           .hero-clean-title {
             font-size: 2.1rem;
           }
