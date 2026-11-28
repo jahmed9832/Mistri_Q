@@ -52,6 +52,14 @@ export default function HeroSection({
           <div className="subtle-trust-pill">
             <span className="trust-indicator-dot"></span>
             <span className="trust-pill-text">১০০% যাচাইকৃত ও বিশ্বস্ত কারিগর সেবা — সমগ্র বাংলাদেশ</span>
+            <a
+              href="/Mistri_Q_v1.0.0.apk"
+              download="Mistri_Q_v1.0.0.apk"
+              style={{ marginLeft: 8, color: '#059669', textDecoration: 'none', fontWeight: 700 }}
+              title="Mistri_Q Android App Download"
+            >
+              • 📲 মোবাইল অ্যাপ ইনস্টল করুন
+            </a>
           </div>
 
           <h1 className="hero-clean-title">

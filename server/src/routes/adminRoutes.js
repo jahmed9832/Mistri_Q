@@ -300,7 +300,11 @@ router.patch('/users/:id/toggle-block', async (req, res) => {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    if (user.email.toLowerCase() === (process.env.ADMIN_EMAIL || 'jahmed9832@gmail.com').toLowerCase()) {
+    const adminEmail = (process.env.ADMIN_EMAIL || 'jahmed9832@gmail.com').toLowerCase();
+    const isSuperAdminEmail = Boolean(user.email && user.email.toLowerCase() === adminEmail);
+    const isSuperAdminPhone = Boolean(user.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
+
+    if (isSuperAdminEmail || isSuperAdminPhone) {
       return res.status(400).json({ message: 'সুপার অ্যাডমিন অ্যাকাউন্ট ব্লক করা সম্ভব নয়।' });
     }
 
@@ -331,12 +335,17 @@ router.delete('/users/:id', async (req, res) => {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    if (user.email.toLowerCase() === (process.env.ADMIN_EMAIL || 'jahmed9832@gmail.com').toLowerCase()) {
+    const adminEmail = (process.env.ADMIN_EMAIL || 'jahmed9832@gmail.com').toLowerCase();
+    const isSuperAdminEmail = Boolean(user.email && user.email.toLowerCase() === adminEmail);
+    const isSuperAdminPhone = Boolean(user.phone && (user.phone.includes('01406791944') || user.phone.includes('1406791944')));
+
+    if (isSuperAdminEmail || isSuperAdminPhone) {
       return res.status(400).json({ message: 'সুপার অ্যাডমিন অ্যাকাউন্ট মুছে ফেলা সম্ভব নয়।' });
     }
 
-    // If user is a mistri or agent, also remove their MistriProfile
+    // Clean up all associated records (mistri profile & availability posts)
     await MistriProfile.deleteMany({ user: user._id });
+    await AvailabilityPost.deleteMany({ user: user._id });
 
     // Remove the user
     await User.findByIdAndDelete(req.params.id);
@@ -430,6 +439,7 @@ router.delete('/mistris/:id', async (req, res) => {
     if (!mistri) {
       return res.status(404).json({ message: 'Mistri not found.' });
     }
+    await AvailabilityPost.deleteMany({ mistri: req.params.id });
     res.json({ message: 'মিস্ত্রি প্রোফাইল সফলভাবে মুছে ফেলা হয়েছে।' });
   } catch (error) {
     res.status(500).json({ message: 'Failed to delete mistri.' });

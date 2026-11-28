@@ -6,6 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import { User } from '../models/User.js';
 import { MistriProfile } from '../models/MistriProfile.js';
+import { AvailabilityPost } from '../models/AvailabilityPost.js';
 import { requireAuth } from '../middleware/auth.js';
 import { authRateLimiter, otpRateLimiter } from '../middleware/rateLimiter.js';
 import { sendBulkSmsOtp } from '../services/bulkSmsService.js';
@@ -651,8 +652,9 @@ router.delete('/account', requireAuth, async (req, res) => {
   try {
     const userId = req.user._id;
 
-    // Remove mistri profile if any
+    // Remove mistri profile and availability posts if any
     await MistriProfile.deleteMany({ user: userId });
+    await AvailabilityPost.deleteMany({ user: userId });
 
     // Remove user account
     await User.findByIdAndDelete(userId);

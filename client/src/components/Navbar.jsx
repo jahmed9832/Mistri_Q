@@ -7,7 +7,8 @@ import {
   Briefcase,
   Search,
   ChevronDown,
-  Layers
+  Layers,
+  Smartphone
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -174,6 +175,18 @@ export default function Navbar({
               <Briefcase size={15} />
               <span className="whitespace-nowrap">কাজ খুঁজুন</span>
             </button>
+
+            {/* Direct Android APK Download Button */}
+            <a
+              href="/Mistri_Q_v1.0.0.apk"
+              download="Mistri_Q_v1.0.0.apk"
+              className="nav-pill-link nav-app-download-link"
+              title="অ্যান্ড্রয়েড মোবাইল অ্যাপ ডাউনলোড করুন (Mistri_Q v1.0.0)"
+              style={{ textDecoration: 'none' }}
+            >
+              <Smartphone size={15} style={{ color: '#059669' }} />
+              <span className="whitespace-nowrap" style={{ fontWeight: 600, color: '#059669' }}>অ্যাপ ডাউনলোড</span>
+            </a>
 
             {user && (
               <button className="nav-pill-link nav-bookings-btn" onClick={onOpenMyHires} title="আমার বুকিং">
