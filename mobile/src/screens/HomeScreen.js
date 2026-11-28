@@ -994,7 +994,10 @@ export default function HomeScreen({
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.filterModalRoot}
+          style={[
+            styles.filterModalRoot,
+            filterKeyboardHeight > 0 && { paddingBottom: filterKeyboardHeight }
+          ]}
         >
           <TouchableOpacity
             style={styles.filterBackdrop}
@@ -1007,7 +1010,7 @@ export default function HomeScreen({
           <View
             style={[
               styles.filterSheetContainer,
-              { paddingBottom: Math.max(insets.bottom + 8, Platform.OS === 'android' ? 36 : 24) },
+              { paddingBottom: filterKeyboardHeight > 0 ? 14 : Math.max(insets.bottom + 8, Platform.OS === 'android' ? 36 : 24) },
             ]}
           >
             <View style={styles.filterHandle} />
@@ -1026,7 +1029,7 @@ export default function HomeScreen({
 
             <ScrollView
               showsVerticalScrollIndicator={false}
-              style={{ maxHeight: 440, flexShrink: 1 }}
+              style={{ maxHeight: filterKeyboardHeight > 0 ? 220 : 440, flexShrink: 1 }}
               contentContainerStyle={{ paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
             >

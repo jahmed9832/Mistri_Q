@@ -88,19 +88,19 @@ app.get('/api/app-version', async (req, res) => {
   try {
     const config = await SystemConfig.findOne({ key: 'main_config' }).lean();
     res.json({
-      latestVersion: config?.latestAppVersion || '1.0.1',
+      latestVersion: config?.latestAppVersion || '1.0.2',
       minRequiredVersion: config?.minRequiredVersion || '1.0.0',
       apkUrl: config?.apkDownloadUrl || 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
-      releaseNotes: config?.appReleaseNotes || '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
-      forceUpdate: config?.forceUpdate !== undefined ? config.forceUpdate : true,
+      releaseNotes: config?.appReleaseNotes || 'ফিল্টার, বাজেট ও উন্মুক্ত কাজের পোস্ট ফর্ম কিবোর্ড অপটিমাইজেশন এবং সার্চ হিস্ট্রি পারসিস্টেন্স ফিক্স।',
+      forceUpdate: config?.forceUpdate !== undefined ? config.forceUpdate : false,
     });
   } catch (err) {
     res.json({
-      latestVersion: '1.0.1',
+      latestVersion: '1.0.2',
       minRequiredVersion: '1.0.0',
       apkUrl: 'https://github.com/jahmed9832/Mistri_Q/releases/latest/download/Mistri_Q.apk',
-      releaseNotes: '১০০% ফ্রি সেবা, উন্নত কারিগর ফিড, জিপিএস ট্র্যাকিং ও সরাসরি বুকিং সুবিধা।',
-      forceUpdate: true,
+      releaseNotes: 'ফিল্টার, বাজেট ও উন্মুক্ত কাজের পোস্ট ফর্ম কিবোর্ড অপটিমাইজেশন এবং সার্চ হিস্ট্রি পারসিস্টেন্স ফিক্স।',
+      forceUpdate: false,
     });
   }
 });

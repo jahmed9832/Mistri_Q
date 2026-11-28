@@ -108,7 +108,7 @@ export default function ProfileScreen({ onRequireLogin, onLogoutSuccess }) {
         {/* Current Installed App Version */}
         <View style={{ marginTop: 32, alignItems: 'center' }}>
           <Text style={{ fontSize: 12, color: '#94a3b8', fontWeight: '600' }}>
-            Mistri_Q App v1.0.1 (Official Build)
+            Mistri_Q App v1.0.2 (Official Build)
           </Text>
         </View>
       </View>
@@ -642,7 +642,7 @@ export default function ProfileScreen({ onRequireLogin, onLogoutSuccess }) {
         <View style={styles.infoRow}>
           <AppIcon name="shield-checkmark-outline" size={16} color={THEME.primary} />
           <Text style={styles.infoLabel}>অ্যাপ ভার্সন:</Text>
-          <Text style={styles.infoValue}>v1.0.1 (Official)</Text>
+          <Text style={styles.infoValue}>v1.0.2 (Official)</Text>
         </View>
       </View>
 
@@ -668,7 +668,7 @@ export default function ProfileScreen({ onRequireLogin, onLogoutSuccess }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f1f5f9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 }}>
           <AppIcon name="checkmark-circle" size={14} color="#10B981" />
           <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155' }}>
-            Mistri_Q App v1.0.1 (Official)
+            Mistri_Q App v1.0.2 (Official)
           </Text>
         </View>
         <Text style={{ fontSize: 11, color: '#94a3b8', marginTop: 6 }}>

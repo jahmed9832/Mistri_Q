@@ -12,6 +12,8 @@ import {
   Modal,
   ScrollView,
   Platform,
+  Keyboard,
+  KeyboardAvoidingView,
 } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { THEME, CATEGORIES, SHIFTS } from '../config';
@@ -54,6 +56,24 @@ export default function JobBoardScreen({
 
   // Client Post Job State
   const [showPostModal, setShowPostModal] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const [postCategory, setPostCategory] = useState('Raj Mistri');
   const [postLocation, setPostLocation] = useState('');
   const [postDate, setPostDate] = useState(new Date().toISOString().split('T')[0]);
@@ -724,8 +744,17 @@ export default function JobBoardScreen({
           animationType="slide"
           onRequestClose={() => setApplyingJob(null)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={[
+              styles.modalOverlay,
+              keyboardHeight > 0 && {
+                justifyContent: 'flex-end',
+                paddingBottom: keyboardHeight + 8,
+              },
+            ]}
+          >
+            <View style={[styles.modalCard, keyboardHeight > 0 && { maxHeight: '80%' }]}>
               <Text style={styles.modalTitle}>কাজে আবেদনের নোট</Text>
               <Text style={styles.modalSubtitle}>
                 {getCategoryLabel(applyingJob.category)} • {applyingJob.location}
@@ -764,7 +793,7 @@ export default function JobBoardScreen({
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 
@@ -776,8 +805,25 @@ export default function JobBoardScreen({
           animationType="slide"
           onRequestClose={() => setShowPostModal(false)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, { maxHeight: '88%' }]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={[
+              styles.modalOverlay,
+              keyboardHeight > 0 && {
+                justifyContent: 'flex-end',
+                paddingBottom: keyboardHeight + 8,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalCard,
+                {
+                  maxHeight: keyboardHeight > 0 ? '78%' : '88%',
+                  paddingBottom: keyboardHeight > 0 ? 12 : 20,
+                },
+              ]}
+            >
               <View style={styles.modalHeaderRow}>
                 <Text style={styles.modalTitle}>উন্মুক্ত কাজের রিকোয়েস্ট পোস্ট</Text>
                 <TouchableOpacity onPress={() => setShowPostModal(false)}>
@@ -788,7 +834,12 @@ export default function JobBoardScreen({
                 নির্দিষ্ট কোনো মিস্ত্রি বেছে নেওয়ার প্রয়োজন নেই। কাজের রিকোয়েস্ট পোস্ট করুন, আপনার এলাকার রেজিস্টার্ড কারিগর ও সর্দাররা এতে আবেদন করবেন।
               </Text>
 
-              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }}>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={{ marginTop: 10, flexShrink: 1 }}
+                contentContainerStyle={{ paddingBottom: keyboardHeight > 0 ? 140 : 24 }}
+              >
                 {/* Category Selection */}
                 <Text style={styles.inputLabel}>কাজের ধরণ / পেশা</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
@@ -994,7 +1045,7 @@ export default function JobBoardScreen({
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 
@@ -1006,8 +1057,25 @@ export default function JobBoardScreen({
           animationType="slide"
           onRequestClose={() => setShowAvailModal(false)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, { maxHeight: '88%' }]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={[
+              styles.modalOverlay,
+              keyboardHeight > 0 && {
+                justifyContent: 'flex-end',
+                paddingBottom: keyboardHeight + 8,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalCard,
+                {
+                  maxHeight: keyboardHeight > 0 ? '78%' : '88%',
+                  paddingBottom: keyboardHeight > 0 ? 12 : 20,
+                },
+              ]}
+            >
               <View style={styles.modalHeaderRow}>
                 <Text style={styles.modalTitle}>কাজের প্রস্তুতি পোস্ট করুন</Text>
                 <TouchableOpacity onPress={() => setShowAvailModal(false)}>
@@ -1018,7 +1086,12 @@ export default function JobBoardScreen({
                 আপনি কোন দিন কোন এলাকায় কাজের জন্য ফ্রি আছেন তা গ্রাহকদের জানান।
               </Text>
 
-              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: 10 }}>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={{ marginTop: 10, flexShrink: 1 }}
+                contentContainerStyle={{ paddingBottom: keyboardHeight > 0 ? 140 : 24 }}
+              >
                 {/* Date */}
                 <Text style={styles.inputLabel}>কাজের তারিখ (YYYY-MM-DD)</Text>
                 <TextInput
@@ -1095,7 +1168,7 @@ export default function JobBoardScreen({
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 

@@ -65,7 +65,7 @@ import {
 import { apiRequest } from './src/services/api';
 import { THEME } from './src/config';
 
-const CURRENT_APP_VERSION = '1.0.1';
+const CURRENT_APP_VERSION = '1.0.2';
 
 function MainAppContent() {
   const insets = useSafeAreaInsets();
@@ -376,9 +376,9 @@ function MainAppContent() {
             onPressNotifications={() => setShowNotifSettingsModal(true)}
           />
 
-      {/* Screen Views - Only render active tab to keep UI ultra-responsive and eliminate touch delay */}
+      {/* Screen Views - Persistent tabs preserve search results, scroll state, and give 0ms instant tab switching */}
       <View style={styles.screenContainer}>
-        {activeTab === 'home' && (
+        <View style={[{ flex: 1 }, activeTab !== 'home' && { display: 'none' }]}>
           <ErrorBoundary>
             <HomeScreen
               user={user}
@@ -407,9 +407,9 @@ function MainAppContent() {
               onOpenJobBoard={() => setActiveTab('jobs')}
             />
           </ErrorBoundary>
-        )}
+        </View>
 
-        {activeTab === 'jobs' && (
+        <View style={[{ flex: 1 }, activeTab !== 'jobs' && { display: 'none' }]}>
           <JobBoardScreen
             currentUser={user}
             currentArea={currentArea}
@@ -431,16 +431,16 @@ function MainAppContent() {
             }}
             onRequireLogin={() => setShowLogin(true)}
           />
-        )}
+        </View>
 
-        {activeTab === 'bookings' && (
+        <View style={[{ flex: 1 }, activeTab !== 'bookings' && { display: 'none' }]}>
           <MyBookingsScreen
             currentUser={user}
             onRequireLogin={() => setShowLogin(true)}
           />
-        )}
+        </View>
 
-        {activeTab === 'profile' && (
+        <View style={[{ flex: 1 }, activeTab !== 'profile' && { display: 'none' }]}>
           <ProfileScreen
             onRequireLogin={() => setShowLogin(true)}
             onLogoutSuccess={() => {
@@ -450,7 +450,7 @@ function MainAppContent() {
               setActiveTab('home');
             }}
           />
-        )}
+        </View>
       </View>
 
       {/* Bottom Tab Bar */}
@@ -616,10 +616,17 @@ function MainAppContent() {
       >
         <View style={styles.updateModalOverlay}>
           <View style={styles.notifPromptCard}>
-            <View style={styles.notifPromptIconWrap}>
-              <AppIcon name="notifications" size={28} color="#059669" />
+            <View style={styles.notifBrandHeader}>
+              <Image 
+                source={require('./assets/logo.png')} 
+                style={styles.notifBrandLogo} 
+                resizeMode="contain" 
+              />
+              <View style={styles.notifBellBadge}>
+                <AppIcon name="notifications" size={14} color="#ffffff" />
+              </View>
             </View>
-            <Text style={styles.notifPromptTitle}>পুশ নোটিফিকেশন চালু করুন</Text>
+            <Text style={styles.notifPromptTitle}>Mistri_Q পুশ নোটিফিকেশন চালু করুন</Text>
             <Text style={styles.notifPromptDesc}>
               নতুন কাজের অর্ডার, কারিগরের আবেদন ও বুকিং সংক্রান্ত জরুরি আপডেট দ্রুত পেতে নোটিফিকেশন চালু রাখুন।
             </Text>
@@ -877,6 +884,30 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 16,
     elevation: 8,
+  },
+  notifBrandHeader: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    paddingTop: 4,
+  },
+  notifBrandLogo: {
+    width: 150,
+    height: 48,
+  },
+  notifBellBadge: {
+    position: 'absolute',
+    top: -2,
+    right: 28,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#059669',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2.5,
+    borderColor: '#ffffff',
+    elevation: 3,
   },
   notifPromptIconWrap: {
     width: 60,

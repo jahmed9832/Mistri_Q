@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mistri_Q",
     "slug": "mistri-q",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.mistriq.app",
+      "versionCode": 2,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
